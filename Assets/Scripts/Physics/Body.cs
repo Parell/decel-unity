@@ -4,9 +4,8 @@ using UnityEngine;
 public class Body : MonoBehaviour
 {
     public BodyData bodyData;
-    public Vector3 localVelocity;
     public GameObject scaledObject;
-    [SerializeField] private bool interpolate = false;
+    //[SerializeField] private bool interpolate = false;
 
     [ContextMenu("Generate Scaled Object")]
     public void GenerateScaledObject()
@@ -27,31 +26,34 @@ public class Body : MonoBehaviour
 
     private void Update()
     {
-        localVelocity = transform.InverseTransformDirection((Vector3)bodyData.velocity);
-
         if (!Application.isPlaying)
         {
-            bodyData.position = (Vector3d)scaledObject.transform.position * Constants.SCALE;
+            if (scaledObject)
+            {
+                bodyData.position = (Vector3d)scaledObject.transform.position * Constants.SCALE;
+            }
 
-            bodyData.position = (Vector3d)transform.position;
+            transform.position = (Vector3)bodyData.position;
 
             return;
         }
 
-        scaledObject.transform.position = (Vector3)(bodyData.position * Constants.INVERSE_SCALE);
-
-        if (interpolate)
+        if (scaledObject)
         {
-            float alpha = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
-
-            Vector3d lerpState = Vector3d.Lerp((Vector3d)transform.position, bodyData.position, alpha);
-
-            transform.position = (Vector3)lerpState;
-
-            return;
+            scaledObject.transform.position = (Vector3)(bodyData.position * Constants.INVERSE_SCALE - OriginController.ScaledOriginPosition);
         }
 
-        transform.position = (Vector3)bodyData.position;
+        //if (interpolate)
+        //{
+        //    float alpha = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
+
+        //    Vector3d lerpState = Vector3d.Lerp((Vector3d)transform.position, bodyData.position - OriginController.OriginPosition, alpha);
+
+        //    transform.position = (Vector3)lerpState;
+
+        //    return;
+        //}
+        transform.position = (Vector3)(bodyData.position - OriginController.OriginPosition);
     }
 
     public void AddForce(Vector3 force, float deltaTime)

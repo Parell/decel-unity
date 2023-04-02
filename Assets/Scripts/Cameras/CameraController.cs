@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class CameraController : MonoBehaviour
 {
-    [SerializeField] private Transform target;
+    public Transform target;
     [SerializeField] private float defaultDistance;
     [SerializeField] private Vector3 offsetPosition;
     [SerializeField] private Vector3 defaultPosition;
@@ -36,9 +36,11 @@ public class CameraController : MonoBehaviour
 
         currentDistance = defaultDistance;
         wantedDistance = defaultDistance;
+
+        target = GameController.Instance.selectedObject;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         zSpeed = Mathf.Pow(currentDistance, 0.9f);
 
