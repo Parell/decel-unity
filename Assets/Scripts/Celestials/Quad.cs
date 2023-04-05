@@ -36,7 +36,7 @@ public class Quad : MonoBehaviour
     public Vector3 DistanceTestCentre;
     #endregion
 
-    public QuadSphere Root;
+    public Celestial Root;
     // top-most Quad
     public QuadFace Face;
     // our immediate parent node

@@ -12,7 +12,6 @@ public class OriginController : MonoBehaviour
     private Vector3d scaledPosition;
     public Vector3d originPosition;
     public Vector3d scaledOriginPosition;
-    //public Vector3d velocityOffset;
 
     private void Start()
     {
@@ -26,11 +25,6 @@ public class OriginController : MonoBehaviour
         if (localCamera.position.magnitude > positionThreshold)
         {
             originPosition += (Vector3d)localCamera.position;
-
-            //localCamera.position -= localCamera.position;
-
-
-
             MoveTrailRenderers(localCamera.position);
         }
 
@@ -39,16 +33,8 @@ public class OriginController : MonoBehaviour
         if (scaledCamera.position.magnitude > positionThreshold)
         {
             scaledOriginPosition += (Vector3d)scaledCamera.position;
-
             MoveLineRenderers(scaledCamera.position);
         }
-
-        //if (targetBody.bodyData.velocity.magnitude > velocityThreshold)
-        //{
-        //    velocityOffset += targetBody.bodyData.velocity;
-
-        //    //targetBody.bodyData.velocity -= targetBody.bodyData.velocity;
-        //}
     }
 
     //https://gist.github.com/brihernandez/9ebbaf35070181fa1ee56f9e702cc7a5

@@ -2,8 +2,8 @@ using UnityEngine;
 
 public class ScaledCamera : MonoBehaviour
 {
-    [SerializeField] private Camera localCamera;
-    [SerializeField] private float unscaledFarClipPlane = 1e14f;
+    [SerializeField] private Camera farCamera;
+    [SerializeField] private float unscaledFarClipPlane = 1e10f;
     [SerializeField] private float nearClipOffset = 1f;
     private Camera thisCamera;
 
@@ -12,12 +12,14 @@ public class ScaledCamera : MonoBehaviour
         thisCamera = GetComponent<Camera>();
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        transform.position = (Vector3)(OriginController.LocalPosition * Constants.INVERSE_SCALE - OriginController.ScaledOriginPosition);
-        transform.rotation = localCamera.transform.rotation;
-
-        thisCamera.nearClipPlane = localCamera.farClipPlane * nearClipOffset * Constants.INVERSE_SCALE;
+        thisCamera.nearClipPlane = farCamera.farClipPlane * nearClipOffset * Constants.INVERSE_SCALE;
         thisCamera.farClipPlane = unscaledFarClipPlane * Constants.INVERSE_SCALE;
+
+        if (!OriginController.Instance) { return; }
+
+        transform.position = (Vector3)(OriginController.LocalPosition * Constants.INVERSE_SCALE - OriginController.ScaledOriginPosition);
+        transform.rotation = farCamera.transform.rotation;
     }
 }

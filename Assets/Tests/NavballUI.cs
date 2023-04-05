@@ -9,7 +9,7 @@ public class NavballUI : MonoBehaviour
 
     private void Update()
     {
-        vessel = GameController.Instance.selectedObject;
+        //vessel = GameController.Instance.selectedObject;
 
         /*
             navBall must be a child of navBallGimbal

@@ -87,5 +87,5 @@ Material:
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GroundColor: {r: 0.09131362, g: 0.11813343, b: 0.33962262, a: 1}
     - _SkyTint: {r: 0.070853025, g: 0.06763973, b: 0.1509434, a: 1}
-    - _Tint: {r: 0.13333334, g: 0.11764707, b: 0.10980393, a: 1}
+    - _Tint: {r: 0, g: 0, b: 0, a: 1}
   m_BuildTextureStacks: []

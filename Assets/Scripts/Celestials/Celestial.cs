@@ -1,29 +1,26 @@
-﻿/************************************************************************
-* Copyright (c) 2018 Jason Holt Smith <bicarbon8@gmail.com>
-*************************************************************************
-* This program is free software: you can redistribute it and/or modify
-* it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
-* (at your option) any later version.
-* 
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* 
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <https://www.gnu.org/licenses/>.
-*************************************************************************/
+﻿/*Copyright (c) 2018 Jason Holt Smith <bicarbon8@gmail.com>
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.*/
+
 using System.Collections;
 using System.Linq;
-using Buttons;
 using UnityEditor;
 using UnityEngine;
 
-public class QuadSphere : MonoBehaviour
+public class Celestial : MonoBehaviour
 {
     public QuadSphereData data;
-
     private GameObject localCamera;
     private QuadFace[] faces;
     private QuadTriangleCache triangleCache;
@@ -36,7 +33,6 @@ public class QuadSphere : MonoBehaviour
         GetComponent<Body>().bodyData.mass = data.surfaceGravity * (data.radius * data.radius) / Constants.G;
     }
 
-    [Button(Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.Before)]
     private void Generate()
     {
         CalculateMass();
@@ -78,7 +74,6 @@ public class QuadSphere : MonoBehaviour
     }
 
 #if (UNITY_EDITOR)
-    [Button(Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.None)]
     public void ExportMesh()
     {
         if (EditorApplication.isPlaying) return;
@@ -106,12 +101,12 @@ public class QuadSphere : MonoBehaviour
         if (scaledObject.GetComponent<MeshFilter>() && scaledObject.GetComponent<MeshRenderer>())
         {
             scaledObject.GetComponent<MeshFilter>().mesh = (Mesh)AssetDatabase.LoadAssetAtPath("Assets/Resources/Meshes/Celestials/" + name + ".asset", typeof(Mesh));
-            scaledObject.GetComponent<MeshRenderer>().material = GetComponent<QuadSphere>().data.SphereMaterial;
+            scaledObject.GetComponent<MeshRenderer>().material = GetComponent<Celestial>().data.SphereMaterial;
         }
         else
         {
             scaledObject.gameObject.AddComponent<MeshFilter>().mesh = (Mesh)AssetDatabase.LoadAssetAtPath("Assets/Resources/Meshes/Celestials/" + name + ".asset", typeof(Mesh));
-            scaledObject.gameObject.AddComponent<MeshRenderer>().material = GetComponent<QuadSphere>().data.SphereMaterial;
+            scaledObject.gameObject.AddComponent<MeshRenderer>().material = GetComponent<Celestial>().data.SphereMaterial;
         }
 
     }

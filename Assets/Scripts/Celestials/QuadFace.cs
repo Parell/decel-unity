@@ -20,7 +20,7 @@ using System.Linq;
 using UnityEngine;
 
 /// <summary>
-/// a <see cref="QuadFace"/> is a <see cref="Quad"/> Root that forms one side of a <see cref="QuadSphere"/>
+/// a <see cref="QuadFace"/> is a <see cref="Quad"/> Root that forms one side of a <see cref="Celestial"/>
 /// </summary>
 public class QuadFace : Quad
 {
