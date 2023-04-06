@@ -19,7 +19,7 @@ public class ScaledCamera : MonoBehaviour
 
         if (!OriginController.Instance) { return; }
 
-        transform.position = (Vector3)(OriginController.LocalPosition * Constants.INVERSE_SCALE - OriginController.ScaledOriginPosition);
+        transform.position = (Vector3)(OriginController.Instance.localPosition * Constants.INVERSE_SCALE - OriginController.Instance.scaledOriginPosition);
         transform.rotation = farCamera.transform.rotation;
     }
 }

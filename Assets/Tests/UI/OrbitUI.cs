@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class OrbitLine : MonoBehaviour
+public class OrbitUI : MonoBehaviour
 {
     public bool visable = false;
     [SerializeField] private float width;
@@ -24,7 +24,7 @@ public class OrbitLine : MonoBehaviour
 
         if (!visable) { return; }
 
-        scaleFactor = (transform.position + (Vector3)OriginController.ScaledOriginPosition - (Vector3)OriginController.ScaledPosition).magnitude * 0.001f;
+        scaleFactor = (transform.position + (Vector3)OriginController.Instance.scaledOriginPosition - (Vector3)OriginController.Instance.scaledPosition).magnitude * 0.001f;
 
         lineRenderer.widthMultiplier = width * scaleFactor;
     }

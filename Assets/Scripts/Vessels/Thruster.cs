@@ -8,7 +8,7 @@ public class Thruster : MonoBehaviour
     private ParticleSystem particle;
     private bool isOn;
 
-    private void OnEnable()
+    private void Start()
     {
         particle = GetComponent<ParticleSystem>();
     }

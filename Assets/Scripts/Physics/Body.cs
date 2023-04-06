@@ -4,24 +4,45 @@ using UnityEngine;
 public class Body : MonoBehaviour
 {
     public BodyData bodyData;
-    public GameObject scaledObject;
-    //[SerializeField] private bool interpolate = false;
+    [HideInInspector] public Transform scaledObject;
 
-    [ContextMenu("Generate Scaled Object")]
-    public void GenerateScaledObject()
+    private void OnEnable()
     {
-        if (scaledObject)
-        {
-            DestroyImmediate(scaledObject);
-        }
+        bodyData = new BodyData();
+        if (bodyData.mass == 0) { bodyData.mass = 1; }
 
-        scaledObject = new GameObject(name);
-        scaledObject.transform.parent = GameObject.Find("Scaled").transform;
-        scaledObject.transform.localScale = Vector3.one * Constants.INVERSE_SCALE;
-        scaledObject.transform.localPosition = (Vector3)(bodyData.position * Constants.INVERSE_SCALE);
-        scaledObject.transform.localRotation = Quaternion.identity;
-        scaledObject.AddComponent<LineRenderer>();
-        scaledObject.layer = 6;
+        CreateScaledObject();
+    }
+
+    private void OnDestroy()
+    {
+        DestroyScaledObject();
+    }
+
+    private void OnDisable()
+    {
+        DestroyScaledObject();
+    }
+
+    public void CreateScaledObject()
+    {
+        DestroyScaledObject();
+
+        scaledObject = new GameObject(name).transform;
+
+        scaledObject.parent = GameObject.Find("Scaled").transform;
+        scaledObject.gameObject.layer = 6;
+        scaledObject.localScale = Vector3.one / Constants.SCALE;
+        scaledObject.localPosition = (Vector3)(bodyData.position / Constants.SCALE);
+        scaledObject.localRotation = transform.localRotation;
+
+        scaledObject.gameObject.AddComponent<LineRenderer>();
+    }
+
+    public void DestroyScaledObject()
+    {
+        if (scaledObject) { DestroyImmediate(scaledObject.gameObject); }
+        scaledObject = null;
     }
 
     private void Update()
@@ -34,30 +55,17 @@ public class Body : MonoBehaviour
             }
 
             transform.position = (Vector3)bodyData.position;
-
             return;
         }
 
-        if (scaledObject)
-        {
-            scaledObject.transform.position = (Vector3)(bodyData.position * Constants.INVERSE_SCALE - OriginController.ScaledOriginPosition);
-        }
-
-        //if (interpolate)
-        //{
-        //    float alpha = (Time.time - Time.fixedTime) / Time.fixedDeltaTime;
-
-        //    Vector3d lerpState = Vector3d.Lerp((Vector3d)transform.position, bodyData.position - OriginController.OriginPosition, alpha);
-
-        //    transform.position = (Vector3)lerpState;
-
-        //    return;
-        //}
-        transform.position = (Vector3)(bodyData.position - OriginController.OriginPosition);
+        transform.position = (Vector3)(bodyData.position - OriginController.Instance.localOriginPosition);
+        scaledObject.transform.position = (Vector3)(bodyData.position * Constants.INVERSE_SCALE - OriginController.Instance.scaledOriginPosition);
     }
 
     public void AddForce(Vector3 force, float deltaTime)
     {
-        bodyData.velocity += (Vector3d)(transform.TransformVector(force) * deltaTime);
+        var direction = (Vector3d)transform.TransformVector(force.normalized);
+
+        bodyData.velocity += direction * (force.magnitude / bodyData.mass * deltaTime);
     }
 }

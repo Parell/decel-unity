@@ -37,30 +37,34 @@ public class LocalCamera : MonoBehaviour
         if (target)
         {
             zSpeed = Mathf.Pow(currentDistance, 0.9f);
-
-            if (Input.GetKeyDown(KeyCode.Mouse1))
-            {
-                firstMousePosition = Input.mousePosition;
-            }
-
-            if (Input.GetKey(KeyCode.Mouse1))
-            {
-                if (Vector2.Distance(Input.mousePosition, firstMousePosition) >= unlockThreshold && spinUnlocked == false)
-                {
                     spinUnlocked = true;
 
                     Cursor.visible = false;
                     Cursor.lockState = CursorLockMode.Locked;
-                }
-            }
 
-            if (Input.GetKeyUp(KeyCode.Mouse1))
-            {
-                spinUnlocked = false;
+            //if (Input.GetKeyDown(KeyCode.Mouse1))
+            //{
+            //    firstMousePosition = Input.mousePosition;
+            //}
 
-                Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None;
-            }
+            //if (Input.GetKey(KeyCode.Mouse1))
+            //{
+            //    if (Vector2.Distance(Input.mousePosition, firstMousePosition) >= unlockThreshold && spinUnlocked == false)
+            //    {
+            //      spinUnlocked = true;
+
+            //      Cursor.visible = false;
+            //         Cursor.lockState = CursorLockMode.Locked;
+            //    }
+            //}
+
+            //if (Input.GetKeyUp(KeyCode.Mouse1))
+            //{
+            //    spinUnlocked = false;
+
+            //    Cursor.visible = true;
+            //    Cursor.lockState = CursorLockMode.None;
+            //}
 
             if (spinUnlocked) 
             {
