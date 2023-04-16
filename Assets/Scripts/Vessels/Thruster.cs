@@ -2,11 +2,16 @@ using UnityEngine;
 
 public class Thruster : MonoBehaviour
 {
-    public Vector3 force;
-    public bool mainThruster;
     private GameObject lightObject;
     private ParticleSystem particle;
+    public bool mainDrive;
     private bool isOn;
+    public float thrusterForwardAngle;
+    public float thrusterBackwardAngle;
+    public float thrusterLeftAngle;
+    public float thrusterRightAngle;
+    public float thrusterDownAngle;
+    public float thrusterUpAngle;
 
     private void Start()
     {

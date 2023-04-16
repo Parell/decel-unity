@@ -4,7 +4,7 @@ public class ScaledCamera : MonoBehaviour
 {
     [SerializeField] private Camera farCamera;
     [SerializeField] private float unscaledFarClipPlane = 1e10f;
-    [SerializeField] private float nearClipOffset = 1f;
+    [SerializeField] private float nearClipPlane = 1f;
     private Camera thisCamera;
 
     private void Start()
@@ -12,14 +12,12 @@ public class ScaledCamera : MonoBehaviour
         thisCamera = GetComponent<Camera>();
     }
 
-    private void LateUpdate()
+    private void FixedUpdate()
     {
-        thisCamera.nearClipPlane = farCamera.farClipPlane * nearClipOffset * Constants.INVERSE_SCALE;
-        thisCamera.farClipPlane = unscaledFarClipPlane * Constants.INVERSE_SCALE;
-
-        if (!OriginController.Instance) { return; }
-
-        transform.position = (Vector3)(OriginController.Instance.localPosition * Constants.INVERSE_SCALE - OriginController.Instance.scaledOriginPosition);
+        transform.position = (Vector3)(OriginController.LocalPosition * Constants.SCALE - OriginController.ScaledOrigin);
         transform.rotation = farCamera.transform.rotation;
+
+        thisCamera.nearClipPlane = farCamera.farClipPlane * nearClipPlane * Constants.SCALE;
+        thisCamera.farClipPlane = unscaledFarClipPlane * Constants.SCALE;
     }
 }

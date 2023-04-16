@@ -5,7 +5,6 @@ public class MapCamera : MonoBehaviour
     public Transform target;
     [SerializeField] private Vector3 defaultPosition;
     [SerializeField] private float zoomLerpSpeed = 0.1f;
-    [SerializeField] private float panLerpSpeed = 0.1f;
     [SerializeField] private float returnPanLerpSpeed = 0.1f;
     [SerializeField] private float xSpeed = 120;
     [SerializeField] private float ySpeed = 120;
@@ -19,7 +18,6 @@ public class MapCamera : MonoBehaviour
     private Vector2 firstMousePosition;
     private float x;
     private float y;
-    private Vector3 wantedPosition;
     private Vector3 currentPosition;
     private float wantedDistance;
     private float currentDistance;
@@ -34,66 +32,58 @@ public class MapCamera : MonoBehaviour
         wantedDistance = Mathf.Abs(defaultPosition.magnitude);
     }
 
-    private void LateUpdate()
+    private void Update()
     {
-        if (target)
+        if (!target) { return; }
+
+        if (Input.GetKeyDown(KeyCode.Mouse1))
         {
-            zSpeed = Mathf.Pow(currentDistance, 0.9f);
-
-            if (Input.GetKeyDown(KeyCode.Mouse1))
-            {
-                firstMousePosition = Input.mousePosition;
-            }
-
-            if (Input.GetKey(KeyCode.Mouse1))
-            {
-                if (Vector2.Distance(Input.mousePosition, firstMousePosition) >= unlockThreshold && spinUnlocked == false)
-                {
-                    spinUnlocked = true;
-
-                    Cursor.visible = false;
-                    Cursor.lockState = CursorLockMode.Locked;
-                }
-            }
-
-            if (Input.GetKeyUp(KeyCode.Mouse1))
-            {
-                spinUnlocked = false;
-
-                Cursor.visible = true;
-                Cursor.lockState = CursorLockMode.None;
-            }
-
-            if (spinUnlocked)
-            {
-                x += Input.GetAxis("Mouse X") * xSpeed * 0.02f;
-                y -= Input.GetAxis("Mouse Y") * ySpeed * 0.02f;
-
-                y = ClampAngle(y, yMinLimit, yMaxLimit);
-            }
-            else
-            {
-                Vector3 offset = Vector3.zero;
-
-                transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.Euler(target.rotation.eulerAngles), returnPanLerpSpeed);
-                transform.localPosition = Vector3.Lerp(transform.localPosition - offset, defaultPosition, returnPanLerpSpeed);
-            }
-
-            Quaternion rotation = Quaternion.Euler(y, x, 0);
-
-            wantedDistance = Mathf.Clamp(wantedDistance - Input.GetAxis("Mouse ScrollWheel") * zSpeed, distanceMin, distanceMax);
-            currentDistance = Mathf.Lerp(currentDistance, wantedDistance, zoomLerpSpeed);
-
-            Vector3 negDistance = new Vector3(0.0f, 0.0f, -currentDistance);
-
-            wantedPosition = target.position;
-            currentPosition = Vector3.Lerp(currentPosition, wantedPosition, panLerpSpeed);
-
-            Vector3 position = rotation * negDistance + currentPosition;
-
-            transform.rotation = rotation;
-            transform.position = position;
+            firstMousePosition = Input.mousePosition;
         }
+
+        if (Input.GetKey(KeyCode.Mouse1))
+        {
+            if (Vector2.Distance(Input.mousePosition, firstMousePosition) >= unlockThreshold && spinUnlocked == false)
+            {
+                spinUnlocked = true;
+            }
+        }
+
+        if (Input.GetKeyUp(KeyCode.Mouse1))
+        {
+            spinUnlocked = false;
+        }
+
+        if (spinUnlocked)
+        {
+            x += Input.GetAxis("Mouse X") * xSpeed * 0.02f;
+            y -= Input.GetAxis("Mouse Y") * ySpeed * 0.02f;
+
+            y = ClampAngle(y, yMinLimit, yMaxLimit);
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        if (spinUnlocked == false)
+        {
+            transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.Euler(target.rotation.eulerAngles), returnPanLerpSpeed);
+            transform.localPosition = target.position;
+        }
+
+        Quaternion rotation = Quaternion.Euler(y, x, 0);
+
+        wantedDistance = Mathf.Clamp(wantedDistance - Input.GetAxis("Mouse ScrollWheel") * zSpeed, distanceMin, distanceMax);
+        currentDistance = Mathf.Lerp(currentDistance, wantedDistance, zoomLerpSpeed);
+
+        Vector3 negDistance = new Vector3(0.0f, 0.0f, -currentDistance);
+
+        currentPosition = target.position;
+
+        Vector3 position = rotation * negDistance + currentPosition;
+
+        transform.rotation = rotation;
+        transform.position = position;
     }
 
     private float ClampAngle(float angle, float min, float max)
@@ -110,4 +100,3 @@ public class MapCamera : MonoBehaviour
         return Mathf.Clamp(angle, min, max);
     }
 }
-

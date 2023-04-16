@@ -1,16 +1,17 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 //https://gist.github.com/brihernandez/9ebbaf35070181fa1ee56f9e702cc7a5
 public class OriginController : MonoBehaviour
 {
     public static OriginController Instance;
-    [SerializeField] private int positionThreshold;
-    [SerializeField] private Transform localCamera;
-    [SerializeField] private Transform scaledCamera;
-    [HideInInspector] public Vector3d localPosition;
-    [HideInInspector] public Vector3d scaledPosition;
-    [HideInInspector] public Vector3d localOriginPosition;
-    [HideInInspector] public Vector3d scaledOriginPosition;
+
+    [SerializeField] private int positionThreshold = 5000;
+    [SerializeField] private Transform local;
+    [SerializeField] private Transform scaled;
+    [SerializeField] private Vector3d localPosition;
+    [SerializeField] private Vector3d scaledPosition;
+    [SerializeField] private Vector3d localOrigin;
+    [SerializeField] private Vector3d scaledOrigin;
 
     private void Start()
     {
@@ -19,19 +20,19 @@ public class OriginController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        localPosition = (Vector3d)localCamera.position + localOriginPosition;
-        scaledPosition = (Vector3d)scaledCamera.position + scaledOriginPosition;
+        localPosition = (Vector3d)local.position + localOrigin;
+        scaledPosition = (Vector3d)scaled.position + scaledOrigin;
 
-        if (localCamera.position.magnitude > positionThreshold)
+        if (local.position.magnitude > positionThreshold)
         {
-            localOriginPosition += (Vector3d)localCamera.position;
-            MoveTrailRenderers(localCamera.position);
+            localOrigin += (Vector3d)local.position;
+            MoveTrailRenderers(local.position);
         }
 
-        if (scaledCamera.position.magnitude > positionThreshold)
+        if (scaled.position.magnitude > positionThreshold)
         {
-            scaledOriginPosition += (Vector3d)scaledCamera.position;
-            MoveLineRenderers(scaledCamera.position);
+            scaledOrigin += (Vector3d)scaled.position;
+            MoveLineRenderers(scaled.position);
         }
     }
 
@@ -41,13 +42,11 @@ public class OriginController : MonoBehaviour
         foreach (var trail in trails)
         {
             Vector3[] positions = new Vector3[trail.positionCount];
-
             int positionCount = trail.GetPositions(positions);
             for (int i = 0; i < positionCount; ++i)
             {
                 positions[i] -= delta;
             }
-
             trail.SetPositions(positions);
         }
     }
@@ -58,14 +57,32 @@ public class OriginController : MonoBehaviour
         foreach (var line in lines)
         {
             Vector3[] positions = new Vector3[line.positionCount];
-
             int positionCount = line.GetPositions(positions);
             for (int i = 0; i < positionCount; ++i)
             {
                 positions[i] -= delta;
             }
-
             line.SetPositions(positions);
         }
+    }
+
+    public static Vector3d LocalPosition
+    {
+        get { return Instance.localPosition; }
+    }
+
+    public static Vector3d ScaledPosition
+    {
+        get { return Instance.scaledPosition; }
+    }
+
+    public static Vector3d LocalOrigin
+    {
+        get { return Instance.localOrigin; }
+    }
+
+    public static Vector3d ScaledOrigin
+    {
+        get { return Instance.scaledOrigin; }
     }
 }
