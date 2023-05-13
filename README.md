@@ -1,4 +1,4 @@
-# About FromEarth
+# About Decel
 
 <a href="https://github.com/cmdrflexo/RocketFOSS">RocketFoss</a> an open source ksp attempt was abandoned, so ive decided to carry the torch of opensource programming, and just build a fun game.
 
