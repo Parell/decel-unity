@@ -14,7 +14,7 @@ public class ConfigManager : MonoBehaviour
     [SerializeField] private Slider effectsSlider;
     [Space]
     //[SerializeField] private AudioMixer audioMixer;
-    private int[] frameRates = { 30, 60, 120, 10000 };
+    private int[] frameRates = { 100, 10000 };
     private Resolution[] resolutions;
 
     private void Awake()

@@ -1,46 +1,41 @@
 using UnityEngine;
 
-[ExecuteAlways]
+[ExecuteAlways, RequireComponent(typeof(Rigidbody))]
 public class Body : MonoBehaviour
 {
     public BodyData bodyData;
-    public Transform scaledTransform;
-    private enum EditModes { Transform, ScaledTransform, Data }
-    [SerializeField] private EditModes editMode;
-    public Rigidbody _rigidbody;
     public bool lowPhysics;
     public bool isCelestial;
+    public Transform scaledTransform;
+    public Rigidbody _rigidbody;
+    private enum EditModes { Transform, ScaledTransform, Data }
+    [SerializeField] private EditModes editMode;
 
-    private void Start()
+    private void OnDrawGizmos()
     {
-        if (TryGetComponent(out Rigidbody rigidbody))
+        if (bodyData.masconData != null)
         {
-            this._rigidbody = rigidbody;
-        }
-
-        isCelestial = false;
-        if (GetComponent<Celestial>() || GetComponent<SimpleCelestial>())
-        {
-            isCelestial = true;
-            _rigidbody.isKinematic = true;
-        }
-
-        if (bodyData.masconData.Length > 0)
-        {
-            bodyData.mass = 0;
-            for (int i = 0; i < bodyData.masconData.Length; i++)
+            foreach (var bodyData in bodyData.masconData)
             {
-                bodyData.masconData[i].volume = 4d / 3d * Mathd.PI * Mathd.Pow(bodyData.masconData[i].radius, 3);
-                bodyData.mass += bodyData.masconData[i].density * bodyData.masconData[i].volume;
+                Gizmos.color = Color.white;
+                Gizmos.DrawSphere(bodyData.position + transform.position, (float)bodyData.radius);
             }
         }
+    }
 
-        if (lowPhysics)
+    private void OnEnable()
+    {
+        if (bodyData == null)
         {
-            _rigidbody.velocity = (Vector3)bodyData.velocity;
+            bodyData = new BodyData(0, 1, Vector3d.zero, Vector3d.zero, 0, new MasconData[0] );
         }
 
-        PhysicsSwap(lowPhysics);
+        _rigidbody = GetComponent<Rigidbody>();
+
+        CheckIfCelestial();
+        GetMasconsTotalMass();
+
+        if (!Application.isPlaying) { return; }
     }
 
     private void Update()
@@ -72,37 +67,35 @@ public class Body : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            PhysicsSwap(!lowPhysics);
+            PhysicsMode(!lowPhysics);
         }
     }
 
     private void FixedUpdate()
     {
-        if (lowPhysics)
-        {
-            _rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
-        }
+        if (!lowPhysics) { return; }
+        _rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
     }
 
     private void UpdatePosition()
     {
-        Vector3d localPosition = Vector3d.zero;
-        if (!lowPhysics)
+        Vector3d localPosition;
+        if (lowPhysics)
+        {
+            bodyData.velocity = (Vector3d)_rigidbody.velocity;
+            bodyData.position = (Vector3d)_rigidbody.position;
+        }
+        else
         {
             if (OriginManager.instance.target == this)
             {
-                localPosition = bodyData.position;
+                localPosition = bodyData.position + Vector3d.zero;
             }
             else
             {
                 localPosition = bodyData.position;
             }
             _rigidbody.MovePosition((Vector3)localPosition);
-        }
-        else
-        {
-            bodyData.velocity = (Vector3d)_rigidbody.velocity;
-            bodyData.position = (Vector3d)_rigidbody.position;
         }
     }
 
@@ -120,7 +113,7 @@ public class Body : MonoBehaviour
         }
     }
 
-    public void CreateScaled()
+    public void CreateScaledObject()
     {
         if (scaledTransform) { DestroyImmediate(scaledTransform.gameObject); }
         scaledTransform = new GameObject(name).transform;
@@ -133,25 +126,51 @@ public class Body : MonoBehaviour
         //scaledTransform.gameObject.AddComponent<TrajectoryUI>();
     }
 
-    [ContextMenu("Switch Physics")]
-    public void PhysicsSwap(bool state)
+    public void PhysicsMode(bool state)
     {
-        if (!_rigidbody || isCelestial) { return; }
-        if (state)
+        if (isCelestial) { return; }
+        else if (state)
         {
             lowPhysics = true;
-
+            _rigidbody.mass = (float)bodyData.mass;
             _rigidbody.velocity = (Vector3)bodyData.velocity;
             _rigidbody.position = (Vector3)bodyData.position;
             _rigidbody.isKinematic = false;
+            _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
         else
         {
             lowPhysics = false;
-
+            bodyData.mass = _rigidbody.mass;
             bodyData.velocity = (Vector3d)_rigidbody.velocity;
             bodyData.position = (Vector3d)_rigidbody.position;
+            _rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
             _rigidbody.isKinematic = true;
+        }
+    }
+
+    public void CheckIfCelestial()
+    {
+        if (GetComponent<Celestial>() || GetComponent<SimpleCelestial>())
+        {
+            isCelestial = true;
+        }
+        else
+        {
+            isCelestial = false;
+        }
+    }
+
+    public void GetMasconsTotalMass()
+    {
+        if (bodyData.masconData.Length > 0)
+        {
+            bodyData.mass = 0;
+            for (int i = 0; i < bodyData.masconData.Length; i++)
+            {
+                bodyData.masconData[i].volume = 4d / 3d * Mathd.PI * Mathd.Pow(bodyData.masconData[i].radius, 3);
+                bodyData.mass += bodyData.masconData[i].density * bodyData.masconData[i].volume;
+            }
         }
     }
 }

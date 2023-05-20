@@ -27,100 +27,68 @@ public class MenuManager : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape) &&
             SceneManager.CurrentScene == 2 && menuState != MenuStates.Config)
         {
-            if (pauseMenu.activeSelf)
-            {
-                SetMenu("Pause<false>");
-            }
-            else
+            if (!pauseMenu.activeSelf)
             {
                 SetMenu("Pause<true>");
             }
         }
     }
 
-    public void SetMenu(string menuNameAndState)
+    public void SetMenu(string command)
     {
-        int state = -1;
-        menuNameAndState = menuNameAndState.ToLower();
-        bool toggle = false;
-        bool isToggleAssigned = false;
-        if (menuNameAndState.EndsWith("<true>"))
+        command = command.ToLower();
+        bool toggle;
+        if (command.EndsWith("<true>"))
         {
             toggle = true;
-            menuNameAndState = menuNameAndState.Replace("<true>", "");
-            isToggleAssigned = true;
+            command = command.Replace("<true>", "");
         }
-        else if (menuNameAndState.EndsWith("<false>"))
+        else if (command.EndsWith("<false>"))
         {
             toggle = false;
-            menuNameAndState = menuNameAndState.Replace("<false>", "");
-            isToggleAssigned = true;
+            command = command.Replace("<false>", "");
         }
         else
         {
             Debug.Log("No toggle state <true...false>");
-            state = -1;
-            isToggleAssigned = false;
-        }
-
-        if (menuNameAndState == MenuStates.Title.ToString().ToLower())
-        {
-            state = (int)MenuStates.Title;
-        }
-        else if (menuNameAndState == MenuStates.Match.ToString().ToLower())
-        {
-            state = (int)MenuStates.Match;
-        }
-        else if (menuNameAndState == MenuStates.Pause.ToString().ToLower())
-        {
-            state = (int)MenuStates.Pause;
-        }
-        else if (menuNameAndState == MenuStates.Config.ToString().ToLower())
-        {
-            state = (int)MenuStates.Config;
-        }
-        else if (menuNameAndState == MenuStates.Hud.ToString().ToLower())
-        {
-            state = (int)MenuStates.Hud;
-        }
-
-        if (!isToggleAssigned) { return; }
-        //string debugMessage = "menuState" + " : " + state + " : " + toggle;
-        if (state == -1)
-        {
-            Debug.Log("No menu by the name: " + menuNameAndState);
             return;
         }
-        else if (state == 0)
+
+        if (command == MenuStates.Title.ToString().ToLower())
         {
-            //Debug.Log(debugMessage);
+            menuState = MenuStates.Title;
             titleMenu.SetActive(toggle);
         }
-        else if (state == 1)
+        else if (command == MenuStates.Match.ToString().ToLower())
         {
-            //Debug.Log(debugMessage);
+            menuState = MenuStates.Match;
             MatchMenu(toggle);
         }
-        else if (state == 2)
+        else if (command == MenuStates.Pause.ToString().ToLower())
         {
-            //Debug.Log(debugMessage);
+            menuState = MenuStates.Pause;
             PauseMenu(toggle);
         }
-        else if (state == 3)
+        else if (command == MenuStates.Config.ToString().ToLower())
         {
-            //Debug.Log(debugMessage);
+            menuState = MenuStates.Config;
             ConfigMenu(toggle);
         }
-        else if (state == 4)
+        else if (command == MenuStates.Hud.ToString().ToLower())
         {
-            //Debug.Log(debugMessage);
+            menuState = MenuStates.Hud;
             Hud(toggle);
+        }
+        else
+        {
+            Debug.Log("No menu by the name: " + command);
+            return;
         }
     }
 
     private void MatchMenu(bool state)
     {
-        
+
     }
 
     private void PauseMenu(bool state)
@@ -132,12 +100,14 @@ public class MenuManager : MonoBehaviour
             menuState = MenuStates.Pause;
             pauseMenu.SetActive(true);
             hud.SetActive(false);
+            CursorManager.instance.LockState(false);
         }
         else
         {
             menuState = MenuStates.Hud;
             pauseMenu.SetActive(false);
             hud.SetActive(true);
+            CursorManager.instance.LockState(true);
         }
     }
 

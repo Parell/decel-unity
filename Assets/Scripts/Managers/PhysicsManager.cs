@@ -10,8 +10,8 @@ public class PhysicsManager : MonoBehaviour
     [SerializeField] private double currentTime;
     [SerializeField] private int timeScale = 1;
     [SerializeField] private float deltaTime = 0.01f;
-    [SerializeField] private List<Body> bodies;
-    [SerializeField] private BodyData[] bodyData;
+    public List<Body> bodies;
+    public BodyData[] bodyData;
 
     private void Awake()
     {
@@ -40,7 +40,7 @@ public class PhysicsManager : MonoBehaviour
         }
     }
 
-    private (Vector3d, Vector3d, Vector3d) Integrate(int index, BodyData[] bodyData, float stepSize)
+    public static (Vector3d, Vector3d, Vector3d) Integrate(int index, BodyData[] bodyData, float stepSize)
     {
         Vector3d NextAcceleration(Vector3d position)
         {
@@ -57,7 +57,7 @@ public class PhysicsManager : MonoBehaviour
                     for (int j = 0; j < bodyData[i].masconData.Length; j++)
                     {
                         mass = bodyData[i].masconData[j].density * bodyData[i].masconData[j].volume;
-                        var r = bodyData[i].masconData[j].position + bodyData[i].position - position;
+                        var r = (Vector3d)bodyData[i].masconData[j].position + bodyData[i].position - position;
                         acceleration += r.normalized * Constant.G * mass / r.sqrMagnitude;
                     }
                 }
@@ -71,7 +71,7 @@ public class PhysicsManager : MonoBehaviour
             //Drag
             //https://courses.lumenlearning.com/suny-physics/chapter/5-2-drag-forces/
             //var airVelocity = bodyData.Velocity - parentBody;
-            //acceleration += 0.5f * dragCoefficent * area * airVelocit.sqrMagnitude; ?might not be magnitude
+            //acceleration += 0.5f * dragCoefficent * area * airVelocity.sqrMagnitude; ?might not be magnitude
             //SRP
             //http://www.ub.edu/wai/wp-content/uploads/2021/07/congress_presentation.pdf
             //acceleration += psrp (1 - ps) Area / mass * r.normalized;
@@ -89,9 +89,9 @@ public class PhysicsManager : MonoBehaviour
             return previousAcceleration + NextAcceleration(bodyData[index].position + velocity * stepSize) * stepSize;
         }
 
-        Vector3d k1, k2, k3, k4, position, velocity;
+        Vector3d k1, k2, k3, k4, position, velocity, previousAcceleration;
         {
-            var previousAcceleration = NextAcceleration(bodyData[index].position);
+            previousAcceleration = NextAcceleration(bodyData[index].position);
 
             k1 = Acceleration(previousAcceleration, bodyData[index].velocity, 0);
             k2 = Acceleration(previousAcceleration, bodyData[index].velocity + stepSize * 0.5f * k1, stepSize * 0.5f);
@@ -183,6 +183,12 @@ public class PhysicsManager : MonoBehaviour
     public static List<Body> Bodies
     {
         get { return instance.bodies; }
+    }
+
+
+    public static BodyData[] BodyData
+    {
+        get { return instance.bodyData; }
     }
 
     public static double CurrentTime

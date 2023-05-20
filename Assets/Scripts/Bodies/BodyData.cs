@@ -11,14 +11,21 @@ public class BodyData
     public Vector3d absolutePosition;
     public Vector3d absoluteVelocity;
     public ManuverData[] manuverData;
-    public double masconDistance;
+    public float masconDistance;
     public MasconData[] masconData;
 
-    public BodyData(int index, double mass, Vector3d position, Vector3d velocity)
+    public BodyData()
+    {
+    }
+
+    public BodyData(int index, double mass, Vector3d position, 
+        Vector3d velocity, float masconDistance, MasconData[] masconData)
     {
         this.index = index;
         this.mass = mass;
         this.position = position;
         this.velocity = velocity;
+        this.masconDistance = masconDistance;
+        this.masconData = masconData;
     }
 }
