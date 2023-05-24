@@ -44,10 +44,7 @@ public class LocalCamera : MonoBehaviour
         y -= Input.GetAxisRaw("Mouse Y") * ySpeed * 0.02f;
 
         mouseScroll = Input.GetAxis("Mouse ScrollWheel");
-    }
 
-    private void FixedUpdate()
-    {
         if (!target) { return; }
 
         Quaternion rotation = Quaternion.Euler(y, x, 0);

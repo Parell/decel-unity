@@ -63,16 +63,12 @@ public class Body : MonoBehaviour
             return;
         }
 #endif
-        UpdatePosition();
-
-        if (Input.GetKeyDown(KeyCode.Space))
-        {
-            PhysicsMode(!lowPhysics);
-        }
     }
 
     private void FixedUpdate()
     {
+        UpdatePosition();
+
         if (!lowPhysics) { return; }
         _rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
     }
@@ -126,7 +122,7 @@ public class Body : MonoBehaviour
         //scaledTransform.gameObject.AddComponent<TrajectoryUI>();
     }
 
-    public void PhysicsMode(bool state)
+    public void PhysicsState(bool state)
     {
         if (isCelestial) { return; }
         else if (state)

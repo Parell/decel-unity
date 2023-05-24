@@ -40,18 +40,8 @@ public class Missile : MonoBehaviour
         targetRelativeInterceptPosition *= interceptMultiplier;   //multiply the relative intercept pos so the missile will lead a bit more
 
         var target_rotation = Quaternion.LookRotation((target.position + targetRelativeInterceptPosition) - transform.position);
-        mover.targetRotation = target_rotation;
+        mover.targetAttitude = target_rotation;
 
-        if (Quaternion.Angle(transform.rotation, mover.targetRotation) < 2)
-        {
-            mover.mainDrive = true;
-            mover.moveInput.z = 0;
-        }
-        else
-        {
-            mover.mainDrive = false;
-            mover.moveInput.z = 1;
-        }
         rb.velocity = transform.forward * maxSpeed;
     }
 

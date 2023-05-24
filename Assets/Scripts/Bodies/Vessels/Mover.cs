@@ -1,28 +1,27 @@
-using System.Security.Cryptography;
 using UnityEngine;
 
 public class Mover : MonoBehaviour
 {
-    public ThrusterData thrusterData;
-    public Quaternion targetRotation;
-    [SerializeField] private Quaternion currentRotation;
-    public Vector3 moveInput;
-    public bool mainDrive;
-    public Gains rotationGains;
-    public float frequency;
-    public float damping;
+    [SerializeField] private ThrusterData thrusterData;
+    public Quaternion targetAttitude;
+    [SerializeField] private Quaternion currentAttitude;
+    public Vector3 translationInputs;
+    public float throttle;
+    public bool attitudeControl;
+    [SerializeField] private Gains rotationGains;
+    [SerializeField] private float frequency;
+    [SerializeField] private float damping;
     public Vector3 torque;
-    public Vector3 thrustAcceleration;
-    public Vector3 force;
-    private Thruster[] thrusters;
-    private new Rigidbody rigidbody;
-    private Body body;
+
     private float updateInterval = 0.05f;
     private float updateTimer;
+    private Thruster[] thrusters;
+    private Rigidbody _rigidbody;
+    private Body body;
 
     private void Start()
     {
-        rigidbody = GetComponent<Rigidbody>();
+        _rigidbody = GetComponent<Rigidbody>();
         body = GetComponent<Body>();
         thrusters = GetComponentsInChildren<Thruster>();
         thrusterData.Calculate();
@@ -51,29 +50,29 @@ public class Mover : MonoBehaviour
 
     public void FixedUpdateLogic()
     {
-        currentRotation = transform.rotation;
+        currentAttitude = transform.rotation;
         HandleRotation();
-    }
 
-    private void FixedUpdate()
-    {
-        body.AddForce(moveInput * thrusterData.thrusterForce, PhysicsManager.DeltaTime);
-        rigidbody.AddTorque(torque);
-        thrustAcceleration = (moveInput * thrusterData.thrusterForce) / (float)body.bodyData.mass;
-        if (mainDrive == true)
-        {
-            thrustAcceleration = (moveInput * thrusterData.thrusterForce + (Vector3.forward * thrusterData.mainThrusterForce)) / (float)body.bodyData.mass;
-            body.AddForce(Vector3.forward * thrusterData.mainThrusterForce, PhysicsManager.DeltaTime);
-        }
+        _rigidbody.AddTorque(torque);
+        var thrusters = translationInputs * thrusterData.thrusterForce;
+        var mainThrusters = Vector3.forward * thrusterData.mainThrusterForce * throttle;
+        body.AddForce(thrusters + mainThrusters, PhysicsManager.DeltaTime);
     }
 
     private void HandleRotation()
     {
+        if (!attitudeControl) 
+        {
+            targetAttitude = transform.rotation;
+            torque = Vector3.zero;
+            return; 
+        }
+
         rotationGains.kp = (6f * frequency) * (6f * frequency) * 0.25f;
         rotationGains.kd = 4.5f * frequency * damping;
         Vector3 x;
         float xMag;
-        Quaternion quaternion = targetRotation * Quaternion.Inverse(currentRotation);
+        Quaternion quaternion = targetAttitude * Quaternion.Inverse(currentAttitude);
         if (quaternion.w < 0)
         {
             quaternion.x = -quaternion.x;
@@ -84,10 +83,10 @@ public class Mover : MonoBehaviour
         quaternion.ToAngleAxis(out xMag, out x);
         x.Normalize();
         x *= Mathf.Deg2Rad;
-        torque = rotationGains.kp * x * xMag - rotationGains.kd * rigidbody.angularVelocity;
-        Quaternion rotInertia2World = rigidbody.inertiaTensorRotation * currentRotation;
+        torque = rotationGains.kp * x * xMag - rotationGains.kd * _rigidbody.angularVelocity;
+        Quaternion rotInertia2World = _rigidbody.inertiaTensorRotation * currentAttitude;
         torque = Quaternion.Inverse(rotInertia2World) * torque;
-        torque.Scale(rigidbody.inertiaTensor);
+        torque.Scale(_rigidbody.inertiaTensor);
         torque = rotInertia2World * torque;
     }
 
@@ -97,7 +96,7 @@ public class Mover : MonoBehaviour
 
         foreach (Thruster thruster in thrusters)
         {
-            if (mainDrive == true && thruster.mainDrive)
+            if (throttle > 0 && thruster.mainDrive)
             {
                 thruster.StartThruster();
                 continue;
@@ -107,27 +106,12 @@ public class Mover : MonoBehaviour
                 thruster.StopThruster();
             }
 
-            if (thruster.backwardAngle < minThrusterAngle && moveInput.z > 0.1f && !thruster.mainDrive)
+            if (thruster.backwardAngle < minThrusterAngle && translationInputs.z > 0.1f && !thruster.mainDrive)
             {
                 thruster.StartThruster();
                 continue;
             }
-            else if (thruster.forwardAngle < minThrusterAngle && moveInput.z < -0.1f && !thruster.mainDrive)
-            {
-                thruster.StartThruster();
-                continue;
-            }
-            else
-            {
-                thruster.StopThruster();
-            }
-
-            if (thruster.leftAngle < minThrusterAngle && moveInput.x > 0.1f)
-            {
-                thruster.StartThruster();
-                continue;
-            }
-            else if (thruster.thrusterRightAngle < minThrusterAngle && moveInput.x < -0.1f)
+            else if (thruster.forwardAngle < minThrusterAngle && translationInputs.z < -0.1f && !thruster.mainDrive)
             {
                 thruster.StartThruster();
                 continue;
@@ -137,12 +121,27 @@ public class Mover : MonoBehaviour
                 thruster.StopThruster();
             }
 
-            if (thruster.thrusterDownAngle < minThrusterAngle && moveInput.y > 0.1f)
+            if (thruster.leftAngle < minThrusterAngle && translationInputs.x > 0.1f)
             {
                 thruster.StartThruster();
                 continue;
             }
-            else if (thruster.thrusterUpAngle < minThrusterAngle && moveInput.y < -0.1f)
+            else if (thruster.thrusterRightAngle < minThrusterAngle && translationInputs.x < -0.1f)
+            {
+                thruster.StartThruster();
+                continue;
+            }
+            else
+            {
+                thruster.StopThruster();
+            }
+
+            if (thruster.thrusterDownAngle < minThrusterAngle && translationInputs.y > 0.1f)
+            {
+                thruster.StartThruster();
+                continue;
+            }
+            else if (thruster.thrusterUpAngle < minThrusterAngle && translationInputs.y < -0.1f)
             {
                 thruster.StartThruster();
                 continue;
@@ -153,13 +152,13 @@ public class Mover : MonoBehaviour
             }
 
             //--------------------------------------Test
-            if (thruster.thrusterDownAngle < minThrusterAngle && moveInput.y > 0.1f)
+            if (thruster.thrusterDownAngle < minThrusterAngle && translationInputs.y > 0.1f)
             {
                 if (thruster.thrusterVerticalPosition > 0)
-                thruster.StartThruster();
+                    thruster.StartThruster();
                 continue;
             }
-            else if (thruster.thrusterUpAngle < minThrusterAngle && moveInput.y < -0.1f)
+            else if (thruster.thrusterUpAngle < minThrusterAngle && translationInputs.y < -0.1f)
             {
                 thruster.StartThruster();
                 continue;

@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 public class CursorManager : MonoBehaviour
@@ -6,6 +8,7 @@ public class CursorManager : MonoBehaviour
     public static CursorManager instance;
     [SerializeField] private LocalCamera targetCamera;
     [SerializeField] private CursorGraphic[] cursorGraphics;
+    public bool mouseOverUI;
 
     private void Start()
     {
@@ -20,6 +23,37 @@ public class CursorManager : MonoBehaviour
         {
             targetCamera = Camera.main.GetComponent<LocalCamera>();
         }
+    }
+
+    private void Update()
+    {
+        if (IsMouseOverIgnores())
+        {
+            mouseOverUI = true;
+        }
+        else if (!IsMouseOverIgnores())
+        {
+            mouseOverUI = false;
+        }
+    }
+
+    private bool IsMouseOverIgnores()
+    {
+        PointerEventData pointerEventData = new PointerEventData(EventSystem.current);
+
+        pointerEventData.position = Input.mousePosition;
+
+        List<RaycastResult> raycastResultList = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointerEventData, raycastResultList);
+        for (int i = 0; i < raycastResultList.Count; i++)
+        {
+            if (raycastResultList[i].gameObject.GetComponent<Clickthrough>() != null)
+            {
+                raycastResultList.RemoveAt(i);
+                i--;
+            }
+        }
+        return raycastResultList.Count > 0;
     }
 
     public void SetCursorGraphic(string name)

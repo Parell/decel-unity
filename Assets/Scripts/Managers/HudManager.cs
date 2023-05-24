@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.PlayerLoop;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -8,6 +7,8 @@ public class HudManager : MonoBehaviour
     [SerializeField] private Transform playerTransform;
     [SerializeField] private Text timeText;
     [SerializeField] private Text timeScaleText;
+    [SerializeField] private int timeIndex;
+    [SerializeField] private int[] timeScales;
     [SerializeField] private Text velocityText;
     [SerializeField] private Text accelerationText;
     [SerializeField] private Text totalMassText;
@@ -22,29 +23,6 @@ public class HudManager : MonoBehaviour
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    private void Update()
-    {
-        if (SceneManager.CurrentScene != 2 || !playerTransform) { return; }
-
-        timeText.text = PhysicsManager.ConvertTimeToString(PhysicsManager.CurrentTime);
-        timeScaleText.text = PhysicsManager.TimeScale.ToString() + "x";
-
-        velocityText.text = playerBody.bodyData.velocity.magnitude.ToString("#,##0.0") + " m/s";
-        accelerationText.text = (playerBody.bodyData.acceleration.magnitude + playerMover.thrustAcceleration.magnitude).ToString("#,##0.0") + " m/s^2";
-
-        updateTimer -= Time.deltaTime;
-        if (updateTimer <= 0)
-        {
-            UpdateUI();
-            updateTimer = updateInterval;
-        }
-    }
-
-    private void UpdateUI()
-    {
-        totalMassText.text = $"{playerBody.bodyData.mass:n0}" + " kg";
-    }
-
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         if (SceneManager.CurrentScene == 2)
@@ -54,5 +32,68 @@ public class HudManager : MonoBehaviour
             playerMover = playerTransform.GetComponent<Mover>();
             CursorManager.instance.LockState(true);
         }
+    }
+
+    private void Update()
+    {
+        if (SceneManager.CurrentScene != 2 || !playerTransform) { return; }
+
+        timeText.text = PhysicsManager.ConvertTimeToString(PhysicsManager.CurrentTime);
+        timeScaleText.text = PhysicsManager.TimeScale.ToString() + "x";
+
+        velocityText.text = playerBody.bodyData.velocity.magnitude.ToString("#,##0.0") + " m/s";
+        accelerationText.text = (playerBody.bodyData.acceleration.magnitude + playerBody.bodyData.acceleration.magnitude).ToString("#,##0.0") + " m/s^2";
+
+        updateTimer -= Time.deltaTime;
+        if (updateTimer <= 0)
+        {
+            UpdateUI();
+            updateTimer = updateInterval;
+        }
+
+        if (PhysicsManager.instance != null && StateManager.instance != null)
+        {
+            if (StateManager.LowPhysics)
+            {
+                timeIndex = 0;
+            }
+
+            var maxTimeIndex = timeScales.Length - 1;
+            if (StateManager.instance)
+            {
+
+            }
+            if (Input.GetKeyUp(KeyCode.Period))
+            {
+                if (timeIndex == maxTimeIndex)
+                {
+                }
+                else
+                {
+                    timeIndex++;
+                }
+            }
+            else if (Input.GetKeyUp(KeyCode.Comma))
+            {
+                if (timeIndex == 0)
+                {
+                }
+                else
+                {
+                    timeIndex--;
+                }
+            }
+            else if (Input.GetKeyUp(KeyCode.Slash))
+            {
+                timeIndex = 0;
+            }
+
+            PhysicsManager.TimeScale = timeScales[timeIndex];
+        }
+    }
+
+    private void UpdateUI()
+    {
+        totalMassText.text = $"{playerBody.bodyData.mass:n0}" + " kg";
     }
 }
