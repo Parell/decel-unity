@@ -5,8 +5,8 @@ public class OriginManager : MonoBehaviour
     public static OriginManager instance;
     [SerializeField] private int threshold = 10000;
     public Body target;
-    [SerializeField] private Vector3d localOrigin;
-    [SerializeField] private Vector3d scaledOrigin;
+    public Vector3d localOrigin;
+    public Vector3d scaledOrigin;
 
     private void Awake()
     {
@@ -23,6 +23,7 @@ public class OriginManager : MonoBehaviour
         if (referencePosition.magnitude > threshold)
         {
             localOrigin += (Vector3d)referencePosition;
+            MoveLineRenderers(referencePosition);
             foreach (var body in PhysicsManager.Bodies)
             {
                 body.bodyData.position -= (Vector3d)referencePosition;
@@ -37,10 +38,21 @@ public class OriginManager : MonoBehaviour
         if (referencePosition.magnitude > threshold)
         {
             scaledOrigin += (Vector3d)referencePosition;
-            foreach (var body in PhysicsManager.Bodies)
-            {
-                body.scaledTransform.position -= referencePosition;
-            }
+        }
+    }
+
+    private void MoveLineRenderers(Vector3 referencePosition)
+    {
+        var lines = FindObjectsOfType<LineRenderer>();
+        foreach (var line in lines)
+        {
+            Vector3[] positions = new Vector3[line.positionCount];
+
+            int positionCount = line.GetPositions(positions);
+            for (int i = 0; i < positionCount; ++i)
+                positions[i] -= referencePosition;
+
+            line.SetPositions(positions);
         }
     }
 

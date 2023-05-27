@@ -4,22 +4,20 @@ using UnityEngine;
 class ArrowObjectPool : MonoBehaviour
 {
     public static ArrowObjectPool current;
-
     [Tooltip("Assign the arrow prefab.")]
     public Indicator pooledObject;
     [Tooltip("Initial pooled amount.")]
     public int pooledAmount = 1;
     [Tooltip("Should the pooled amount increase.")]
     public bool willGrow = true;
+    private List<Indicator> pooledObjects;
 
-    List<Indicator> pooledObjects;
-
-    void Awake()
+    private void Awake()
     {
         current = this;
     }
 
-    void Start()
+    private void Start()
     {
         pooledObjects = new List<Indicator>();
 
@@ -32,10 +30,6 @@ class ArrowObjectPool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Gets pooled objects from the pool.
-    /// </summary>
-    /// <returns></returns>
     public Indicator GetPooledObject()
     {
         for (int i = 0; i < pooledObjects.Count; i++)
@@ -56,9 +50,6 @@ class ArrowObjectPool : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// Deactive all the objects in the pool.
-    /// </summary>
     public void DeactivateAllPooledObjects()
     {
         foreach (Indicator arrow in pooledObjects)

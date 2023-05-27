@@ -3,15 +3,24 @@ using UnityEngine;
 public class StateManager : MonoBehaviour
 {
     public static StateManager instance;
+    [SerializeField] private GameObject localCamera;
+    [SerializeField] private ScaledCamera scaledCamera;
+    [SerializeField] private MapCamera mapCamera;
+    [Space]
     [SerializeField] private Body target;
     [SerializeField] private bool lowPhysics;
     [SerializeField] private int minPhysicsTimeScale = 1;
     [SerializeField] private double minPhysicsRange = 10000;
     [SerializeField] private double raycastDistanceToNearestBody;
+    private float lastNearClipPlane;
+    private float lastFarClipPlane;
 
     private void Start()
     {
         instance = this;
+        lastNearClipPlane = scaledCamera.GetComponent<Camera>().nearClipPlane;
+        lastFarClipPlane = scaledCamera.GetComponent<Camera>().farClipPlane;
+        TrajectoryVisibility(false);
     }
 
     private void Update()
@@ -88,6 +97,37 @@ public class StateManager : MonoBehaviour
             return (double)hit.distance;
         }
         return Mathd.Infinity;
+    }
+
+    private void TrajectoryVisibility(bool state)
+    {
+        var lines = FindObjectsOfType<TrajectoryLine>();
+        foreach (var line in lines)
+        {
+            line.visable = state;
+        }
+    }
+
+    public void MapMode(bool state)
+    {
+        if (state)
+        {
+            TrajectoryVisibility(true);
+            localCamera.SetActive(false);
+            scaledCamera.enabled = false;
+            mapCamera.enabled = true;
+            scaledCamera.GetComponent<Camera>().nearClipPlane = 0.1f;
+            scaledCamera.GetComponent<Camera>().farClipPlane = 10000;
+        }
+        else
+        {
+            TrajectoryVisibility(false);
+            localCamera.SetActive(true);
+            scaledCamera.enabled = true;
+            mapCamera.enabled = false;
+            scaledCamera.GetComponent<Camera>().nearClipPlane = lastNearClipPlane;
+            scaledCamera.GetComponent<Camera>().farClipPlane = lastFarClipPlane;
+        }
     }
 
     public static bool LowPhysics

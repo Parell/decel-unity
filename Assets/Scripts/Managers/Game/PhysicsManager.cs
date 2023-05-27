@@ -63,7 +63,7 @@ public class PhysicsManager : MonoBehaviour
                 }
                 else
                 {
-                    if (bodyData[i].mass < 1000000) { continue; }
+                    if (bodyData[i].mass < 100000000) { continue; }
                     if (r1.magnitude == 0) { continue; }
                     acceleration += r1.normalized * Constant.G * bodyData[i].mass / r1.sqrMagnitude;
                 }
@@ -71,7 +71,11 @@ public class PhysicsManager : MonoBehaviour
             //Drag
             //https://courses.lumenlearning.com/suny-physics/chapter/5-2-drag-forces/
             //var airVelocity = bodyData.Velocity - parentBody;
-            //acceleration += 0.5f * dragCoefficent * area * airVelocity.sqrMagnitude; ?might not be magnitude
+
+            //if (i is a celestial with an atmosphere) then 
+            // q = airVelocity.normalized * ((density * (airVelocity.sqrMagnitude)) / 0.5f );
+            //acceleration += dragCoefficent * area * q;
+
             //SRP
             //http://www.ub.edu/wai/wp-content/uploads/2021/07/congress_presentation.pdf
             //acceleration += psrp (1 - ps) Area / mass * r.normalized;

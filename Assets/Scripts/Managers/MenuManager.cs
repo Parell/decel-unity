@@ -4,10 +4,11 @@ using UnityEngine;
 public class MenuManager : MonoBehaviour
 {
     public static MenuManager instance;
-    public enum MenuStates { Title, Match, Pause, Config, Hud }
+    public enum MenuStates { Title, Match, Map, Pause, Config, Hud }
     public MenuStates menuState;
     [SerializeField] private GameObject titleMenu;
     [SerializeField] private GameObject matchMenu;
+    [SerializeField] private GameObject mapMenu;
     [SerializeField] private GameObject pauseMenu;
     [SerializeField] private GameObject configMenu;
     [SerializeField] private GameObject hud;
@@ -17,6 +18,7 @@ public class MenuManager : MonoBehaviour
         instance = this;
         titleMenu.SetActive(true);
         matchMenu.SetActive(false);
+        mapMenu.SetActive(false);
         pauseMenu.SetActive(false);
         configMenu.SetActive(false);
         hud.SetActive(false);
@@ -24,13 +26,20 @@ public class MenuManager : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Escape) &&
-            SceneManager.CurrentScene == 2 && menuState != MenuStates.Config)
+        if (SceneManager.CurrentScene != 2 && menuState == MenuStates.Config) { return; }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (!pauseMenu.activeSelf)
             {
                 SetMenu("Pause<true>");
             }
+        }
+
+        bool state = !mapMenu.activeSelf;
+        if (Input.GetKeyDown(KeyCode.M))
+        {
+            SetMenu("Map<" + state.ToString() + ">");
         }
     }
 
@@ -64,6 +73,11 @@ public class MenuManager : MonoBehaviour
             menuState = MenuStates.Match;
             MatchMenu(toggle);
         }
+        else if (command == MenuStates.Map.ToString().ToLower())
+        {
+            menuState = MenuStates.Map;
+            MapMenu(toggle);
+        }
         else if (command == MenuStates.Pause.ToString().ToLower())
         {
             menuState = MenuStates.Pause;
@@ -89,6 +103,28 @@ public class MenuManager : MonoBehaviour
     private void MatchMenu(bool state)
     {
 
+    }
+
+    private void MapMenu(bool state)
+    {
+        if (SceneManager.CurrentScene != 2) { return; }
+
+        if (state)
+        {
+            mapMenu.SetActive(true);
+            pauseMenu.SetActive(false);
+            hud.SetActive(false);
+            CursorManager.instance.LockState(false);
+            StateManager.instance.MapMode(true);
+        }
+        else
+        {
+            mapMenu.SetActive(false);
+            pauseMenu.SetActive(false);
+            hud.SetActive(true);
+            CursorManager.instance.LockState(true);
+            StateManager.instance.MapMode(false);
+        }
     }
 
     private void PauseMenu(bool state)

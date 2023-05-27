@@ -63,6 +63,13 @@ public class Body : MonoBehaviour
             return;
         }
 #endif
+        if (bodyData.parentBody)
+        {
+            bodyData.relitiveVelocity = bodyData.velocity - bodyData.parentBody.bodyData.velocity;
+        }
+
+        if (!scaledTransform) { return; }
+        scaledTransform.position = (Vector3)(bodyData.position + OriginManager.LocalOrigin) * Constant.SCALE - (Vector3)OriginManager.ScaledOrigin;
     }
 
     private void FixedUpdate()
@@ -109,6 +116,7 @@ public class Body : MonoBehaviour
         }
     }
 
+    [ContextMenu("Create Scaled Object")]
     public void CreateScaledObject()
     {
         if (scaledTransform) { DestroyImmediate(scaledTransform.gameObject); }
@@ -119,7 +127,7 @@ public class Body : MonoBehaviour
         scaledTransform.localPosition = (Vector3)(bodyData.position * Constant.SCALE);
         scaledTransform.localRotation = transform.localRotation;
         scaledTransform.gameObject.AddComponent<LineRenderer>();
-        //scaledTransform.gameObject.AddComponent<TrajectoryUI>();
+        scaledTransform.gameObject.AddComponent<TrajectoryLine>();
     }
 
     public void PhysicsState(bool state)

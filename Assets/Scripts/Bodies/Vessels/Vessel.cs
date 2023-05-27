@@ -2,14 +2,14 @@
 
 public class Vessel : MonoBehaviour
 {
-    [SerializeField] private bool controlable;
-    [SerializeField] private bool disabled;
-    [SerializeField] private float disabledTimer;
-    [SerializeField] private bool retrogradeAttitude;
-    [SerializeField] private bool radialAttitude;
-    [SerializeField] private bool percisionMode;
-    [SerializeField] private bool maneuverAttitude;
-    [SerializeField] private bool lockThrottle;
+    public bool controlable;
+    public bool disabled;
+    public float disabledTimer;
+    public bool retrogradeAttitude;
+    public bool maneuverAttitude;
+    public bool lockThrottle;
+    public bool mainEngine;
+    [SerializeField] private float minThrustAngle = 20;
     [SerializeField] private float tapSpeed = 0.3f;
     private float lastTapTime;
     private Transform cameraTransform;
@@ -74,9 +74,17 @@ public class Vessel : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
-            radialAttitude = false;
             retrogradeAttitude = false;
             maneuverAttitude = !maneuverAttitude;
+        }
+
+        if (Quaternion.Angle(mover.targetAttitude, transform.rotation) < minThrustAngle && mainEngine)
+        {
+            mover.throttle = 1;
+        }
+        else
+        {
+            mover.throttle = 0;
         }
 
         if (Input.GetKey(KeyCode.W))
@@ -88,7 +96,7 @@ public class Vessel : MonoBehaviour
 
                 if ((Time.time - lastTapTime) < tapSpeed)
                 {
-                    mover.throttle = 1;
+                    mainEngine = true;
                     mover.translationInputs.z = 0;
                 }
                 lastTapTime = Time.time;
@@ -103,8 +111,8 @@ public class Vessel : MonoBehaviour
                 {
                     retrogradeAttitude = true;
                     mover.targetAttitude = Quaternion.LookRotation(
-                        -(Vector3)body.bodyData.velocity, Vector3.up);
-                    mover.throttle = 1;
+                        -(Vector3)body.bodyData.relitiveVelocity, Vector3.up);
+                    mainEngine = true;
                     mover.translationInputs.z = 0;
                 }
                 lastTapTime = Time.time;
@@ -113,10 +121,10 @@ public class Vessel : MonoBehaviour
         else
         {
             mover.translationInputs.z = 0;
-            mover.throttle = 0;
+            mainEngine = false;
         }
 
-        if (Input.GetKeyDown(KeyCode.CapsLock))
+        if (Input.GetKeyDown(KeyCode.LeftShift))
         {
             lockThrottle = !lockThrottle;
         }

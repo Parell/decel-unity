@@ -4,7 +4,6 @@ using UnityEngine;
 public class BoxObjectPool : MonoBehaviour
 {
     public static BoxObjectPool current;
-
     [Tooltip("Assign the box prefab.")]
     public Indicator pooledObject;
     [Tooltip("Initial pooled amount.")]
@@ -12,14 +11,14 @@ public class BoxObjectPool : MonoBehaviour
     [Tooltip("Should the pooled amount increase.")]
     public bool willGrow = true;
 
-    List<Indicator> pooledObjects;
+    private List<Indicator> pooledObjects;
 
-    void Awake()
+    private void Awake()
     {
         current = this;
     }
 
-    void Start()
+    private void Start()
     {
         pooledObjects = new List<Indicator>();
 
@@ -32,10 +31,6 @@ public class BoxObjectPool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Gets pooled objects from the pool.
-    /// </summary>
-    /// <returns></returns>
     public Indicator GetPooledObject()
     {
         for (int i = 0; i < pooledObjects.Count; i++)
@@ -56,9 +51,6 @@ public class BoxObjectPool : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// Deactive all the objects in the pool.
-    /// </summary>
     public void DeactivateAllPooledObjects()
     {
         foreach (Indicator box in pooledObjects)

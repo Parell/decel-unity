@@ -12,10 +12,12 @@ public class HudManager : MonoBehaviour
     [SerializeField] private Text velocityText;
     [SerializeField] private Text accelerationText;
     [SerializeField] private Text totalMassText;
+    [SerializeField] private Text targetText;
     private float updateTimer;
-    private float updateInterval = 0.5f;
+    private float updateInterval = 0.2f;
     private Body playerBody;
     private Mover playerMover;
+    private Vessel playerVessel;
 
     private void Start()
     {
@@ -30,6 +32,7 @@ public class HudManager : MonoBehaviour
             playerTransform = GameObject.FindWithTag("Player").transform;
             playerBody = playerTransform.GetComponent<Body>();
             playerMover = playerTransform.GetComponent<Mover>();
+            playerVessel = playerTransform.GetComponent<Vessel>();
             CursorManager.instance.LockState(true);
         }
     }
@@ -95,5 +98,20 @@ public class HudManager : MonoBehaviour
     private void UpdateUI()
     {
         totalMassText.text = $"{playerBody.bodyData.mass:n0}" + " kg";
+        //throttleLockText.text = playerVessel.lockThrottle ? "ON" : "OFF";
+        //string attitudeStateString;
+        //if (playerVessel.retrogradeAttitude)
+        //{
+        //    attitudeStateString = "RETROGRADE";
+        //}
+        //else if (playerVessel.maneuverAttitude)
+        //{
+        //    attitudeStateString = "MANEUVER";
+        //}
+        //else
+        //{
+        //    attitudeStateString = "PROGRADE";
+        //}
+        //attitudeModeText.text = attitudeStateString;
     }
 }
