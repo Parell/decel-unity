@@ -249,7 +249,7 @@ MonoBehaviour:
     thrusterMassFlowRate: 32
     thrusterForce: 0
     mainThrusterIsp: 22000
-    mainThrusterMassFlowRate: 16
+    mainThrusterMassFlowRate: 32
     mainThrusterForce: 0
   targetAttitude: {x: 0, y: 0, z: 0, w: 0}
   currentAttitude: {x: 0, y: 0, z: 0, w: 0}
@@ -274,7 +274,7 @@ BoxCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Size: {x: 7.622513, y: 6.9328346, z: 39.971924}
-  m_Center: {x: 0.06352997, y: 0.10156822, z: -6.7388916}
+  m_Center: {x: 0.06352997, y: 0.10156822, z: -1.84}
 --- !u!114 &12869495
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5875,7 +5875,6 @@ MonoBehaviour:
   progradeObject: {fileID: 866118619}
   retrogradeObject: {fileID: 2000335798}
   distance: 60
-  offset: {x: 0, y: 0, z: 0}
   target: {fileID: 12869489}
 --- !u!1 &770304531
 GameObject:
