@@ -56,32 +56,19 @@ public class HudManager : MonoBehaviour
 
         if (PhysicsManager.instance != null && StateManager.instance != null)
         {
-            if (StateManager.LowPhysics)
-            {
-                timeIndex = 0;
-            }
+            if (StateManager.LowPhysics) { timeIndex = 0; }
 
             var maxTimeIndex = timeScales.Length - 1;
-            if (StateManager.instance)
-            {
-
-            }
             if (Input.GetKeyUp(KeyCode.Period))
             {
-                if (timeIndex == maxTimeIndex)
-                {
-                }
-                else
+                if (timeIndex != maxTimeIndex)
                 {
                     timeIndex++;
                 }
             }
             else if (Input.GetKeyUp(KeyCode.Comma))
             {
-                if (timeIndex == 0)
-                {
-                }
-                else
+                if (timeIndex != 0)
                 {
                     timeIndex--;
                 }
@@ -98,20 +85,5 @@ public class HudManager : MonoBehaviour
     private void UpdateUI()
     {
         totalMassText.text = $"{playerBody.bodyData.mass:n0}" + " kg";
-        //throttleLockText.text = playerVessel.lockThrottle ? "ON" : "OFF";
-        //string attitudeStateString;
-        //if (playerVessel.retrogradeAttitude)
-        //{
-        //    attitudeStateString = "RETROGRADE";
-        //}
-        //else if (playerVessel.maneuverAttitude)
-        //{
-        //    attitudeStateString = "MANEUVER";
-        //}
-        //else
-        //{
-        //    attitudeStateString = "PROGRADE";
-        //}
-        //attitudeModeText.text = attitudeStateString;
     }
 }

@@ -72,12 +72,12 @@ public class CursorManager : MonoBehaviour
         if (state)
         {
             Cursor.lockState = CursorLockMode.Locked;
-            targetCamera.input = true;
+            targetCamera.lockInputs = false;
         }
         else
         {
             Cursor.lockState = CursorLockMode.None;
-            targetCamera.input = false;
+            targetCamera.lockInputs = true;
         }
     }
 

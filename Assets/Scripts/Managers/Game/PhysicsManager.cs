@@ -10,15 +10,16 @@ public class PhysicsManager : MonoBehaviour
     [SerializeField] private double currentTime;
     [SerializeField] private int timeScale = 1;
     [SerializeField] private float deltaTime = 0.01f;
-    public List<Body> bodies;
-    public BodyData[] bodyData;
+    private List<Body> bodies;
+    private BodyData[] bodyData;
 
     private void Awake()
     {
+        instance = this;
+
         var startYearToSeconds = startYear * 31536000d;
         currentTime = startYearToSeconds;
 
-        instance = this;
         FindBodies();
         Time.fixedDeltaTime = deltaTime;
     }

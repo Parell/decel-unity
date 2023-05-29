@@ -15,10 +15,7 @@ public class OriginManager : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (target == null)
-        {
-            return;
-        }
+        if (!target) { return; }
         Vector3 referencePosition = target._rigidbody.position;
         if (referencePosition.magnitude > threshold)
         {
@@ -30,10 +27,8 @@ public class OriginManager : MonoBehaviour
                 body._rigidbody.MovePosition(body._rigidbody.position - referencePosition);
             }
         }
-        if (target.scaledTransform == null)
-        {
-            return;
-        }
+
+        if (!target.scaledTransform) { return; }
         referencePosition = target.scaledTransform.position;
         if (referencePosition.magnitude > threshold)
         {

@@ -1,20 +1,18 @@
-using System.Drawing;
 using UnityEngine;
 
 public class AttitudeDirections : MonoBehaviour
 {
     [SerializeField] private Transform progradeObject;
     [SerializeField] private Transform retrogradeObject;
+    [SerializeField] private Transform planeObject;
     [SerializeField] private int distance = 1;
     [SerializeField] private Transform target;
     private Body body;
-    private Mover mover;
 
     private void Start()
     {
         transform.parent = target;
         body = target.GetComponent<Body>();
-        mover = target.GetComponent<Mover>();
     }
 
     private void Update()
@@ -28,16 +26,19 @@ public class AttitudeDirections : MonoBehaviour
         {
             progradeObject.gameObject.SetActive(false);
             retrogradeObject.gameObject.SetActive(false);
+            planeObject.gameObject.SetActive(false);
         }
         else
         {
             progradeObject.gameObject.SetActive(true);
             retrogradeObject.gameObject.SetActive(true);
+            planeObject.gameObject.SetActive(true);
         }
 
         progradeObject.position = vesselDirection + velocity.normalized * distance + vesselPosition;
         retrogradeObject.position = vesselDirection - velocity.normalized * distance + vesselPosition;
         progradeObject.rotation = Quaternion.LookRotation(velocity);
         retrogradeObject.rotation = Quaternion.LookRotation(velocity);
+        planeObject.rotation = Quaternion.LookRotation(velocity);
     }
 }

@@ -3,13 +3,9 @@
 [DefaultExecutionOrder(0)]
 public class Target : MonoBehaviour
 {
-    [Tooltip("Change this color to change the indicators color for this target")]
     [SerializeField] private Color targetColor = Color.white;
-    [Tooltip("Select if box indicator is required for this target")]
     [SerializeField] private bool needBoxIndicator = true;
-    [Tooltip("Select if arrow indicator is required for this target")]
     [SerializeField] private bool needArrowIndicator = true;
-    [Tooltip("Select if distance text is required for this target")]
     [SerializeField] private bool needDistanceText = true;
     [HideInInspector] public Indicator indicator;
 
@@ -41,25 +37,25 @@ public class Target : MonoBehaviour
 
     private void OnEnable()
     {
-        if (OffScreenIndicator.TargetStateChanged != null)
+        if (IndicatorManager.TargetStateChanged != null)
         {
-            OffScreenIndicator.TargetStateChanged.Invoke(this, true);
+            IndicatorManager.TargetStateChanged.Invoke(this, true);
         }
     }
 
     private void Start()
     {
-        if (OffScreenIndicator.TargetStateChanged != null)
+        if (IndicatorManager.TargetStateChanged != null)
         {
-            OffScreenIndicator.TargetStateChanged.Invoke(this, true);
+            IndicatorManager.TargetStateChanged.Invoke(this, true);
         }
     }
 
     private void OnDisable()
     {
-        if (OffScreenIndicator.TargetStateChanged != null)
+        if (IndicatorManager.TargetStateChanged != null)
         {
-            OffScreenIndicator.TargetStateChanged.Invoke(this, false);
+            IndicatorManager.TargetStateChanged.Invoke(this, false);
         }
     }
 

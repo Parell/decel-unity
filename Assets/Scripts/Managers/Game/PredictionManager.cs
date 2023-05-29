@@ -3,28 +3,26 @@ using UnityEngine;
 [ExecuteAlways]
 public class PredictionManager : MonoBehaviour
 {
+    public static PredictionManager instance;
     [SerializeField] private float plotTime;
     [SerializeField] private float stepSize;
     [SerializeField] private int steps;
     public Body referenceFrame;
     [SerializeField] private BodyData[] plotBodyData;
-    [SerializeField] private PhysicsManager physicsManager;
-    [SerializeField] private OriginManager originManager;
 
     private void Start()
     {
-        physicsManager = GetComponent<PhysicsManager>();
-        originManager = GetComponent<OriginManager>();
+        instance = this;
     }
 
     private void CopyBodyData()
     {
-        var length = physicsManager.bodyData.Length;
+        var length = PhysicsManager.BodyData.Length;
         plotBodyData = new BodyData[length];
 
         for (int i = 0; i < length; i++)
         {
-            var data = physicsManager.bodyData[i];
+            var data = PhysicsManager.BodyData[i];
 
             plotBodyData[i] = new BodyData(data.index, data.mass,
                 data.position, data.velocity, data.masconDistance, data.masconData);
@@ -60,14 +58,14 @@ public class PredictionManager : MonoBehaviour
 
                 var nextPosition = plotBodyData[i].position;
 
-                plotPoints[i][step] = (Vector3)nextPosition - (Vector3)originManager.localOrigin;
+                plotPoints[i][step] = (Vector3)nextPosition - (Vector3)OriginManager.LocalOrigin;
             }
         }
 
         for (int i = 0; i < plotBodyData.Length; i++)
         {
             LineRenderer lineRenderer;
-            lineRenderer = physicsManager.bodies[i].GetComponent<LineRenderer>();
+            lineRenderer = PhysicsManager.Bodies[i].GetComponent<LineRenderer>();
 
             if (lineRenderer)
             {
