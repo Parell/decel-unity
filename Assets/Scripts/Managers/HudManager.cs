@@ -11,8 +11,6 @@ public class HudManager : MonoBehaviour
     [SerializeField] private int[] timeScales;
     [SerializeField] private Text velocityText;
     [SerializeField] private Text accelerationText;
-    [SerializeField] private Text totalMassText;
-    [SerializeField] private Text targetText;
     private float updateTimer;
     private float updateInterval = 0.2f;
     private Body playerBody;
@@ -84,6 +82,5 @@ public class HudManager : MonoBehaviour
 
     private void UpdateUI()
     {
-        totalMassText.text = $"{playerBody.bodyData.mass:n0}" + " kg";
     }
 }

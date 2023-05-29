@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 1678396065}
-  m_IndirectSpecularColor: {r: 0.00048613534, g: 0.0012636172, b: 0.0035877253, a: 1}
+  m_IndirectSpecularColor: {r: 0, g: 0, b: 0, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -438,8 +438,6 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
-  physicsManager: {fileID: 18196447}
-  originManager: {fileID: 18196448}
 --- !u!114 &18196447
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -456,90 +454,6 @@ MonoBehaviour:
   currentTime: 0
   timeScale: 1
   deltaTime: 0.01
-  bodies:
-  - {fileID: 12869490}
-  - {fileID: 1352840630}
-  bodyData:
-  - index: 0
-    mass: 130000
-    position:
-      x: 95
-      y: 129
-      z: -1360
-    velocity:
-      x: 8.5
-      y: 38.37
-      z: 0
-    acceleration:
-      x: 0
-      y: 0
-      z: 0
-    absolutePosition:
-      x: 0
-      y: 0
-      z: 0
-    absoluteVelocity:
-      x: 0
-      y: 0
-      z: 0
-    manuverData: []
-    masconDistance: 0
-    masconData: []
-    parentBody: {fileID: 0}
-    relitiveVelocity:
-      x: 0
-      y: 0
-      z: 0
-  - index: 1
-    mass: 6644293745173960
-    position:
-      x: 0
-      y: 0
-      z: 0
-    velocity:
-      x: 0
-      y: 20
-      z: 0
-    acceleration:
-      x: 0
-      y: 0
-      z: 0
-    absolutePosition:
-      x: 0
-      y: 0
-      z: 0
-    absoluteVelocity:
-      x: 0
-      y: 0
-      z: 0
-    manuverData: []
-    masconDistance: 100000000
-    masconData:
-    - position: {x: -752.8, y: -158.1, z: 0}
-      density: 3000000
-      radius: 594.7
-      volume: 881013316.2430999
-    - position: {x: 0, y: 39.9, z: 0}
-      density: 3000000
-      radius: 549.6
-      volume: 695390621.72732
-    - position: {x: 898.8, y: 125.7, z: 0}
-      density: 3000000
-      radius: 473.1
-      volume: 443555022.5878885
-    - position: {x: 400.23, y: 596.16, z: 0}
-      density: 3000000
-      radius: 270.3
-      volume: 82723098.72357693
-    - position: {x: 1478.8, y: -98.8, z: 0}
-      density: 3000000
-      radius: 299.1
-      volume: 112082522.4427676
-    parentBody: {fileID: 0}
-    relitiveVelocity:
-      x: 0
-      y: 0
-      z: 0
 --- !u!114 &18196448
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -671,7 +585,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   target: {fileID: 12869489}
-  input: 1
+  lockInputs: 0
   offsetPosition: {x: 20, y: 15, z: 0}
   defaultDistance: 200
   zoomSpeed: 700
@@ -16134,6 +16048,7 @@ GameObject:
   - component: {fileID: 1352840631}
   - component: {fileID: 1352840630}
   - component: {fileID: 1352840632}
+  - component: {fileID: 1352840633}
   m_Layer: 0
   m_Name: Celestial
   m_TagString: Untagged
@@ -16253,8 +16168,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   visualMode: 0
+  sphericalMassCalculation: 0
+  surfaceGravity: 1
+  radius: 1
   generateScaledVisual: 1
   model: {fileID: 1808271610}
+  material: {fileID: 0}
+--- !u!114 &1352840633
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1352840628}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411060de4483b5e4c9847cd3cbc18554, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetColor: {r: 1, g: 1, b: 1, a: 1}
+  needBoxIndicator: 1
+  needArrowIndicator: 0
+  needDistanceText: 1
+  indicator: {fileID: 0}
 --- !u!1001 &1359242283
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31137,6 +31073,7 @@ GameObject:
   - component: {fileID: 1702278910}
   - component: {fileID: 1702278909}
   - component: {fileID: 1702278908}
+  - component: {fileID: 1702278907}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Untagged
@@ -31144,6 +31081,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1702278907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1702278906}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411060de4483b5e4c9847cd3cbc18554, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetColor: {r: 1, g: 1, b: 1, a: 1}
+  needBoxIndicator: 1
+  needArrowIndicator: 1
+  needDistanceText: 0
+  indicator: {fileID: 0}
 --- !u!114 &1702278908
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -21,18 +21,12 @@ public class Target : MonoBehaviour
 
     public bool NeedArrowIndicator
     {
-        get
-        {
-            return needArrowIndicator;
-        }
+        get { return needArrowIndicator; }
     }
 
     public bool NeedDistanceText
     {
-        get
-        {
-            return needDistanceText;
-        }
+        get { return needDistanceText; }
     }
 
     private void OnEnable()

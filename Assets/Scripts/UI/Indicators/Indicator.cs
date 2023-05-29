@@ -43,6 +43,11 @@ public class Indicator : MonoBehaviour
             newString = m.ToString("#,##0.0") + " m";
         }
 
+        if (value == 0)
+        {
+            newString = "";
+        }
+
         distanceText.text = newString;
     }
 

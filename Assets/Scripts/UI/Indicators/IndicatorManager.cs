@@ -41,27 +41,33 @@ public class IndicatorManager : MonoBehaviour
         {
             Vector3 screenPosition = GetScreenPosition(mainCamera, target.transform.position);
             bool isTargetVisible = IsTargetVisible(screenPosition);
-            float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromCamera(mainCamera.transform.parent.position) : float.MinValue;// Gets the target distance from the camera.
+            float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromCamera(mainCamera.transform.parent.position) : 0;
             Indicator indicator = null;
 
             if (target.NeedBoxIndicator && isTargetVisible)
             {
                 screenPosition.z = 0;
-                indicator = GetIndicator(ref target.indicator, IndicatorType.Box); 
+                indicator = GetIndicator(ref target.indicator, IndicatorType.Box);
             }
             else if (target.NeedArrowIndicator && !isTargetVisible)
             {
                 float angle = float.MinValue;
                 GetArrowIndicatorPositionAndAngle(ref screenPosition, ref angle, screenCentre, screenBounds);
-                indicator = GetIndicator(ref target.indicator, IndicatorType.Arrow); 
-                indicator.transform.rotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg); 
+                indicator = GetIndicator(ref target.indicator, IndicatorType.Arrow);
+                indicator.transform.rotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg);
             }
             if (indicator)
             {
-                indicator.SetImageColor(target.TargetColor);
                 indicator.SetTextDistance(distanceFromCamera);
                 indicator.transform.position = screenPosition;
                 indicator.SetTextRotation(Quaternion.identity);
+                indicator.SetImageColor(target.TargetColor);
+            }
+            else
+            {
+                indicator = GetIndicator(ref target.indicator, IndicatorType.Box);
+                indicator.SetImageColor(Color.clear);
+                indicator.SetTextDistance(0);
             }
         }
     }
@@ -87,10 +93,10 @@ public class IndicatorManager : MonoBehaviour
             if (indicator.Type != type)
             {
                 indicator.Activate(false);
-                indicator = type == IndicatorType.Box 
-                    ? IndicatorObjectPool.instance.GetPooledObject(IndicatorType.Box) 
+                indicator = type == IndicatorType.Box
+                    ? IndicatorObjectPool.instance.GetPooledObject(IndicatorType.Box)
                     : IndicatorObjectPool.instance.GetPooledObject(IndicatorType.Arrow);
-                indicator.Activate(true); // Sets the indicator as active.
+                indicator.Activate(true);
             }
         }
         else
@@ -98,7 +104,7 @@ public class IndicatorManager : MonoBehaviour
             indicator = type == IndicatorType.Box
                     ? IndicatorObjectPool.instance.GetPooledObject(IndicatorType.Box)
                     : IndicatorObjectPool.instance.GetPooledObject(IndicatorType.Arrow);
-            indicator.Activate(true); // Sets the indicator as active.
+            indicator.Activate(true);
         }
         return indicator;
     }
@@ -123,7 +129,7 @@ public class IndicatorManager : MonoBehaviour
 
         // When the targets are behind the camera their projections on the screen (WorldToScreenPoint) are inverted,
         // so just invert them.
-        if (screenPosition.z < 0)
+        if (screenPosition.z <= 0)
         {
             screenPosition *= -1;
         }
