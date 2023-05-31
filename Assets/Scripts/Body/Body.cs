@@ -6,6 +6,8 @@ public class Body : MonoBehaviour
     public BodyData bodyData;
     public bool lowPhysics;
     public bool isCelestial;
+    public Body targetBody;
+    public Vector3d relitiveVelocity;
     public Transform scaledTransform;
     public Rigidbody _rigidbody;
     private enum EditModes { Transform, ScaledTransform, Data }
@@ -63,9 +65,13 @@ public class Body : MonoBehaviour
             return;
         }
 #endif
-        if (bodyData.parentBody)
+        if (targetBody)
         {
-            bodyData.relitiveVelocity = bodyData.velocity - bodyData.parentBody.bodyData.velocity;
+            relitiveVelocity = bodyData.velocity - targetBody.bodyData.velocity;
+        }
+        else
+        {
+            relitiveVelocity = bodyData.velocity;
         }
 
         if (!scaledTransform) { return; }

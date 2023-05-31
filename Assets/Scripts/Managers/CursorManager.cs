@@ -1,28 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 
 public class CursorManager : MonoBehaviour
 {
     public static CursorManager instance;
-    [SerializeField] private LocalCamera targetCamera;
     [SerializeField] private CursorGraphic[] cursorGraphics;
-    public bool mouseOverUI;
+    [SerializeField] private bool mouseOverUI;
 
     private void Start()
     {
         instance = this;
-        UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
         SetCursorGraphic("default");
-    }
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (SceneManager.CurrentScene == 2)
-        {
-            targetCamera = Camera.main.GetComponent<LocalCamera>();
-        }
     }
 
     private void Update()
@@ -67,18 +56,9 @@ public class CursorManager : MonoBehaviour
         }
     }
 
-    public void LockState(bool state)
+    public static bool MouseOverUI
     {
-        if (state)
-        {
-            Cursor.lockState = CursorLockMode.Locked;
-            targetCamera.lockInputs = false;
-        }
-        else
-        {
-            Cursor.lockState = CursorLockMode.None;
-            targetCamera.lockInputs = true;
-        }
+        get { return instance.mouseOverUI; }
     }
 
     [System.Serializable]

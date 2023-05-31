@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -11,6 +12,10 @@ public class HudManager : MonoBehaviour
     [SerializeField] private int[] timeScales;
     [SerializeField] private Text velocityText;
     [SerializeField] private Text accelerationText;
+    [SerializeField] private Text targetText;
+    [SerializeField] private GameObject mapMenu;
+    [SerializeField] private GameObject selectionMenu;
+    [SerializeField] private Dropdown selectionDropdown;
     private float updateTimer;
     private float updateInterval = 0.2f;
     private Body playerBody;
@@ -21,6 +26,9 @@ public class HudManager : MonoBehaviour
     {
         updateTimer = updateInterval;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+
+        mapMenu.SetActive(false);
+        selectionMenu.SetActive(false);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -31,7 +39,10 @@ public class HudManager : MonoBehaviour
             playerBody = playerTransform.GetComponent<Body>();
             playerMover = playerTransform.GetComponent<Mover>();
             playerVessel = playerTransform.GetComponent<Vessel>();
-            CursorManager.instance.LockState(true);
+        }
+        else
+        {
+            selectionMenu.SetActive(false);
         }
     }
 
@@ -39,19 +50,38 @@ public class HudManager : MonoBehaviour
     {
         if (SceneManager.CurrentScene != 2 || !playerTransform) { return; }
 
-        timeText.text = PhysicsManager.ConvertTimeToString(PhysicsManager.CurrentTime);
-        timeScaleText.text = PhysicsManager.TimeScale.ToString() + "x";
+        if (Input.GetKeyDown(KeyCode.M))
+        {
+            MapMenu(!mapMenu.activeSelf);
+        }
 
-        velocityText.text = playerBody.bodyData.velocity.magnitude.ToString("#,##0.0") + " m/s";
-        accelerationText.text = (playerBody.bodyData.acceleration.magnitude + playerBody.bodyData.acceleration.magnitude).ToString("#,##0.0") + " m/s^2";
+        if (Input.GetKeyDown(KeyCode.Tab))
+        {
+            SelectionMenu(!selectionMenu.activeSelf);
+        }
+
+        UpdateUI();
 
         updateTimer -= Time.deltaTime;
         if (updateTimer <= 0)
         {
-            UpdateUI();
+            SlowUpdateUI();
             updateTimer = updateInterval;
         }
+    }
 
+    private void UpdateUI()
+    {
+        TimeScaleUI();
+        timeText.text = PhysicsManager.ConvertTimeToString(PhysicsManager.CurrentTime);
+        timeScaleText.text = PhysicsManager.TimeScale.ToString() + "x";
+        velocityText.text = playerBody.relitiveVelocity.magnitude.ToString("#,##0.0") + " m/s";
+        accelerationText.text = (playerBody.bodyData.acceleration.magnitude +
+            playerBody.bodyData.acceleration.magnitude).ToString("#,##0.0") + " m/s^2";
+    }
+
+    private void TimeScaleUI()
+    {
         if (PhysicsManager.instance != null && StateManager.instance != null)
         {
             if (StateManager.LowPhysics) { timeIndex = 0; }
@@ -80,7 +110,96 @@ public class HudManager : MonoBehaviour
         }
     }
 
-    private void UpdateUI()
+    private void SlowUpdateUI()
     {
+        UpdateSelectionDropdown();
+        targetText.text = selectionDropdown.options[selectionDropdown.value].text;
+    }
+
+    private void MapMenu(bool state)
+    {
+        if (SceneManager.CurrentScene != 2) { return; }
+
+        if (state)
+        {
+            mapMenu.SetActive(true);
+            MenuManager.instance.pauseMenu.SetActive(false);
+            MenuManager.instance.hud.SetActive(false);
+            StateManager.instance.MapMode(true);
+            Cursor.lockState = CursorLockMode.Confined;
+        }
+        else
+        {
+            mapMenu.SetActive(false);
+            MenuManager.instance.pauseMenu.SetActive(false);
+            MenuManager.instance.hud.SetActive(true);
+            StateManager.instance.MapMode(false);
+            Cursor.lockState = CursorLockMode.Locked;
+        }
+    }
+
+    private void SelectionMenu(bool state)
+    {
+        if (state)
+        {
+            selectionMenu.SetActive(true);
+            Cursor.lockState = CursorLockMode.Confined;
+        }
+        else
+        {
+            selectionMenu.SetActive(false);
+            Cursor.lockState = CursorLockMode.Locked;
+        }
+    }
+
+    private void UpdateSelectionDropdown()
+    {
+        var bodies = PhysicsManager.Bodies;
+        var selectionData = new List<SelectionData>();
+        var options = new List<Dropdown.OptionData>();
+
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            if (bodies[i].TryGetComponent<Vessel>(out Vessel vessel))
+            {
+                if (bodies[i] == playerBody)
+                {
+                    selectionData.Insert(0, new SelectionData("NONE", bodies[i].bodyData.index));
+                }
+                else
+                {
+                    selectionData.Add(new SelectionData(vessel.vesselName, bodies[i].bodyData.index));
+                }
+            }
+            else if (bodies[i].TryGetComponent<SimpleCelestial>(out SimpleCelestial simpleCelestial))
+            {
+                selectionData.Add(new SelectionData(simpleCelestial.celestialName, bodies[i].bodyData.index));
+            }
+            else if (bodies[i].TryGetComponent<Celestial>(out Celestial celestial))
+            {
+                selectionData.Add(new SelectionData(celestial.celestialName, bodies[i].bodyData.index));
+            }
+        }
+
+        for (int i = 0; i < selectionData.Count; i++)
+        {
+            options.Add(new Dropdown.OptionData(selectionData[i].text));
+        }
+
+        playerBody.targetBody = bodies[selectionData[selectionDropdown.value].index];
+
+        selectionDropdown.options = options;
+    }
+
+    private class SelectionData
+    {
+        public string text;
+        public int index;
+
+        public SelectionData(string text, int index)
+        {
+            this.text = text;
+            this.index = index;
+        }
     }
 }

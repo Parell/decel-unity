@@ -13,8 +13,6 @@ public class BodyData
     public ManuverData[] manuverData;
     public float masconDistance;
     public MasconData[] masconData;
-    public Body parentBody;
-    public Vector3d relitiveVelocity;
 
     public BodyData()
     {

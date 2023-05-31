@@ -3,6 +3,7 @@ using UnityEngine;
 [RequireComponent(typeof(Body))]
 public class SimpleCelestial : MonoBehaviour
 {
+    public string celestialName;
     private enum VisualTypes { Model, LOD }
     [SerializeField] private VisualTypes visualMode;
     [SerializeField] private bool sphericalMassCalculation;

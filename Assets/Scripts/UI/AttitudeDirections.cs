@@ -18,7 +18,7 @@ public class AttitudeDirections : MonoBehaviour
     private void Update()
     {
         transform.localPosition = Vector3.zero;
-        var velocity = (Vector3)body.bodyData.relitiveVelocity;
+        var velocity = (Vector3)body.relitiveVelocity;
         var vesselDirection = body.transform.eulerAngles.normalized;
         var vesselPosition = body.transform.position;
 

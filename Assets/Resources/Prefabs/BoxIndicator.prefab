@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 22229124}
   - component: {fileID: 11434702}
   - component: {fileID: 114629346974849376}
+  - component: {fileID: 5316851837041686644}
   m_Layer: 5
   m_Name: BoxIndicator
   m_TagString: Untagged
@@ -90,6 +91,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   indicatorType: 0
+--- !u!114 &5316851837041686644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 579209b5fa4efdb48a763cc8e578d779, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &1139357039166344
 GameObject:
   m_ObjectHideFlags: 0
@@ -101,6 +114,7 @@ GameObject:
   - component: {fileID: 224144073109357840}
   - component: {fileID: 222696732796654534}
   - component: {fileID: 114225423569729942}
+  - component: {fileID: 8939218206874848697}
   m_Layer: 5
   m_Name: Text
   m_TagString: Untagged
@@ -169,3 +183,15 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: 0000 km
+--- !u!114 &8939218206874848697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1139357039166344}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 579209b5fa4efdb48a763cc8e578d779, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 

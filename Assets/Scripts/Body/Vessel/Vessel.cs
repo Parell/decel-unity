@@ -2,6 +2,7 @@
 
 public class Vessel : MonoBehaviour
 {
+    public string vesselName = "VSL";
     public bool controlable;
     public bool disabled;
     public float disabledTimer;
@@ -37,6 +38,7 @@ public class Vessel : MonoBehaviour
     private void Inputs()
     {
         if (!controlable) { return; }
+
         if (disabledTimer <= 0)
         {
             disabled = false;
@@ -50,15 +52,12 @@ public class Vessel : MonoBehaviour
 
         if (Input.GetMouseButton(1))
         {
+            if (CursorManager.instance && CursorManager.MouseOverUI) { return; }
             PhysicsManager.TimeScale = 1;
             if (retrogradeAttitude)
             {
                 mover.targetAttitude = Quaternion.LookRotation(
                     cameraTransform.TransformDirection(Vector3.back), Vector3.up);
-            }
-            else if (maneuverAttitude)
-            {
-
             }
             else
             {
@@ -67,17 +66,6 @@ public class Vessel : MonoBehaviour
         }
 
         mover.throttle = Mathf.Clamp01(mover.throttle);
-
-        if (Input.GetKeyDown(KeyCode.T))
-        {
-            mover.attitudeControl = !mover.attitudeControl;
-        }
-
-        if (Input.GetKeyDown(KeyCode.Alpha1))
-        {
-            retrogradeAttitude = false;
-            maneuverAttitude = !maneuverAttitude;
-        }
 
         if (Quaternion.Angle(mover.targetAttitude, transform.rotation) < minThrustAngle && mainEngine)
         {
@@ -93,10 +81,11 @@ public class Vessel : MonoBehaviour
             if (Input.GetKeyDown(KeyCode.W))
             {
                 mover.translationInputs.z = 1;
-                retrogradeAttitude = false;
 
                 if ((Time.time - lastTapTime) < tapSpeed)
                 {
+                    retrogradeAttitude = false;
+                    mover.targetAttitude = cameraTransform.rotation;
                     mainEngine = true;
                     mover.translationInputs.z = 0;
                 }
@@ -110,9 +99,10 @@ public class Vessel : MonoBehaviour
                 mover.translationInputs.z = -1;
                 if ((Time.time - lastTapTime) < tapSpeed)
                 {
+                    //lockThrottle = false;
                     retrogradeAttitude = true;
                     mover.targetAttitude = Quaternion.LookRotation(
-                        -(Vector3)body.bodyData.relitiveVelocity, Vector3.up);
+                        -(Vector3)body.relitiveVelocity, Vector3.up);
                     mainEngine = true;
                     mover.translationInputs.z = 0;
                 }
@@ -125,15 +115,15 @@ public class Vessel : MonoBehaviour
             mainEngine = false;
         }
 
-        if (Input.GetKeyDown(KeyCode.LeftShift))
-        {
-            lockThrottle = !lockThrottle;
-        }
+        //if (Input.GetKeyDown(KeyCode.LeftShift))
+        //{
+        //    lockThrottle = !lockThrottle;
+        //}
 
-        if (lockThrottle)
-        {
-            mover.throttle = 1;
-        }
+        //if (lockThrottle)
+        //{
+        //    mover.throttle = 1;
+        //}
 
         if (Input.GetKey(KeyCode.D))
         {

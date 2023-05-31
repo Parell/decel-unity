@@ -28,6 +28,10 @@ public class IndicatorManager : MonoBehaviour
             screenBounds = screenCentre * screenBoundOffset;
             TargetStateChanged += HandleTargetStateChanged;
         }
+        else
+        {
+            TargetStateChanged -= HandleTargetStateChanged;
+        }
     }
 
     private void LateUpdate()
@@ -37,8 +41,11 @@ public class IndicatorManager : MonoBehaviour
 
     private void DrawIndicators()
     {
+        if (!mainCamera) { return; }
+
         foreach (Target target in targets)
         {
+            if (!target) { return; }
             Vector3 screenPosition = GetScreenPosition(mainCamera, target.transform.position);
             bool isTargetVisible = IsTargetVisible(screenPosition);
             float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromCamera(mainCamera.transform.parent.position) : 0;
