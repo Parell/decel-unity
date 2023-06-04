@@ -7,16 +7,18 @@ public class Mover : MonoBehaviour
     [SerializeField] private Quaternion currentAttitude;
     public Vector3 translationInputs;
     public float throttle;
+    public float occupantsDistance;
     [SerializeField] private Gains rotationGains;
     [SerializeField] private float frequency;
     [SerializeField] private float damping;
     public Vector3 torque;
+    public Vector3d inducedAccelerations;
 
-    private float updateInterval = 0.05f;
-    private float updateTimer;
     private Thruster[] thrusters;
     private Rigidbody _rigidbody;
     private Body body;
+    private Vector3d previousVelocity;
+    private Vector3 previousAngularVelocity;
 
     private void Start()
     {
@@ -39,11 +41,18 @@ public class Mover : MonoBehaviour
 
     public void UpdateLogic()
     {
-        updateTimer -= Time.deltaTime;
-        if (updateTimer < 0)
+        if (Time.frameCount % 10 == 0)
         {
+            var velocity = body.bodyData.velocity;
+            var angularVelocity = _rigidbody.angularVelocity;
+
+            inducedAccelerations = ((previousVelocity - velocity) +
+                (Vector3d)(previousAngularVelocity - angularVelocity)) / (Time.deltaTime * 10);
+
+            previousVelocity = velocity;
+            previousAngularVelocity = _rigidbody.angularVelocity;
+
             HandleThrusters();
-            updateTimer = updateInterval;
         }
     }
 

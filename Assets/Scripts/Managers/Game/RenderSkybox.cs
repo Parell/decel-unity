@@ -26,7 +26,7 @@ public class RenderSkybox : MonoBehaviour
 
         renderTexture.depth = 16;
         renderTexture.dimension = UnityEngine.Rendering.TextureDimension.Cube;
-        renderTexture.hideFlags = HideFlags.HideAndDontSave;
+        renderTexture.hideFlags = HideFlags.None;
         material.SetTexture("_Tex", renderTexture);
 
         camera.transform.position = transform.position;

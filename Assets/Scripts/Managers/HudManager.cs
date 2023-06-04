@@ -82,8 +82,7 @@ public class HudManager : MonoBehaviour
         timeText.text = PhysicsManager.ConvertTimeToString(PhysicsManager.CurrentTime);
         timeScaleText.text = PhysicsManager.TimeScale.ToString() + "x";
         velocityText.text = playerBody.relitiveVelocity.magnitude.ToString("#,##0.0") + " m/s";
-        accelerationText.text = (playerBody.bodyData.acceleration.magnitude +
-            playerBody.bodyData.acceleration.magnitude).ToString("#,##0.0") + " m/s^2";
+        accelerationText.text = (playerMover.inducedAccelerations.magnitude).ToString("#,##0.0") + " m/s/s";
     }
 
     private void TimeScaleUI()

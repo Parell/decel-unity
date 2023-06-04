@@ -91,8 +91,15 @@ public class Vessel : MonoBehaviour
                 if ((Time.time - lastTapTime) < tapSpeed)
                 {
                     retrogradeAttitude = true;
-                    mover.targetAttitude = Quaternion.LookRotation(
-                            -(Vector3)body.relitiveVelocity, Vector3.up);
+                    if (body.relitiveVelocity != Vector3d.zero)
+                    {
+                        mover.targetAttitude = Quaternion.LookRotation(-(Vector3)body.relitiveVelocity, Vector3.up);
+                    }
+                    else
+                    {
+                        mover.targetAttitude = Quaternion.LookRotation(cameraTransform.TransformDirection(Vector3.back), Vector3.up);
+                    }
+
                     mover.translationInputs.z = 0;
                 }
                 lastTapTime = Time.time;
