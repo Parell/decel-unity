@@ -57,7 +57,13 @@ public class HudManager : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Tab))
         {
-            SelectionMenu(!selectionMenu.activeSelf);
+            SelectionMenu(true);
+            Camera.main.GetComponent<LocalCamera>().lockInputs = true;
+        }
+        else if (Input.GetKeyUp(KeyCode.Tab))
+        {
+            SelectionMenu(false);
+            Camera.main.GetComponent<LocalCamera>().lockInputs = false;
         }
 
         UpdateUI();
@@ -123,7 +129,7 @@ public class HudManager : MonoBehaviour
         if (state)
         {
             mapMenu.SetActive(true);
-            MenuManager.instance.pauseMenu.SetActive(false);
+            MenuManager.instance.gameMenu.SetActive(false);
             MenuManager.instance.hud.SetActive(false);
             StateManager.instance.MapMode(true);
             Cursor.lockState = CursorLockMode.Confined;
@@ -131,7 +137,7 @@ public class HudManager : MonoBehaviour
         else
         {
             mapMenu.SetActive(false);
-            MenuManager.instance.pauseMenu.SetActive(false);
+            MenuManager.instance.gameMenu.SetActive(false);
             MenuManager.instance.hud.SetActive(true);
             StateManager.instance.MapMode(false);
             Cursor.lockState = CursorLockMode.Locked;

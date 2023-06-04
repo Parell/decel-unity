@@ -2,9 +2,9 @@ using UnityEngine;
 
 public class AttitudeDirections : MonoBehaviour
 {
-    [SerializeField] private Transform progradeObject;
-    [SerializeField] private Transform retrogradeObject;
-    [SerializeField] private Transform planeObject;
+    [SerializeField] private Transform progradeArrow;
+    [SerializeField] private Transform retrogradeArrow;
+    [SerializeField] private Transform VelocityPlane;
     [SerializeField] private int distance = 1;
     [SerializeField] private Transform target;
     private Body body;
@@ -24,21 +24,24 @@ public class AttitudeDirections : MonoBehaviour
 
         if (velocity.magnitude < 1f)
         {
-            progradeObject.gameObject.SetActive(false);
-            retrogradeObject.gameObject.SetActive(false);
-            planeObject.gameObject.SetActive(false);
+            progradeArrow.gameObject.SetActive(false);
+            retrogradeArrow.gameObject.SetActive(false);
+            VelocityPlane.gameObject.SetActive(false);
         }
         else
         {
-            progradeObject.gameObject.SetActive(true);
-            retrogradeObject.gameObject.SetActive(true);
-            planeObject.gameObject.SetActive(true);
+            progradeArrow.gameObject.SetActive(true);
+            retrogradeArrow.gameObject.SetActive(true);
+            VelocityPlane.gameObject.SetActive(true);
         }
 
-        progradeObject.position = vesselDirection + velocity.normalized * distance + vesselPosition;
-        retrogradeObject.position = vesselDirection - velocity.normalized * distance + vesselPosition;
-        progradeObject.rotation = Quaternion.LookRotation(velocity);
-        retrogradeObject.rotation = Quaternion.LookRotation(velocity);
-        planeObject.rotation = Quaternion.LookRotation(velocity);
+        progradeArrow.position = vesselDirection + velocity.normalized * distance + vesselPosition;
+        retrogradeArrow.position = vesselDirection - velocity.normalized * distance + vesselPosition;
+        if (velocity != Vector3.zero)
+        {
+            progradeArrow.rotation = Quaternion.LookRotation(velocity);
+            retrogradeArrow.rotation = Quaternion.LookRotation(velocity);
+            VelocityPlane.rotation = Quaternion.LookRotation(velocity);
+        }
     }
 }

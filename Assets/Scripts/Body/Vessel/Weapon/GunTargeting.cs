@@ -22,8 +22,8 @@ public class GunTargeting : MonoBehaviour
             else
                 guns[i].AimPosition = TargetPoint.position;
 
-            if (Input.GetMouseButtonDown(0))
-                guns[i].IsIdle = !guns[i].IsIdle;
+            //if (Input.GetMouseButtonDown(0))
+            //    guns[i].IsIdle = !guns[i].IsIdle;
         }
     }
 }

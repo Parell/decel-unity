@@ -7,7 +7,6 @@ public class Mover : MonoBehaviour
     [SerializeField] private Quaternion currentAttitude;
     public Vector3 translationInputs;
     public float throttle;
-    public bool attitudeControl;
     [SerializeField] private Gains rotationGains;
     [SerializeField] private float frequency;
     [SerializeField] private float damping;
@@ -61,13 +60,6 @@ public class Mover : MonoBehaviour
 
     private void HandleRotation()
     {
-        if (!attitudeControl) 
-        {
-            targetAttitude = transform.rotation;
-            torque = Vector3.zero;
-            return; 
-        }
-
         rotationGains.kp = (6f * frequency) * (6f * frequency) * 0.25f;
         rotationGains.kd = 4.5f * frequency * damping;
         Vector3 x;

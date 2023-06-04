@@ -58,7 +58,6 @@ public class LocalCamera : MonoBehaviour
 
         Vector3 position = rotation * negDistance + currentPosition;
 
-        transform.rotation = rotation;
-        transform.position = position;
+        transform.SetPositionAndRotation(position, rotation);
     }
 }

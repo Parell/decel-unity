@@ -4,11 +4,11 @@ using UnityEngine;
 public class MenuManager : MonoBehaviour
 {
     public static MenuManager instance;
-    public enum MenuStates { Title, Match, Pause, Config, Hud }
+    public enum MenuStates { Title, Match, GameMenu, Config, Hud }
     public MenuStates menuState;
     public GameObject titleMenu;
     public GameObject matchMenu;
-    public GameObject pauseMenu;
+    public GameObject gameMenu;
     public GameObject configMenu;
     public GameObject hud;
 
@@ -17,7 +17,7 @@ public class MenuManager : MonoBehaviour
         instance = this;
         titleMenu.SetActive(true);
         matchMenu.SetActive(false);
-        pauseMenu.SetActive(false);
+        gameMenu.SetActive(false);
         configMenu.SetActive(false);
         hud.SetActive(false);
     }
@@ -26,11 +26,11 @@ public class MenuManager : MonoBehaviour
     {
         if (SceneManager.CurrentScene != 2 && menuState == MenuStates.Config) { return; }
 
-        if (Input.GetKeyDown(KeyCode.Escape))
+        if (Input.GetKeyDown(KeyCode.Escape) && !configMenu.activeSelf)
         {
-            if (!pauseMenu.activeSelf)
+            if (!gameMenu.activeSelf)
             {
-                PauseMenu(true);
+                GameMenu(true);
             }
         }
     }
@@ -40,14 +40,14 @@ public class MenuManager : MonoBehaviour
 
     }
 
-    public void PauseMenu(bool state)
+    public void GameMenu(bool state)
     {
         if (SceneManager.CurrentScene != 2) { return; }
 
         if (state)
         {
-            menuState = MenuStates.Pause;
-            pauseMenu.SetActive(true);
+            menuState = MenuStates.GameMenu;
+            gameMenu.SetActive(true);
             hud.SetActive(false);
             Cursor.lockState = CursorLockMode.None;
             Camera.main.GetComponent<LocalCamera>().lockInputs = true;
@@ -55,7 +55,7 @@ public class MenuManager : MonoBehaviour
         else
         {
             menuState = MenuStates.Hud;
-            pauseMenu.SetActive(false);
+            gameMenu.SetActive(false);
             hud.SetActive(true);
             Cursor.lockState = CursorLockMode.Locked;
             Camera.main.GetComponent<LocalCamera>().lockInputs = false;
@@ -70,13 +70,13 @@ public class MenuManager : MonoBehaviour
             {
                 menuState = MenuStates.Config;
                 configMenu.SetActive(true);
-                pauseMenu.SetActive(false);
+                gameMenu.SetActive(false);
             }
             else
             {
-                menuState = MenuStates.Pause;
+                menuState = MenuStates.GameMenu;
                 configMenu.SetActive(false);
-                pauseMenu.SetActive(true);
+                gameMenu.SetActive(true);
             }
         }
         else if (SceneManager.CurrentScene == 1)
@@ -129,7 +129,7 @@ public class MenuManager : MonoBehaviour
     {
         yield return SceneManager.instance.Fade(SceneManager.FadeDirection.In, 1);
         Hud(false);
-        pauseMenu.SetActive(false);
+        gameMenu.SetActive(false);
         configMenu.SetActive(false);
         yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(1, 0);
         titleMenu.SetActive(true);

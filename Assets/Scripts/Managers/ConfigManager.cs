@@ -5,9 +5,9 @@ using UnityEngine.UI;
 
 public class ConfigManager : MonoBehaviour
 {
-    [SerializeField] private Toggle fullscreenToggle;
     [SerializeField] private Dropdown resolutionDropdown;
     [SerializeField] private Dropdown frameRateDropdown;
+    [SerializeField] private Toggle fullscreenToggle;
     [SerializeField] private Toggle vsyncToggle;
     [SerializeField] private Slider masterSlider;
     [SerializeField] private Slider musicSlider;

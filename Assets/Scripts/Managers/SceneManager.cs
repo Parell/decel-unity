@@ -7,6 +7,7 @@ public class SceneManager : MonoBehaviour
 {
     public static SceneManager instance;
 
+    public bool bootstrap;
     public enum FadeDirection { In, Out }
     private int previousScene;
     private int currentScene;
