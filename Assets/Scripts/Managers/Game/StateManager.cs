@@ -49,7 +49,7 @@ public class StateManager : MonoBehaviour
         {
             foreach (var body in PhysicsManager.Bodies)
             {
-                body.PhysicsState(true);
+                body.LowPhysics(true);
             }
             lowPhysics = true;
         }
@@ -61,7 +61,7 @@ public class StateManager : MonoBehaviour
         {
             foreach (var body in PhysicsManager.Bodies)
             {
-                body.PhysicsState(false);
+                body.LowPhysics(false);
             }
             lowPhysics = false;
         }

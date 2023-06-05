@@ -43,21 +43,21 @@ public class Mover : MonoBehaviour
     {
         if (Time.frameCount % 10 == 0)
         {
-            var velocity = body.bodyData.velocity;
-            var angularVelocity = _rigidbody.angularVelocity;
-
-            inducedAccelerations = ((previousVelocity - velocity) +
-                (Vector3d)(previousAngularVelocity - angularVelocity)) / (Time.deltaTime * 10);
-
-            previousVelocity = velocity;
-            previousAngularVelocity = _rigidbody.angularVelocity;
-
             HandleThrusters();
         }
     }
 
     public void FixedUpdateLogic()
     {
+        var velocity = body.bodyData.velocity + OriginManager.instance.velocityFrame;
+        var angularVelocity = _rigidbody.angularVelocity;
+
+        inducedAccelerations = ((previousVelocity - velocity) +
+            (Vector3d)(previousAngularVelocity - angularVelocity)) / PhysicsManager.DeltaTime;
+
+        previousVelocity = velocity;
+        previousAngularVelocity = _rigidbody.angularVelocity;
+
         currentAttitude = transform.rotation;
         HandleRotation();
 

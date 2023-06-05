@@ -6902,24 +6902,24 @@ ParticleSystem:
         m_RotationOrder: 4
     startColor:
       serializedVersion: 2
-      minMaxState: 1
-      minColor: {r: 1, g: 1, b: 1, a: 1}
+      minMaxState: 4
+      minColor: {r: 0.8490566, g: 0.34042364, b: 0.34042364, a: 1}
       maxColor: {r: 1, g: 1, b: 1, a: 1}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
-        key1: {r: 1, g: 1, b: 1, a: 1}
-        key2: {r: 0, g: 0, b: 0, a: 0}
-        key3: {r: 0, g: 0, b: 0, a: 0}
-        key4: {r: 0, g: 0, b: 0, a: 0}
+        key1: {r: 1, g: 0.9989672, b: 0.980983, a: 1}
+        key2: {r: 0.4901961, g: 0.8064697, b: 1, a: 0}
+        key3: {r: 0.6559552, g: 0.629717, b: 0.8396226, a: 0}
+        key4: {r: 1, g: 0.40236834, b: 0.40236834, a: 0}
         key5: {r: 0, g: 0, b: 0, a: 0}
         key6: {r: 0, g: 0, b: 0, a: 0}
         key7: {r: 0, g: 0, b: 0, a: 0}
         ctime0: 0
-        ctime1: 65535
-        ctime2: 0
-        ctime3: 0
-        ctime4: 0
+        ctime1: 48959
+        ctime2: 56669
+        ctime3: 61102
+        ctime4: 65535
         ctime5: 0
         ctime6: 0
         ctime7: 0
@@ -6932,7 +6932,7 @@ ParticleSystem:
         atime6: 0
         atime7: 0
         m_Mode: 0
-        m_NumColorKeys: 2
+        m_NumColorKeys: 5
         m_NumAlphaKeys: 2
       minGradient:
         serializedVersion: 2
@@ -11538,7 +11538,7 @@ ParticleSystemRenderer:
   m_AllowRoll: 1
   m_FreeformStretching: 0
   m_RotateWithStretchDirection: 1
-  m_VertexStreams: 00010304
+  m_VertexStreams: 000304
   m_Mesh: {fileID: 0}
   m_Mesh1: {fileID: 0}
   m_Mesh2: {fileID: 0}
@@ -11556,7 +11556,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 145d823cb7e0a2a47b99a641feeb587e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cubemapSize: 2048
   backgroundColor: {r: 0, g: 0, b: 0, a: 1}
   renderTexture: {fileID: 8400000, guid: 01ab74b4102cb4946924bf3a8ca7ec37, type: 2}
   material: {fileID: 2100000, guid: f24b493480cd456429f5bdb4d5ceb42f, type: 2}

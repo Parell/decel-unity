@@ -7,6 +7,7 @@ public class OriginManager : MonoBehaviour
     public Body target;
     public Vector3d localOrigin;
     public Vector3d scaledOrigin;
+    public Vector3d velocityFrame;
 
     private void Awake()
     {
@@ -33,6 +34,23 @@ public class OriginManager : MonoBehaviour
         if (referencePosition.magnitude > threshold)
         {
             scaledOrigin += (Vector3d)referencePosition;
+        }
+
+        foreach (var body in PhysicsManager.Bodies)
+        {
+            if (body == target) { continue; }
+            body.bodyData.position -= velocityFrame * PhysicsManager.DeltaTime;
+        }
+
+        if (StateManager.LowPhysics)
+        {
+            velocityFrame += (Vector3d)target._rigidbody.velocity;
+            target._rigidbody.velocity -= target._rigidbody.velocity;
+        }
+        else
+        {
+            velocityFrame += target.bodyData.velocity;
+            target.bodyData.velocity -= target.bodyData.velocity;
         }
     }
 

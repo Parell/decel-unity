@@ -67,20 +67,22 @@ public class Body : MonoBehaviour
 #endif
         if (targetBody)
         {
-            relitiveVelocity = bodyData.velocity - targetBody.bodyData.velocity;
+            relitiveVelocity = OriginManager.instance.velocityFrame + bodyData.velocity - targetBody.bodyData.velocity;
         }
         else
         {
             relitiveVelocity = bodyData.velocity;
         }
-
-        if (!scaledTransform) { return; }
-        scaledTransform.position = (Vector3)(bodyData.position + OriginManager.LocalOrigin) * Constant.SCALE - (Vector3)OriginManager.ScaledOrigin;
     }
 
     private void FixedUpdate()
     {
         UpdatePosition();
+
+        if (scaledTransform) 
+        {
+        scaledTransform.position = (Vector3)(bodyData.position + OriginManager.LocalOrigin) * Constant.SCALE - (Vector3)OriginManager.ScaledOrigin;
+        }
 
         if (!lowPhysics) { return; }
         _rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
@@ -136,15 +138,13 @@ public class Body : MonoBehaviour
         scaledTransform.gameObject.AddComponent<TrajectoryLine>();
     }
 
-    public void PhysicsState(bool state)
+    public void LowPhysics(bool state)
     {
         if (isCelestial) { return; }
         else if (state)
         {
             lowPhysics = true;
             _rigidbody.mass = (float)bodyData.mass;
-            _rigidbody.velocity = (Vector3)bodyData.velocity;
-            _rigidbody.position = (Vector3)bodyData.position;
             _rigidbody.isKinematic = false;
             _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
