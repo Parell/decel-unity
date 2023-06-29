@@ -10,15 +10,7 @@ PresetManager:
       m_ManagedTypePPtr: {fileID: 0}
       m_ManagedTypeFallback: 
     second:
-    - m_Preset: {fileID: 2655988077585873504, guid: 0e63a9f82c07ee14fadba30d9e581e91, type: 2}
-      m_Filter: 
-      m_Disabled: 0
-  - first:
-      m_NativeTypeID: 1006
-      m_ManagedTypePPtr: {fileID: 0}
-      m_ManagedTypeFallback: 
-    second:
-    - m_Preset: {fileID: 2655988077585873504, guid: b87e02426a64a4748bf492628dd97ff9, type: 2}
+    - m_Preset: {fileID: 2655988077585873504, guid: 2adfafebc4b09a74e8969dc487ce99ea, type: 2}
       m_Filter: 
       m_Disabled: 0
   - first:
@@ -26,6 +18,6 @@ PresetManager:
       m_ManagedTypePPtr: {fileID: 0}
       m_ManagedTypeFallback: 
     second:
-    - m_Preset: {fileID: 2655988077585873504, guid: 1e43079be93fc3b47bc4a9b171ba8266, type: 2}
+    - m_Preset: {fileID: 2655988077585873504, guid: f31b0ac50ab7c7845bddb049aff5dcb9, type: 2}
       m_Filter: 
       m_Disabled: 0
