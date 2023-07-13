@@ -40,7 +40,7 @@ public class LocalCamera : MonoBehaviour
 
     private void Update()
     {
-        scrollSpeed = Mathf.Clamp(distanceMin * (currentDistance * 0.01f) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
+        scrollSpeed = Mathf.Clamp(distanceMin * (currentDistance * 0.1f) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
 
         if (lockInputs == false)
         {

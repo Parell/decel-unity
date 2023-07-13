@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class Mover : MonoBehaviour
 {
-    [SerializeField] private ThrusterData thrusterData;
+    public ThrusterData thrusterData;
     public Vector3 translation;
     public bool mainEngine;
     [SerializeField] private Quaternion rotation;
@@ -19,7 +19,7 @@ public class Mover : MonoBehaviour
     private Vector3 previousAngularVelocity;
     private Thruster[] thrusters;
     private Body body;
-    public Rigidbody _rigidbody;
+    private Rigidbody _rigidbody;
 
     private void Start()
     {

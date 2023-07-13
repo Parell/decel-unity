@@ -18,7 +18,7 @@ public class DirectionArrows : MonoBehaviour
 
     private void Update()
     {
-        Vector3d velocity = bodyFrame.GetRelitiveVelocity(bodyFrame.bodyFrame);
+        Vector3d velocity = Vector3d.zero; /*bodyFrame.GetRelitiveVelocity(bodyFrame.bodyFrame);*/
 
         currentArrow.position = bodyFrame.transform.forward.normalized * distance + bodyFrame.transform.position;
         progradeArrow.position = (Vector3)velocity.normalized * distance + bodyFrame.transform.position;

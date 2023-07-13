@@ -37,7 +37,7 @@ public class TransitionManager : MonoBehaviour
             newObject.AddComponent<StandaloneInputModule>().forceModuleActive = true;
         }
 
-        canvas.worldCamera = GameObject.FindGameObjectWithTag("UICamera").GetComponent<Camera>();
+        //canvas.worldCamera = GameObject.FindGameObjectWithTag("UICamera").GetComponent<Camera>();
     }
 
     private void SetAlpha(ref float alpha, FadeDirection fadeDirection, float fadeTime)

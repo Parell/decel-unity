@@ -147,6 +147,10 @@ public class PhysicsManager : MonoBehaviour
     {
         if (destroyObject)
         {
+            if (body.scaledTransform != null)
+            {
+                Destroy(body.scaledTransform.gameObject);
+            }
             Destroy(body.gameObject);
         }
 

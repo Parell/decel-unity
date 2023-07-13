@@ -136,7 +136,7 @@ public class MenuManagers : MonoBehaviour
         yield return TransitionManager.instance.Fade(FadeDirection.Out, 1);
     }
 
-    private IEnumerator OnExitGame()
+    private IEnumerator OnExit()
     {
         yield return TransitionManager.instance.Fade(FadeDirection.In, 1);
         Application.Quit();

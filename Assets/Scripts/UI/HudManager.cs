@@ -61,7 +61,7 @@ public class HudManager : MonoBehaviour
 
     private void UpdateHud()
     {
-        double velocity = bodyComponent.GetRelitiveVelocity(bodyComponent.bodyFrame).magnitude;
+        double velocity = /*bodyComponent.GetRelitiveVelocity(bodyComponent.bodyFrame).magnitude*/ 1;
 
         timeText.text = ConvertTimeToString(PhysicsManager.CurrentTime);
 
