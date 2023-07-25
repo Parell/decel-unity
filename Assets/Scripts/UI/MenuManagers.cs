@@ -2,16 +2,16 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public enum MenuState { Title, Match, GameMenu, Config, Hud }
+//public enum MenuState { TitleMenu, MatchMenu, GameMenu, ConfigMenu, HudOverlay }
 
 public class MenuManagers : MonoBehaviour
 {
     public static MenuManagers instance;
-    public MenuState menuState;
+    //public MenuState state;
     public GameObject titleMenu;
     public GameObject gameMenu;
     public GameObject configMenu;
-    public GameObject hudOverlay;
+    public GameObject hud;
 
     private void Start()
     {
@@ -19,7 +19,7 @@ public class MenuManagers : MonoBehaviour
         titleMenu.SetActive(true);
         gameMenu.SetActive(false);
         configMenu.SetActive(false);
-        hudOverlay.SetActive(false);
+        hud.SetActive(false);
     }
 
     private void Update()
@@ -44,17 +44,17 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                menuState = MenuState.GameMenu;
+                //menuState = MenuState.GameMenu;
                 gameMenu.SetActive(true);
-                hudOverlay.SetActive(false);
+                hud.SetActive(false);
                 Cursor.lockState = CursorLockMode.None;
                 Camera.main.GetComponent<LocalCamera>().lockInputs = true;
             }
             else
             {
-                menuState = MenuState.Hud;
+                //menuState = MenuState.HudOverlay;
                 gameMenu.SetActive(false);
-                hudOverlay.SetActive(true);
+                hud.SetActive(true);
                 Cursor.lockState = CursorLockMode.Locked;
                 Camera.main.GetComponent<LocalCamera>().lockInputs = false;
             }
@@ -67,13 +67,13 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                menuState = MenuState.Config;
+                //menuState = MenuState.ConfigMenu;
                 configMenu.SetActive(true);
                 gameMenu.SetActive(false);
             }
             else
             {
-                menuState = MenuState.GameMenu;
+                //menuState = MenuState.GameMenu;
                 configMenu.SetActive(false);
                 gameMenu.SetActive(true);
             }
@@ -82,13 +82,13 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                menuState = MenuState.Config;
+                //menuState = MenuState.ConfigMenu;
                 configMenu.SetActive(true);
                 titleMenu.SetActive(false);
             }
             else
             {
-                menuState = MenuState.Title;
+                //menuState = MenuState.TitleMenu;
                 configMenu.SetActive(false);
                 titleMenu.SetActive(true);
             }
@@ -99,13 +99,13 @@ public class MenuManagers : MonoBehaviour
     {
         if (state)
         {
-            menuState = MenuState.Hud;
-            hudOverlay.SetActive(true);
+            //menuState = MenuState.HudOverlay;
+            hud.SetActive(true);
             Cursor.lockState = CursorLockMode.Locked;
         }
         else
         {
-            hudOverlay.SetActive(false);
+            hud.SetActive(false);
             Cursor.lockState = CursorLockMode.None;
         }
     }
@@ -132,7 +132,7 @@ public class MenuManagers : MonoBehaviour
         configMenu.SetActive(false);
         yield return SceneManager.LoadSceneAsync(1, 0);
         titleMenu.SetActive(true);
-        menuState = MenuState.Title;
+        //menuState = MenuState.TitleMenu;
         yield return TransitionManager.instance.Fade(FadeDirection.Out, 1);
     }
 

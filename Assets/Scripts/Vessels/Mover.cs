@@ -1,3 +1,4 @@
+using System.Drawing;
 using UnityEngine;
 
 public class Mover : MonoBehaviour
@@ -17,7 +18,7 @@ public class Mover : MonoBehaviour
     private float deltaTime;
     private Vector3 previousVelocity;
     private Vector3 previousAngularVelocity;
-    private Thruster[] thrusters;
+    [SerializeField] private Thruster[] thrusters;
     private Body body;
     private Rigidbody _rigidbody;
 
@@ -29,13 +30,19 @@ public class Mover : MonoBehaviour
         thrusters = GetComponentsInChildren<Thruster>();
         foreach (var thruster in thrusters)
         {
-            thruster.Initalize();
+            thruster.forwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.forward));
+            thruster.backwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.forward));
+            thruster.leftAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.right));
+            thruster.thrusterRightAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.right));
+            thruster.thrusterDownAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.up));
+            thruster.thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.up));
+            //thruster.Initalize();
         }
     }
 
     private void Update()
     {
-        if (Time.frameCount % 10 == 0)
+        if (Time.frameCount % 2 == 0)
         {
             UpdateThrusters();
         }
@@ -99,7 +106,7 @@ public class Mover : MonoBehaviour
     {
         foreach (Thruster thruster in thrusters)
         {
-            float minTargetAngle = 10;
+            float minTargetAngle = 5;
 
             if (mainEngine == true && thruster.mainDrive)
             {

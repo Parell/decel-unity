@@ -3,15 +3,16 @@ using UnityEngine;
 [DefaultExecutionOrder(-300)]
 public class LocalCamera : MonoBehaviour
 {
+    [SerializeField] private Body body;
+    [SerializeField] private Transform bodyTransform;
+    public bool lockInputs;
     [SerializeField] private float xSpeed = 100;
     [SerializeField] private float ySpeed = 100;
-    public bool lockInputs;
     [SerializeField] private float scrollSpeed = 10;
     [SerializeField] private float minScrollSpeed = 10;
     [SerializeField] private float maxScrollSpeed = 100000;
     [SerializeField] private float distanceMin = 10;
     [SerializeField] private float distanceMax = 1000;
-    private Transform target;
     private float x;
     private float y;
     private float wantedDistance;
@@ -19,27 +20,33 @@ public class LocalCamera : MonoBehaviour
     private float mouseScroll;
     private Vector3 offset;
 
-    private void Awake()
+    private void Start()
     {
-        PhysicsManager.OnMainBodyChange += OnMainBodyChangeHandle;
+        SwitchBody(PhysicsManager.MainBody);
     }
 
-    private void OnMainBodyChangeHandle(Body newMainBody)
+    public void SwitchBody(Body newBody)
     {
-        target = newMainBody.transform;
-        distanceMin = target.GetComponentInChildren<Collider>().bounds.extents.magnitude * 1.2f;
+        body = newBody;
+        bodyTransform = body.transform;
 
+        distanceMin = bodyTransform.GetComponentInChildren<Collider>().bounds.extents.magnitude * 1.2f;
         Vector3 angles = transform.eulerAngles;
         x = angles.y;
         y = angles.x;
         currentDistance = distanceMin;
         wantedDistance = distanceMin;
-
-        target.position = target.localPosition + new Vector3(0f, 0f, -currentDistance);
+        bodyTransform.position = bodyTransform.localPosition + new Vector3(0f, 0f, -currentDistance);
     }
 
     private void Update()
     {
+        var mainBody = PhysicsManager.MainBody;
+        if (body != mainBody)
+        {
+            SwitchBody(mainBody);
+        }
+
         scrollSpeed = Mathf.Clamp(distanceMin * (currentDistance * 0.1f) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
 
         if (lockInputs == false)
@@ -58,7 +65,7 @@ public class LocalCamera : MonoBehaviour
             mouseScroll = Input.GetAxis("Mouse ScrollWheel");
         }
 
-        if (target == false) { return; }
+        if (body == false) { return; }
 
         Quaternion rotation = Quaternion.Euler(y, x, 0f);
 
@@ -66,7 +73,7 @@ public class LocalCamera : MonoBehaviour
         currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.deltaTime * scrollSpeed * 2f);
 
         Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
-        Vector3 position = target.position + target.InverseTransformVector(offset) + rotation * negativeDistance;
+        Vector3 position = bodyTransform.position + bodyTransform.InverseTransformVector(offset) + rotation * negativeDistance;
 
         transform.SetPositionAndRotation(position, rotation);
     }

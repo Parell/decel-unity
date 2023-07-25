@@ -5,45 +5,55 @@ public class DirectionArrows : MonoBehaviour
     [SerializeField] private Transform currentArrow;
     [SerializeField] private Transform progradeArrow;
     [SerializeField] private Transform retrogradeArrow;
-    [SerializeField] private Transform velocityPlane;
     [SerializeField] private int distance;
-    private Body bodyFrame;
+    private Body body;
 
     private void Start()
     {
-        bodyFrame = PhysicsManager.MainBody;
-        transform.parent = bodyFrame.transform;
-        transform.localPosition = Vector3.zero;
+        SwitchBody(PhysicsManager.MainBody);
+    }
+
+    private void SwitchBody(Body newBody)
+    {
+        body = PhysicsManager.MainBody;
     }
 
     private void Update()
     {
-        Vector3d velocity = Vector3d.zero; /*bodyFrame.GetRelitiveVelocity(bodyFrame.bodyFrame);*/
-
-        currentArrow.position = bodyFrame.transform.forward.normalized * distance + bodyFrame.transform.position;
-        progradeArrow.position = (Vector3)velocity.normalized * distance + bodyFrame.transform.position;
-        retrogradeArrow.position = -(Vector3)velocity.normalized * distance + bodyFrame.transform.position;
-
-        if (velocity.magnitude > 1d)
+        var mainBody = PhysicsManager.MainBody;
+        if (body != mainBody)
         {
-            currentArrow.gameObject.SetActive(true);
+            SwitchBody(mainBody);
+        }
+
+        if (body == null || body.celestialBody == true)
+        {
+            //Hide
+            return;
+        }
+
+        Vector3d velocity = body.GetRelitiveVelocity(body.bodyFrame);
+
+        currentArrow.position = body.transform.forward * distance + (Vector3)body.bodyData.position;
+        progradeArrow.position = (Vector3)velocity.normalized * distance + (Vector3)body.bodyData.position;
+        retrogradeArrow.position = -(Vector3)velocity.normalized * distance + (Vector3)body.bodyData.position;
+
+        if (velocity.magnitude > 1)
+        {
             progradeArrow.gameObject.SetActive(true);
             retrogradeArrow.gameObject.SetActive(true);
-            //velocityPlane.gameObject.SetActive(true);
         }
         else
         {
-            currentArrow.gameObject.SetActive(false);
             progradeArrow.gameObject.SetActive(false);
             retrogradeArrow.gameObject.SetActive(false);
-            //velocityPlane.gameObject.SetActive(false);
         }
 
         if (velocity != Vector3d.zero)
         {
-            progradeArrow.rotation = (Quaternion)Quaterniond.LookRotation(velocity);
-            retrogradeArrow.rotation = (Quaternion)Quaterniond.LookRotation(velocity);
-            velocityPlane.rotation = (Quaternion)Quaterniond.LookRotation(velocity);
+            currentArrow.rotation = Quaternion.LookRotation(body.transform.forward);
+            progradeArrow.rotation = Quaternion.LookRotation((Vector3)velocity);
+            retrogradeArrow.rotation = Quaternion.LookRotation((Vector3)velocity);
         }
     }
 }

@@ -1,11 +1,12 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+//[DefaultExecutionOrder(-1000)]
 public class Bootstrap : MonoBehaviour
 {
     private TransitionManager sceneManager;
 
-    private void Start()
+    private void Awake()
     {
         sceneManager = TransitionManager.instance;
 

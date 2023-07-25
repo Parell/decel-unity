@@ -16,15 +16,14 @@ public class PhysicsManager : MonoBehaviour
     //[SerializeField] private double minPhysicsRange = 1000;
     //[SerializeField] private double raycastDistanceToNearestBody;
 
-    public delegate void OnMainBodyChangeDelegate(Body newMainBody);
-    public static event OnMainBodyChangeDelegate OnMainBodyChange;
+    //public delegate void OnMainBodyChangeDelegate(Body newMainBody);
+    //public static event OnMainBodyChangeDelegate OnMainBodyChange; //<-- (Broken) make better please
 
     private void Awake()
     {
         Time.fixedDeltaTime = deltaTime;
         instance = this;
         FindBodies();
-        MainBody = mainBody;
     }
 
     private void Update()
@@ -278,15 +277,7 @@ public class PhysicsManager : MonoBehaviour
     public static Body MainBody
     {
         get { return instance.mainBody; }
-        set
-        {
-            instance.mainBody = value;
-
-            if (OnMainBodyChange != null)
-            {
-                OnMainBodyChange(value);
-            }
-        }
+        set { instance.mainBody = value; }
     }
 
     public class IntegrationData

@@ -9,7 +9,7 @@ public enum FadeDirection { In, Out }
 public class TransitionManager : MonoBehaviour
 {
     public static TransitionManager instance;
-    [SerializeField] private CanvasGroup fadeImage;
+    [SerializeField] private CanvasGroup fade;
     [SerializeField] private int previousScene;
     [SerializeField] private int currentScene;
     private Canvas canvas;
@@ -19,7 +19,7 @@ public class TransitionManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
         instance = this;
         SceneManager.sceneLoaded += OnSceneLoaded;
-        fadeImage.alpha = 1f;
+        fade.alpha = 1f;
         StartCoroutine(Fade(FadeDirection.Out, 1f));
         SceneManager.LoadScene(1);
         canvas = GetComponentInChildren<Canvas>();
@@ -42,7 +42,7 @@ public class TransitionManager : MonoBehaviour
 
     private void SetAlpha(ref float alpha, FadeDirection fadeDirection, float fadeTime)
     {
-        fadeImage.alpha = alpha;
+        fade.alpha = alpha;
         alpha += Time.deltaTime * (1f / fadeTime) * ((fadeDirection == FadeDirection.Out) ? -1 : 1);
     }
 
@@ -57,18 +57,18 @@ public class TransitionManager : MonoBehaviour
                 SetAlpha(ref alpha, fadeDirection, fadeTime);
                 yield return null;
             }
-            fadeImage.gameObject.SetActive(false);
-            fadeImage.alpha = 0;
+            fade.gameObject.SetActive(false);
+            fade.alpha = 0;
         }
         else
         {
-            fadeImage.gameObject.SetActive(true);
+            fade.gameObject.SetActive(true);
             while (alpha <= fadeEndValue)
             {
                 SetAlpha(ref alpha, fadeDirection, fadeTime);
                 yield return null;
             }
-            fadeImage.alpha = 1;
+            fade.alpha = 1;
         }
     }
 

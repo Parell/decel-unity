@@ -19,20 +19,21 @@ public class ConfigMenu : MonoBehaviour
 
     private void Start()
     {
-        ResetFramerateDropdown();
-        ResetResolutionDropdown();
-        fullscreenToggle.onValueChanged.AddListener(Fullscreen);
-        resolutionDropdown.onValueChanged.AddListener(Resolution);
-        framerateDropdown.onValueChanged.AddListener(FrameRate);
-        vsyncToggle.onValueChanged.AddListener(Vsync);
-        masterSlider.onValueChanged.AddListener(MasterVolume);
-        musicSlider.onValueChanged.AddListener(MusicVolume);
-        effectsSlider.onValueChanged.AddListener(EffectsVolume);
-        if (!PlayerPrefs.HasKey("quality"))
-        {
-            ResetSettings();
-        }
-        Load();
+        Application.targetFrameRate = 60;
+        //ResetFramerateDropdown();
+        //ResetResolutionDropdown();
+        //fullscreenToggle.onValueChanged.AddListener(Fullscreen);
+        //resolutionDropdown.onValueChanged.AddListener(Resolution);
+        //framerateDropdown.onValueChanged.AddListener(FrameRate);
+        //vsyncToggle.onValueChanged.AddListener(Vsync);
+        //masterSlider.onValueChanged.AddListener(MasterVolume);
+        //musicSlider.onValueChanged.AddListener(MusicVolume);
+        //effectsSlider.onValueChanged.AddListener(EffectsVolume);
+        //if (!PlayerPrefs.HasKey("quality"))
+        //{
+        //    ResetSettings();
+        //}
+        //Load();
     }
 
     private void ResetFramerateDropdown()

@@ -9,7 +9,7 @@ public class Thruster : MonoBehaviour
     public float thrusterRightAngle;
     public float thrusterDownAngle;
     public float thrusterUpAngle;
-    public float thrusterVerticalPosition;
+    //public float thrusterVerticalPosition;
     private bool isOn;
     private GameObject lightObject;
     private ParticleSystem particle;
@@ -33,7 +33,7 @@ public class Thruster : MonoBehaviour
         thrusterRightAngle = Mathf.Abs(Vector3.Angle(transform.forward, transform.right));
         thrusterDownAngle = Mathf.Abs(Vector3.Angle(transform.forward, -transform.up));
         thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, transform.up));
-        thrusterVerticalPosition = transform.position.y - transform.position.y;
+        //thrusterVerticalPosition = transform.position.y - transform.position.y;
     }
 
     public void StartThruster()

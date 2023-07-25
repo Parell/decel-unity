@@ -25,20 +25,20 @@ public class OriginManager : MonoBehaviour
 
     private void UpdateVelocity()
     {
-        var mainBody = PhysicsManager.MainBody;
+        Body mainBody = PhysicsManager.MainBody;
 
         if (mainBody.bodyData.velocity.magnitude > velocityThreshold)
         {
-            foreach (var body in PhysicsManager.Bodies)
+            foreach (Body body in PhysicsManager.Bodies)
             {
+                if (body == mainBody) { continue; }
+
                 if (body.lowPhysics)
                 {
-                    if (body == PhysicsManager.MainBody) { continue; }
                     body._rigidbody.velocity -= mainBody._rigidbody.velocity;
                 }
                 else
                 {
-                    if (body == PhysicsManager.MainBody) { continue; }
                     body.bodyData.velocity -= mainBody.bodyData.velocity;
                 }
             }
@@ -68,12 +68,14 @@ public class OriginManager : MonoBehaviour
                 body.bodyData.position -= (Vector3d)localPosition;
                 body._rigidbody.MovePosition(body._rigidbody.position - localPosition);
             }
+
         }
 
         var scaledPosition = scaledCamera.position;
         if (scaledPosition.magnitude > threshold)
         {
             scaledOrigin += (Vector3d)scaledPosition;
+            MoveLineRenderers(scaledPosition);
         }
     }
 

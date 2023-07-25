@@ -275,7 +275,11 @@ public class Body : MonoBehaviour
             }
 
             combinedMesh.CombineMeshes(finalMeshCombineInstancesList.ToArray(), false);
-            GenerateUV(combinedMesh);
+#if UNITY_EDITOR
+            UnityEditor.UnwrapParam unwrapParam = new UnityEditor.UnwrapParam();
+            UnityEditor.UnwrapParam.SetDefaults(out unwrapParam);
+            UnityEditor.Unwrapping.GenerateSecondaryUVSet(combinedMesh, unwrapParam);
+#endif
             scaledTransform.GetComponent<MeshFilter>().sharedMesh = combinedMesh;
 
             visualsParent.rotation = oldRotation;
@@ -288,12 +292,24 @@ public class Body : MonoBehaviour
         }
     }
 
-    private void GenerateUV(Mesh combinedMesh)
+    public Vector3d GetRelitiveVelocity(Body referenceBody, bool originRelitive = false)
     {
-#if UNITY_EDITOR
-        UnityEditor.UnwrapParam unwrapParam = new UnityEditor.UnwrapParam();
-        UnityEditor.UnwrapParam.SetDefaults(out unwrapParam);
-        UnityEditor.Unwrapping.GenerateSecondaryUVSet(combinedMesh, unwrapParam);
-#endif
+
+        if (originRelitive == true)
+        {
+            if (referenceBody == null)
+            {
+                return bodyData.velocity - OriginManager.Velocity;
+            }
+            return bodyData.velocity - referenceBody.bodyData.velocity - OriginManager.Velocity;
+        }
+        else
+        {
+            if (referenceBody == null)
+            {
+                return bodyData.velocity;
+            }
+            return bodyData.velocity - referenceBody.bodyData.velocity;
+        }
     }
 }

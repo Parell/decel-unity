@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[ExecuteAlways]
+//[ExecuteAlways]
 public class PredictionController : MonoBehaviour
 {
     public static PredictionController instance;
@@ -28,7 +28,7 @@ public class PredictionController : MonoBehaviour
         }
     }
 
-    private void Update()
+    private void FixedUpdate()
     {
         if (plotTime <= 0 || stepSize <= 0)
         {
@@ -36,20 +36,27 @@ public class PredictionController : MonoBehaviour
             return;
         }
         steps = Mathf.RoundToInt(plotTime / stepSize);
+        UpdatePlot();
     }
 
     private void UpdatePlot()
     {
-        Vector3[][] plotPoints = new Vector3[plotBodyData.Length][];
+        var length = PhysicsManager.BodyData.Length;
+        plotBodyData = new BodyData[length];
+        Vector3[][] plotPoints = new Vector3[length][];
 
-        for (int i = 0; i < plotBodyData.Length; i++)
+        //Initalize
+        for (int i = 0; i < length; i++)
         {
+            var data = PhysicsManager.BodyData[i];
+            plotBodyData[i] = new BodyData(data.index, data.mass, data.position, data.velocity, data.masconData);
             plotPoints[i] = new Vector3[steps];
         }
 
+        //Calculate
         for (int step = 0; step < steps; step++)
         {
-            for (int i = 0; i < plotBodyData.Length; i++)
+            for (int i = 0; i < length; i++)
             {
                 var integrationData = PhysicsManager.Integrate(i, plotBodyData, stepSize);
                 plotBodyData[i].position += integrationData.position;
@@ -57,14 +64,15 @@ public class PredictionController : MonoBehaviour
 
                 var nextPosition = plotBodyData[i].position;
 
-                plotPoints[i][step] = (Vector3)nextPosition - (Vector3)OriginManager.LocalOrigin;
+                plotPoints[i][step] = (Vector3)(nextPosition + OriginManager.LocalOrigin) * Constant.SCALE;
             }
         }
 
-        for (int i = 0; i < plotBodyData.Length; i++)
+        //Plot
+        for (int i = 0; i < length; i++)
         {
             LineRenderer lineRenderer;
-            lineRenderer = PhysicsManager.Bodies[i].GetComponent<LineRenderer>();
+            lineRenderer = PhysicsManager.Bodies[i].scaledTransform.GetComponent<LineRenderer>();
 
             if (lineRenderer)
             {

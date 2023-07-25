@@ -35,8 +35,17 @@ public class Missile : MonoBehaviour
         maxAcceleration = mover.thrusterData.mainThrusterForce / body._rigidbody.mass;
 
         timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
-        lead = relVelNrm * -1f * timeToHit * relVelMag;
+        lead = -1f * relVelNrm * relVelMag * timeToHit + (0.5f * (mover.acceleration - targetMover.acceleration) * Mathf.Pow(timeToHit, 2f));
         interceptVector = target._rigidbody.position + lead - body._rigidbody.position;
+
+        //Vector3 targetRelVel = target._rigidbody.velocity - body._rigidbody.velocity;
+        //timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - mover.acceleration, 20);
+        //interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - mover.acceleration * 0.5f, timeToHit);
+
+        if (Vector3.Dot(interceptVector, targetVector.normalized) < 0)
+        {
+            interceptVector = targetVector.normalized;
+        }
 
         targetVectorNormal = interceptVector.normalized;
 
@@ -46,8 +55,12 @@ public class Missile : MonoBehaviour
 
         drift = accuracy > 0.99f && (Vector3.Dot(relVel, targetVectorNormal) > terminalVelocity);
 
+        rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * -1;
+        rcs.z = 0;
+
         mover.mainEngine = drift ? false : true;
-        mover.targetRotation = Quaternion.LookRotation(targetVectorNormal);
+        mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
+        mover.translation = rcs.normalized;
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -67,22 +80,22 @@ public class Missile : MonoBehaviour
         float B = Vector3.Dot(relVelocity, relAcceleration) * 3f / 2f;
         float C = Vector3.Dot(relVelocity, relVelocity) + Vector3.Dot(relPosition, relAcceleration);
         float D = Vector3.Dot(relPosition, relVelocity);
-        if (A == 0f) // Not actually a cubic. Relative acceleration is zero, so return the much simpler linear timeToCPA.
+        if (A == 0) // Not actually a cubic. Relative acceleration is zero, so return the much simpler linear timeToCPA.
         {
             return Mathf.Clamp(-Vector3.Dot(relPosition, relVelocity) / relVelocity.sqrMagnitude, 0f, maxTime);
         }
         float D0 = B * B - 3f * A * C;
-        float D1 = 2f * B * B * B - 9f * A * B * C + 27f * A * A * D;
+        float D1 = 2 * B * B * B - 9f * A * B * C + 27f * A * A * D;
         float E = D1 * D1 - 4f * D0 * D0 * D0; // = -27*A^2*discriminant
                                                // float discriminant = 18f * A * B * C * D - 4f * Mathf.Pow(B, 3f) * D + Mathf.Pow(B, 2f) * Mathf.Pow(C, 2f) - 4f * A * Mathf.Pow(C, 3f) - 27f * Mathf.Pow(A, 2f) * Mathf.Pow(D, 2f);
-        if (E > 0f)
+        if (E > 0)
         { // Single solution (E is positive)
             float F = (D1 + Mathf.Sign(D1) * Mathf.Sqrt(E)) / 2f;
             float G = Mathf.Sign(F) * Mathf.Pow(Mathf.Abs(F), 1f / 3f);
             float time = -1f / 3f / A * (B + G + D0 / G);
             return Mathf.Clamp(time, 0f, maxTime);
         }
-        else if (E < 0f)
+        else if (E < 0)
         { // Triple solution (E is negative)
             float F_real = D1 / 2f;
             float F_imag = Mathf.Sign(D1) * Mathf.Sqrt(-E) / 2f;
@@ -93,9 +106,9 @@ public class Missile : MonoBehaviour
             float time = -1f;
             for (int i = 0; i < 3; ++i)
             {
-                float G = G_abs * Mathf.Cos(G_ang + 2f * i * Mathf.PI / 3f);
+                float G = G_abs * Mathf.Cos(G_ang + 2f * (float)i * Mathf.PI / 3f);
                 float t = -1f / 3f / A * (B + G + D0 * G / G_abs / G_abs);
-                if (t > 0f && Mathf.Sign(Vector3.Dot(relVelocity, relVelocity) + Vector3.Dot(relPosition, relAcceleration) + 3f * t * Vector3.Dot(relVelocity, relAcceleration) + 3f / 2f * t * t * Vector3.Dot(relAcceleration, relAcceleration)) > 0f)
+                if (t > 0f && Mathf.Sign(Vector3.Dot(relVelocity, relVelocity) + Vector3.Dot(relPosition, relAcceleration) + 3f * t * Vector3.Dot(relVelocity, relAcceleration) + 3f / 2f * t * t * Vector3.Dot(relAcceleration, relAcceleration)) > 0)
                 { // It's a minimum and in the future.
                     if (time < 0f || t < time) // Update the closest time.
                         time = t;
@@ -111,7 +124,7 @@ public class Missile : MonoBehaviour
             }
             else
             { // Double root and simple root.
-                return Mathf.Clamp(Mathf.Max((9f * A * D - B * C) / 2f / (B * B - 3f * A * C), (4f * A * B * C - 9f * A * A * D - B * B * B) / A / (B * B - 3f * A * C)), 0f, maxTime);
+                return Mathf.Clamp(Mathf.Max((9f * A * D - B * C) / 2 / (B * B - 3f * A * C), (4f * A * B * C - 9f * A * A * D - B * B * B) / A / (B * B - 3f * A * C)), 0f, maxTime);
             }
         }
     }
@@ -126,7 +139,6 @@ public class Missile : MonoBehaviour
         float a = 0.5f * acceleration;
         float b = vel;
         float c = Mathf.Abs(distance) * -1f;
-
         float x = (-b + Mathf.Sqrt(b * b - 4f * a * c)) / (2f * a);
 
         return x;
