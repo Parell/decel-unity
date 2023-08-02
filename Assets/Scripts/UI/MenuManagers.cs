@@ -2,12 +2,9 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-//public enum MenuState { TitleMenu, MatchMenu, GameMenu, ConfigMenu, HudOverlay }
-
 public class MenuManagers : MonoBehaviour
 {
     public static MenuManagers instance;
-    //public MenuState state;
     public GameObject titleMenu;
     public GameObject gameMenu;
     public GameObject configMenu;
@@ -26,9 +23,9 @@ public class MenuManagers : MonoBehaviour
     {
         if (TransitionManager.CurrentScene == 2)
         {
-            if (Input.GetKeyDown(KeyCode.Escape) && !gameMenu.activeSelf)
+            if (Input.GetKeyDown(KeyCode.Escape)/* && !gameMenu.activeSelf*/)
             {
-                GameMenu(true);
+                GameMenu(!gameMenu.activeSelf);
             }
         }
     }
@@ -44,7 +41,6 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                //menuState = MenuState.GameMenu;
                 gameMenu.SetActive(true);
                 hud.SetActive(false);
                 Cursor.lockState = CursorLockMode.None;
@@ -52,7 +48,6 @@ public class MenuManagers : MonoBehaviour
             }
             else
             {
-                //menuState = MenuState.HudOverlay;
                 gameMenu.SetActive(false);
                 hud.SetActive(true);
                 Cursor.lockState = CursorLockMode.Locked;
@@ -67,13 +62,11 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                //menuState = MenuState.ConfigMenu;
                 configMenu.SetActive(true);
                 gameMenu.SetActive(false);
             }
             else
             {
-                //menuState = MenuState.GameMenu;
                 configMenu.SetActive(false);
                 gameMenu.SetActive(true);
             }
@@ -82,13 +75,11 @@ public class MenuManagers : MonoBehaviour
         {
             if (state)
             {
-                //menuState = MenuState.ConfigMenu;
                 configMenu.SetActive(true);
                 titleMenu.SetActive(false);
             }
             else
             {
-                //menuState = MenuState.TitleMenu;
                 configMenu.SetActive(false);
                 titleMenu.SetActive(true);
             }
@@ -99,7 +90,6 @@ public class MenuManagers : MonoBehaviour
     {
         if (state)
         {
-            //menuState = MenuState.HudOverlay;
             hud.SetActive(true);
             Cursor.lockState = CursorLockMode.Locked;
         }
@@ -117,32 +107,31 @@ public class MenuManagers : MonoBehaviour
 
     private IEnumerator OnStart()
     {
-        yield return TransitionManager.instance.Fade(FadeDirection.In, 1);
+        yield return TransitionManager.instance.Fade(FadeDirection.In, 0.5f);
         titleMenu.SetActive(false);
         yield return SceneManager.LoadSceneAsync(2, 0);
         Hud(true);
-        yield return TransitionManager.instance.Fade(FadeDirection.Out, 1);
+        yield return TransitionManager.instance.Fade(FadeDirection.Out, 0.5f);
     }
 
     private IEnumerator OnExitToTitle()
     {
-        yield return TransitionManager.instance.Fade(FadeDirection.In, 1);
+        yield return TransitionManager.instance.Fade(FadeDirection.In, 0.5f);
         Hud(false);
         gameMenu.SetActive(false);
         configMenu.SetActive(false);
         yield return SceneManager.LoadSceneAsync(1, 0);
         titleMenu.SetActive(true);
-        //menuState = MenuState.TitleMenu;
-        yield return TransitionManager.instance.Fade(FadeDirection.Out, 1);
+        yield return TransitionManager.instance.Fade(FadeDirection.Out, 0.5f);
     }
 
     private IEnumerator OnExit()
     {
-        yield return TransitionManager.instance.Fade(FadeDirection.In, 1);
+        yield return TransitionManager.instance.Fade(FadeDirection.In, 1f);
         Application.Quit();
         if (Application.isEditor)
         {
-            yield return TransitionManager.instance.Fade(FadeDirection.Out, 1);
+            yield return TransitionManager.instance.Fade(FadeDirection.Out, 1f);
         }
     }
 }

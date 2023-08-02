@@ -36,7 +36,7 @@ public class SimplifiedCelestial : MonoBehaviour
         if (localMesh == null)
         {
             {
-                localMesh = new GameObject("Mesh");
+                localMesh = new GameObject("Visuals");
                 localMesh.layer = 0;
                 var localTransform = localMesh.transform;
                 localTransform.parent = transform;

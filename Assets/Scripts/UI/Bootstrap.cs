@@ -1,13 +1,15 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-//[DefaultExecutionOrder(-1000)]
 public class Bootstrap : MonoBehaviour
 {
     private TransitionManager sceneManager;
+    [SerializeField] private bool bootstrapEnabled = true;
 
     private void Awake()
     {
+        if (bootstrapEnabled == false) { return; }
+
         sceneManager = TransitionManager.instance;
 
         if (!sceneManager)

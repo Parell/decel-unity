@@ -292,6 +292,16 @@ public class Body : MonoBehaviour
         }
     }
 
+    public static Bounds FindChildBounds(Renderer[] renderers, Vector3 center)
+    {
+        Bounds bounds = new Bounds(center, Vector3.zero);
+        foreach (Renderer renderer in renderers)
+        {
+            bounds.Encapsulate(renderer.bounds);
+        }
+        return bounds;
+    }
+
     public Vector3d GetRelitiveVelocity(Body referenceBody, bool originRelitive = false)
     {
 

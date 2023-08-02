@@ -5,7 +5,7 @@ public class DirectionArrows : MonoBehaviour
     [SerializeField] private Transform currentArrow;
     [SerializeField] private Transform progradeArrow;
     [SerializeField] private Transform retrogradeArrow;
-    [SerializeField] private int distance;
+    [SerializeField] private float distance;
     private Body body;
 
     private void Start()
@@ -16,6 +16,8 @@ public class DirectionArrows : MonoBehaviour
     private void SwitchBody(Body newBody)
     {
         body = PhysicsManager.MainBody;
+
+        distance = Body.FindChildBounds(body.GetComponentsInChildren<Renderer>(), body.transform.position).extents.magnitude * 2f;
     }
 
     private void Update()
