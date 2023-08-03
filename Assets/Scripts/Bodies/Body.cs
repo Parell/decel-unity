@@ -292,13 +292,27 @@ public class Body : MonoBehaviour
         }
     }
 
-    public static Bounds FindChildBounds(Renderer[] renderers, Vector3 center)
+    public static Bounds FindBounds(Transform bodyTransform)
     {
-        Bounds bounds = new Bounds(center, Vector3.zero);
-        foreach (Renderer renderer in renderers)
+        Transform parent = bodyTransform.Find("Visuals");
+
+        Bounds bounds = new Bounds(parent.position, Vector3.zero);
+        Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
+
+        foreach (var renderer in renderers)
         {
-            bounds.Encapsulate(renderer.bounds);
+            if (renderer.gameObject.activeSelf == false)
+            {
+                continue;
+            }
+
+            Bounds nextBounds = renderer.bounds;
+            Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
+            Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
+            bounds.Encapsulate(parent.InverseTransformPoint(min));
+            bounds.Encapsulate(parent.InverseTransformPoint(max));
         }
+
         return bounds;
     }
 

@@ -30,7 +30,7 @@ public class LocalCamera : MonoBehaviour
         body = newBody;
         bodyTransform = body.transform;
 
-        distanceMin = Body.FindChildBounds(bodyTransform.GetComponentsInChildren<Renderer>(), bodyTransform.position).extents.magnitude * 1.2f;
+        //distanceMin = Body.FindBounds(bodyTransform).extents.magnitude * 1.0f;
         Vector3 angles = transform.eulerAngles;
         x = angles.y;
         y = angles.x;

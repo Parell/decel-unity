@@ -17,7 +17,7 @@ public class DirectionArrows : MonoBehaviour
     {
         body = PhysicsManager.MainBody;
 
-        distance = Body.FindChildBounds(body.GetComponentsInChildren<Renderer>(), body.transform.position).extents.magnitude * 2f;
+        distance = Body.FindBounds(body.transform).extents.magnitude * 2f;
     }
 
     private void Update()

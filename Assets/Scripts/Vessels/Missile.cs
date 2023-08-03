@@ -67,6 +67,7 @@ public class Missile : MonoBehaviour
     {
         if (collision.relativeVelocity.magnitude > 50f)
         {
+            Debug.Log("Hit " + collision.transform.name);
             PhysicsManager.instance.RemoveBody(body, true);
         }
     }
