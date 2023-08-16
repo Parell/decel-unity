@@ -1,5 +1,8 @@
 using UnityEngine;
 
-public class Clickthrough : MonoBehaviour
+namespace Decel.UI
 {
+    public class Clickthrough : MonoBehaviour
+    {
+    }
 }

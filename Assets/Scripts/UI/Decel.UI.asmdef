@@ -1,0 +1,16 @@
+{
+    "name": "Decel.UI",
+    "rootNamespace": "Decel.UI",
+    "references": [
+        "GUID:ba3d348af3bde684690c43c7ad04fbf0"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,5 +1,8 @@
 using UnityEngine;
 
-public class Celestial : MonoBehaviour
+namespace Decel
 {
+    public class Celestial : MonoBehaviour
+    {
+    }
 }

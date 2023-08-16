@@ -1,24 +1,27 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class Bootstrap : MonoBehaviour
+namespace Decel.UI
 {
-    private TransitionManager sceneManager;
-    [SerializeField] private bool bootstrapEnabled = true;
-
-    private void Awake()
+    public class Bootstrap : MonoBehaviour
     {
-        if (bootstrapEnabled == false) { return; }
+        private TransitionManager sceneManager;
+        [SerializeField] private bool bootstrapEnabled = true;
 
-        sceneManager = TransitionManager.instance;
+        private void Awake()
+        {
+            if (bootstrapEnabled == false) { return; }
 
-        if (!sceneManager)
-        {
-            SceneManager.LoadScene(0, LoadSceneMode.Single);
-        }
-        else
-        {
-            Destroy(this);
+            sceneManager = TransitionManager.instance;
+
+            if (!sceneManager)
+            {
+                SceneManager.LoadScene(0, LoadSceneMode.Single);
+            }
+            else
+            {
+                Destroy(this);
+            }
         }
     }
 }

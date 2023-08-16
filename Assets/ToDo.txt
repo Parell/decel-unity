@@ -1,0 +1,26 @@
+Prediction: Predicts maneuvers and trajectories
+Finish indicator with distance and velocity
+Targeter system
+Weapon controller and launcher
+Network movement and time scale syncing
+1v1 match systems and timer
+Map menu UI
+Move indicators to boot screen
+Rename direction arrows
+Railgun launch detection beep tones
+Missile inbound tone
+Network auto matchmaking and match startup holds match settings for game state to load
+Matchmaking menu UI
+Ship selection system
+Network sync ship selection screen
+Thruster plumes and engine visuals
+Health and damage system
+Death screen and ship destruction
+Ship respawn / complete gameplay cycle
+Event and news screens on title menu
+Store and selling of ship styles
+Ship states on ship selection
+Fix missile rcs
+Camera collision and reorientation to planet surfaces
+Quad spheres and general planet generation
+Celestial ring systems with instancing

@@ -1,24 +1,27 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-public class FramerateText : MonoBehaviour
+namespace Decel.UI
 {
-    [SerializeField] private float refresh = 0.5f;
-    private float timer;
-    private Text text;
-
-    private void Start()
+    public class FramerateText : MonoBehaviour
     {
-        text = GetComponent<Text>();
-    }
+        [SerializeField] private float refresh = 0.5f;
+        private float timer;
+        private Text text;
 
-    private void Update()
-    {
-        timer -= Time.deltaTime;
-        if (timer <= 0)
+        private void Start()
         {
-            text.text = string.Format("FPS {0}", Mathf.RoundToInt(1f / Time.deltaTime).ToString());
-            timer = refresh;
+            text = GetComponent<Text>();
+        }
+
+        private void Update()
+        {
+            timer -= Time.deltaTime;
+            if (timer <= 0)
+            {
+                text.text = string.Format("FPS {0}", Mathf.RoundToInt(1f / Time.deltaTime).ToString());
+                timer = refresh;
+            }
         }
     }
 }

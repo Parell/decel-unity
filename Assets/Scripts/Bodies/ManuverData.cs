@@ -1,18 +1,21 @@
 using UnityEngine;
 
-[System.Serializable]
-public class ManuverData
+namespace Decel
 {
-    public double startTime;
-    public double endTime;
-    public double duration;
-    public Vector3d deltaV;
-
-    public ManuverData(double startTime, double endTime, double duration, Vector3d deltaV)
+    [System.Serializable]
+    public class ManuverData
     {
-        this.startTime = startTime;
-        this.endTime = endTime;
-        this.duration = duration;
-        this.deltaV = deltaV;
+        public double startTime;
+        public double endTime;
+        public double duration;
+        public Vector3d deltaV;
+
+        public ManuverData(double startTime, double endTime, double duration, Vector3d deltaV)
+        {
+            this.startTime = startTime;
+            this.endTime = endTime;
+            this.duration = duration;
+            this.deltaV = deltaV;
+        }
     }
 }

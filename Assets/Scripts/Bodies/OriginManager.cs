@@ -1,111 +1,114 @@
 using UnityEngine;
 
-[DefaultExecutionOrder(-200)]
-public class OriginManager : MonoBehaviour
+namespace Decel
 {
-    public static OriginManager instance;
-    [SerializeField] private Transform localCamera;
-    [SerializeField] private Transform scaledCamera;
-    [SerializeField] private int threshold = 10000;
-    [SerializeField] private Vector3d localOrigin;
-    [SerializeField] private Vector3d scaledOrigin;
-    [SerializeField] private int velocityThreshold = 700;
-    [SerializeField] private Vector3d velocity;
-
-    private void Awake()
+    [DefaultExecutionOrder(-200)]
+    public class OriginManager : MonoBehaviour
     {
-        instance = this;
-    }
+        public static OriginManager instance;
+        [SerializeField] private Transform localCamera;
+        [SerializeField] private Transform scaledCamera;
+        [SerializeField] private int threshold = 10000;
+        [SerializeField] private Vector3d localOrigin;
+        [SerializeField] private Vector3d scaledOrigin;
+        [SerializeField] private int velocityThreshold = 700;
+        [SerializeField] private Vector3d velocity;
 
-    private void FixedUpdate()
-    {
-        UpdateOrigins();
-        UpdateVelocity();
-    }
-
-    private void UpdateVelocity()
-    {
-        Body mainBody = PhysicsManager.MainBody;
-
-        if (mainBody.bodyData.velocity.magnitude > velocityThreshold)
+        private void Awake()
         {
-            foreach (Body body in PhysicsManager.Bodies)
-            {
-                if (body == mainBody) { continue; }
+            instance = this;
+        }
 
-                if (body.lowPhysics)
+        private void FixedUpdate()
+        {
+            UpdateOrigins();
+            UpdateVelocity();
+        }
+
+        private void UpdateVelocity()
+        {
+            Body mainBody = PhysicsManager.MainBody;
+
+            if (mainBody.bodyData.velocity.magnitude > velocityThreshold)
+            {
+                foreach (Body body in PhysicsManager.Bodies)
                 {
-                    body._rigidbody.velocity -= mainBody._rigidbody.velocity;
+                    if (body == mainBody) { continue; }
+
+                    if (body.lowPhysics)
+                    {
+                        body._rigidbody.velocity -= mainBody._rigidbody.velocity;
+                    }
+                    else
+                    {
+                        body.bodyData.velocity -= mainBody.bodyData.velocity;
+                    }
+                }
+
+                if (mainBody.lowPhysics)
+                {
+                    velocity += (Vector3d)mainBody._rigidbody.velocity;
+                    mainBody._rigidbody.velocity = Vector3.zero;
                 }
                 else
                 {
-                    body.bodyData.velocity -= mainBody.bodyData.velocity;
+                    velocity += mainBody.bodyData.velocity;
+                    mainBody.bodyData.velocity = Vector3d.zero;
                 }
             }
-
-            if (mainBody.lowPhysics)
-            {
-                velocity += (Vector3d)mainBody._rigidbody.velocity;
-                mainBody._rigidbody.velocity = Vector3.zero;
-            }
-            else
-            {
-                velocity += mainBody.bodyData.velocity;
-                mainBody.bodyData.velocity = Vector3d.zero;
-            }
         }
-    }
 
-    private void UpdateOrigins()
-    {
-        var localPosition = localCamera.position;
-        if (localPosition.magnitude > threshold)
+        private void UpdateOrigins()
         {
-            localOrigin += (Vector3d)localPosition;
-
-            foreach (var body in PhysicsManager.Bodies)
+            Vector3 localPosition = localCamera.position;
+            if (localPosition.magnitude > threshold)
             {
-                body.bodyData.position -= (Vector3d)localPosition;
-                body._rigidbody.MovePosition(body._rigidbody.position - localPosition);
+                localOrigin += (Vector3d)localPosition;
+
+                foreach (Body body in PhysicsManager.Bodies)
+                {
+                    body.bodyData.position -= (Vector3d)localPosition;
+                    body._rigidbody.MovePosition(body._rigidbody.position - localPosition);
+                }
+
             }
 
+            Vector3 scaledPosition = scaledCamera.position;
+            if (scaledPosition.magnitude > threshold)
+            {
+                scaledOrigin += (Vector3d)scaledPosition;
+                MoveLineRenderers(scaledPosition);
+            }
         }
 
-        var scaledPosition = scaledCamera.position;
-        if (scaledPosition.magnitude > threshold)
+        private void MoveLineRenderers(Vector3 referencePosition)
         {
-            scaledOrigin += (Vector3d)scaledPosition;
-            MoveLineRenderers(scaledPosition);
-        }
-    }
+            LineRenderer[] lines = FindObjectsOfType<LineRenderer>();
+            foreach (LineRenderer line in lines)
+            {
+                Vector3[] positions = new Vector3[line.positionCount];
 
-    private void MoveLineRenderers(Vector3 referencePosition)
-    {
-        var lines = FindObjectsOfType<LineRenderer>();
-        foreach (var line in lines)
+                int positionCount = line.GetPositions(positions);
+                for (int i = 0; i < positionCount; ++i)
+                    positions[i] -= referencePosition;
+
+                line.SetPositions(positions);
+            }
+        }
+
+        public static Vector3d LocalOrigin
         {
-            Vector3[] positions = new Vector3[line.positionCount];
-
-            int positionCount = line.GetPositions(positions);
-            for (int i = 0; i < positionCount; ++i)
-                positions[i] -= referencePosition;
-
-            line.SetPositions(positions);
+            get { return instance.localOrigin; }
         }
-    }
 
-    public static Vector3d LocalOrigin
-    {
-        get { return instance.localOrigin; }
-    }
+        public static Vector3d ScaledOrigin
+        {
+            get { return instance.scaledOrigin; }
+        }
 
-    public static Vector3d ScaledOrigin
-    {
-        get { return instance.scaledOrigin; }
-    }
-
-    public static Vector3d Velocity
-    {
-        get { return instance.velocity; }
+        public static Vector3d Velocity
+        {
+            get { return instance.velocity; }
+        }
     }
 }

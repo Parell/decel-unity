@@ -1,10 +1,13 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-public class VersionText : MonoBehaviour
+namespace Decel.UI
 {
-    private void Start()
+    public class VersionText : MonoBehaviour
     {
-        GetComponent<Text>().text = Application.version;
+        private void Start()
+        {
+            GetComponent<Text>().text = Application.version;
+        }
     }
 }

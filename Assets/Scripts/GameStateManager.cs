@@ -1,0 +1,85 @@
+using System.Collections;
+using UnityEngine;
+
+namespace Decel
+{
+    public class GameStateManager : MonoBehaviour
+    {
+        // match types: 1v1 duel
+
+        // test connection
+
+        // get spawn locations
+
+        // get player ids
+
+        // put objects in and out of low physics range
+
+        // end game
+
+        // manage time scale, check if player is manuvering (mouse triger, turning or in map screen) if so then stop time else if someone time warps and your not manuvering and not near a vessel time speeds up slowly to 2 times then 4...
+        // lossy time scale is used to catch up players that are slightly behind "time scale initiator."
+
+        // time scale initiator is the games true time.
+
+        [SerializeField] private double minPhysicsRange = 1000;
+        [SerializeField] private double distanceToNearestBody;
+        [SerializeField] private float lastResponseTime;
+        [SerializeField] private float responseMinTime = 10f;
+        [SerializeField] private bool missileInScene;
+
+        private void FixedUpdate()
+        {
+            Body closestBody = Body.GetClosestBody(PhysicsManager.MainBody);
+            distanceToNearestBody = Body.GetRaycastDistance(PhysicsManager.MainBody, closestBody);
+
+            lastResponseTime += Time.deltaTime;
+
+            missileInScene = FindObjectOfType<Missile>() != null ? true : false;
+
+            if (missileInScene == true && PhysicsManager.MainBody.lowPhysics == false)
+            {
+                StartCoroutine(ToLowPhysics(true));
+            }
+
+            if (Input.GetMouseButton(1) && missileInScene == false && PhysicsManager.MainBody.lowPhysics == false)
+            {
+                lastResponseTime = 0f;
+                StartCoroutine(ToLowPhysics(true));
+            }
+
+            if (lastResponseTime > responseMinTime && PhysicsManager.MainBody.lowPhysics == true
+                && distanceToNearestBody > minPhysicsRange && missileInScene == false)
+            {
+                StartCoroutine(ToLowPhysics(false));
+            }
+
+            if (distanceToNearestBody < minPhysicsRange && PhysicsManager.MainBody.lowPhysics == false && missileInScene == false)
+            {
+                StartCoroutine(ToLowPhysics(true));
+            }
+        }
+
+        public IEnumerator ToLowPhysics(bool state)
+        {
+            yield return new WaitForFixedUpdate();
+
+            if (state == true)
+            {
+                PhysicsManager.TimeScale = 1;
+
+                foreach (Body body in PhysicsManager.Bodies)
+                {
+                    body.LowPhysics(true);
+                }
+            }
+            else
+            {
+                foreach (Body body in PhysicsManager.Bodies)
+                {
+                    body.LowPhysics(false);
+                }
+            }
+        }
+    }
+}
