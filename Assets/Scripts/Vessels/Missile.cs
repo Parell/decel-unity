@@ -35,7 +35,7 @@ namespace Decel
             relVel = body._rigidbody.velocity - target._rigidbody.velocity;
             relVelNrm = relVel.normalized;
             relVelMag = relVel.magnitude;
-            maxAcceleration = mover.moverData.mainThrusterForce / body._rigidbody.mass;
+            maxAcceleration = mover.moverData.mainThruster[mover.mainEngine - 1].force / body._rigidbody.mass;
 
             if (interceptor == false)
             {

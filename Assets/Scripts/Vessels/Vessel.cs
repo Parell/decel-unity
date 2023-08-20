@@ -71,11 +71,25 @@ namespace Decel
 
             if (Input.GetKeyDown(KeyCode.LeftShift))
             {
-                mover.mainEngine++;
+                if (mover.mainEngine >= 4)
+                {
+                    mover.mainEngine = 4;
+                }
+                else
+                {
+                    mover.mainEngine++;
+                }
             }
             else if (Input.GetKeyDown(KeyCode.LeftControl))
             {
-                mover.mainEngine--;
+                if (mover.mainEngine <= 0)
+                {
+                    mover.mainEngine = 0;
+                }
+                else
+                {
+                    mover.mainEngine--;
+                }
             }
 
             if (Input.GetKey(KeyCode.D))

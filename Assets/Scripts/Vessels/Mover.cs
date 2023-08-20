@@ -26,41 +26,41 @@ namespace Decel
         {
             body = GetComponent<Body>();
             _rigidbody = body._rigidbody;
-            moverData.Calculate();
+            moverData.Calculate(body.bodyData.mass);
 
-            thrusters = GetComponentsInChildren<Thruster>();
-            foreach (Thruster thruster in thrusters)
-            {
-                thruster.forwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.forward));
-                thruster.backwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.forward));
-                thruster.leftAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.right));
-                thruster.thrusterRightAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.right));
-                thruster.thrusterDownAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.up));
-                thruster.thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.up));
-                //thruster.Initalize();
+            // thrusters = GetComponentsInChildren<Thruster>();
+            // foreach (Thruster thruster in thrusters)
+            // {
+            //     thruster.forwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.forward));
+            //     thruster.backwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.forward));
+            //     thruster.leftAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.right));
+            //     thruster.thrusterRightAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.right));
+            //     thruster.thrusterDownAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.up));
+            //     thruster.thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.up));
+            //     //thruster.Initalize();
 
-                //Physics formula Weight * distance = force.
-                //Do some direction checks and get a list of thrusters that points in the direction you want to go.
-                //Using that list:
-                //Max Thruster output* distance to centre = Thruster01Force
-                //Thruster01Force + thruster02Force + ....+Last = Total Thrust Force
-                //Thruster01Force / TotalThrustForce = thruster contribution %
-                //Thruster01.addforce(thrustercontribution % *speed)
-                //Pretty sure u might need use some cos or sin for thrusters that point diagonally.
-                //Then u need to zero out the velocities that is pointing in a different direction caused by the diagonal with other thrusters.
-                //But yea, I would agree with the other comments to fake it.
-            }
-            
+            //     //Physics formula Weight * distance = force.
+            //     //Do some direction checks and get a list of thrusters that points in the direction you want to go.
+            //     //Using that list:
+            //     //Max Thruster output* distance to centre = Thruster01Force
+            //     //Thruster01Force + thruster02Force + ....+Last = Total Thrust Force
+            //     //Thruster01Force / TotalThrustForce = thruster contribution %
+            //     //Thruster01.addforce(thrustercontribution % *speed)
+            //     //Pretty sure u might need use some cos or sin for thrusters that point diagonally.
+            //     //Then u need to zero out the velocities that is pointing in a different direction caused by the diagonal with other thrusters.
+            //     //But yea, I would agree with the other comments to fake it.
+            // }
+
             rotationGains.kp = 6f * rotationGains.frequency * (6f * rotationGains.frequency) * 0.25f;
             rotationGains.kd = 4.5f * rotationGains.frequency * rotationGains.damping;
         }
 
         private void Update()
         {
-            if (Time.frameCount % 2 == 0)
-            {
-                UpdateThrusters();
-            }
+            // if (Time.frameCount % 2 == 0)
+            // {
+            //     UpdateThrusters();
+            // }
         }
 
         private void FixedUpdate()
@@ -81,14 +81,13 @@ namespace Decel
 
             _rigidbody.AddTorque(torque);
 
-            force += translation * moverData.thrusterForce;
-            if (mainEngine > 0) // mainEngine == true
+            force += translation * moverData.controlThruster.force;
+            if (mainEngine > 0)
             {
-                force += Vector3.forward * moverData.mainThrusterForce;
+                force += Vector3.forward * moverData.mainThruster[mainEngine - 1].force;
             }
 
             body.AddForce(force, PhysicsManager.DeltaTime);
-
         }
 
         private void UpdateRotation()
@@ -121,7 +120,7 @@ namespace Decel
             {
                 float minTargetAngle = 5;
 
-                if (mainEngine > 0 && thruster.mainDrive) // mainEngine == true
+                if (mainEngine > 0 && thruster.mainDrive)
                 {
                     thruster.StartThruster();
                     continue;
@@ -188,18 +187,28 @@ namespace Decel
     [System.Serializable]
     public class MoverData
     {
-        public float thrusterIsp;
-        public float thrusterMassFlowRate;
-        public float thrusterForce;
-        [Space]
-        public float mainThrusterIsp;
-        public float mainThrusterMassFlowRate;
-        public float mainThrusterForce;
+        public ThrusterParameters controlThruster;
+        public ThrusterParameters[] mainThruster = new ThrusterParameters[4];
 
-        public void Calculate()
+        public void Calculate(double vesselMass)
         {
-            thrusterForce = thrusterMassFlowRate * thrusterIsp * Constant.G0;
-            mainThrusterForce = mainThrusterMassFlowRate * mainThrusterIsp * Constant.G0;
+            controlThruster.massFlowRate = controlThruster.acceleration * (float)vesselMass / (controlThruster.isp * Constant.G0);
+            controlThruster.force = controlThruster.massFlowRate * controlThruster.isp * Constant.G0;
+
+            for (int i = 0; i < mainThruster.Length; i++)
+            {
+                mainThruster[i].massFlowRate = mainThruster[i].acceleration * (float)vesselMass / (mainThruster[i].isp * Constant.G0);
+                mainThruster[i].force = mainThruster[i].massFlowRate * mainThruster[i].isp * Constant.G0;
+            }
+        }
+
+        [System.Serializable]
+        public class ThrusterParameters
+        {
+            public float isp;
+            public float acceleration;
+            public float massFlowRate;
+            public float force;
         }
     }
 }

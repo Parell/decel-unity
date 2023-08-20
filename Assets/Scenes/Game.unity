@@ -639,15 +639,15 @@ MonoBehaviour:
       z: 0
     masconData: []
     manuverData: []
-    a: 0
-    e: 0
-    w: 0
-    LAN: 0
-    i: 0
-    meanAnomaly: 0
-    eAnomaly: 0
+    a: 13850132.127457315
+    e: 0.000009514535721732997
+    w: 270.00004199023147
+    LAN: 180.000001529697
+    i: 179.99998015215937
+    meanAnomaly: 180.000001529697
+    eAnomaly: 180.000001529697
     trueAnomaly: 0
-    T: 0
+    T: 38101.481728701896
   bodyFrame: {fileID: 1622586530}
   lowPhysics: 0
   celestialBody: 1
@@ -2054,7 +2054,7 @@ MonoBehaviour:
   editMode: 1
   bodyData:
     index: 0
-    mass: 200000
+    mass: 100000
     position:
       x: 3936700.2337267566
       y: 0
@@ -2069,16 +2069,16 @@ MonoBehaviour:
       z: 0
     masconData: []
     manuverData: []
-    a: 32561.086734024462
-    e: 0.9999999999999999
+    a: 2042539400.968677
+    e: 0.9787772363063163
     w: 270.00004199023147
     LAN: 180.000001529697
     i: 179.99998015215937
-    meanAnomaly: NaN
-    eAnomaly: NaN
-    trueAnomaly: NaN
-    T: 194.57050342289529
-  bodyFrame: {fileID: 851674795}
+    meanAnomaly: 192.87575377587586
+    eAnomaly: 186.51386135751096
+    trueAnomaly: 302.5023754400294
+    T: 68236486.18599615
+  bodyFrame: {fileID: 1622586530}
   lowPhysics: 0
   celestialBody: 0
   createScaledMesh: 0
@@ -2128,12 +2128,28 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moverData:
-    thrusterIsp: 1000
-    thrusterMassFlowRate: 20
-    thrusterForce: 0
-    mainThrusterIsp: 10000
-    mainThrusterMassFlowRate: 20
-    mainThrusterForce: 0
+    controlThruster:
+      isp: 1000
+      acceleration: 1
+      massFlowRate: 0
+      force: 0
+    mainThruster:
+    - isp: 22000
+      acceleration: 1
+      massFlowRate: 0
+      force: 0
+    - isp: 22000
+      acceleration: 5
+      massFlowRate: 0
+      force: 0
+    - isp: 22000
+      acceleration: 10
+      massFlowRate: 0
+      force: 0
+    - isp: 22000
+      acceleration: 40
+      massFlowRate: 0
+      force: 0
   translation: {x: 0, y: 0, z: 0}
   mainEngine: 0
   rotationGains:
@@ -2219,12 +2235,32 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moverData:
-    thrusterIsp: 0
-    thrusterMassFlowRate: 0
-    thrusterForce: 0
-    mainThrusterIsp: 0
-    mainThrusterMassFlowRate: 0
-    mainThrusterForce: 0
+    controlThruster:
+      isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
+    mainThruster:
+    - isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
+    - isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
+    - isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
+    - isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
+    - isp: 0
+      acceleration: 0
+      massFlowRate: 0
+      force: 0
   translation: {x: 0, y: 0, z: 0}
   mainEngine: 0
   rotationGains:
