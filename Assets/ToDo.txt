@@ -15,6 +15,12 @@ Ship selection system
 Network sync ship selection screen
 Thruster plumes and engine visuals
 Health and damage system
+7000
+30000
+90000
+
+
+
 Death screen and ship destruction
 Ship respawn / complete gameplay cycle
 Event and news screens on title menu
@@ -24,3 +30,5 @@ Fix missile rcs
 Camera collision and reorientation to planet surfaces
 Quad spheres and general planet generation
 Celestial ring systems with instancing
+
+

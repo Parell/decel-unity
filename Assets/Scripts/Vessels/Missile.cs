@@ -35,7 +35,7 @@ namespace Decel
             relVel = body._rigidbody.velocity - target._rigidbody.velocity;
             relVelNrm = relVel.normalized;
             relVelMag = relVel.magnitude;
-            maxAcceleration = mover.thrusterData.mainThrusterForce / body._rigidbody.mass;
+            maxAcceleration = mover.moverData.mainThrusterForce / body._rigidbody.mass;
 
             if (interceptor == false)
             {
@@ -64,7 +64,7 @@ namespace Decel
 
             //rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * 1f;
 
-            mover.mainEngine = drift ? false : true;
+            //mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
             mover.translation = rcs.normalized;
         }

@@ -9,7 +9,6 @@ namespace Decel
         private enum EditModes { Transform, ScaledTransform, Data }
         [SerializeField] private EditModes editMode;
         public BodyData bodyData;
-        public KeplerianData keplerianData;
         public Body bodyFrame;
         public bool lowPhysics;
         public bool celestialBody;
@@ -41,7 +40,7 @@ namespace Decel
         {
             if (Application.isPlaying == false)
             {
-                keplerianData.GetKeplerian(bodyData.position, bodyData.velocity, bodyFrame);
+                bodyData.GetKeplerian(bodyFrame);
 
                 if (editMode == EditModes.Transform)
                 {

@@ -4,29 +4,29 @@ namespace Decel
 {
     public class Mover : MonoBehaviour
     {
-        public ThrusterData thrusterData;
+        public MoverData moverData;
         public Vector3 translation;
-        public bool mainEngine;
+        public int mainEngine;
+        [SerializeField] private Gains rotationGains;
         [SerializeField] private Quaternion rotation;
         public Quaternion targetRotation;
-        [SerializeField] private Gains rotationGains;
-        [SerializeField] private float frequency;
-        [SerializeField] private float damping;
         [SerializeField] private Vector3 force;
         [SerializeField] private Vector3 torque;
         public Vector3 acceleration;
         public Vector3 angularAcceleration;
-        private float deltaTime;
-        private Vector3 previousVelocity;
-        private Vector3 previousAngularVelocity;
-        [SerializeField] private Thruster[] thrusters;
+
+        private Thruster[] thrusters;
         private Body body;
         private Rigidbody _rigidbody;
+
+        private Vector3 previousVelocity;
+        private Vector3 previousAngularVelocity;
 
         private void Start()
         {
             body = GetComponent<Body>();
             _rigidbody = body._rigidbody;
+            moverData.Calculate();
 
             thrusters = GetComponentsInChildren<Thruster>();
             foreach (Thruster thruster in thrusters)
@@ -39,7 +39,6 @@ namespace Decel
                 thruster.thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.up));
                 //thruster.Initalize();
 
-                //Here's what I'll try.
                 //Physics formula Weight * distance = force.
                 //Do some direction checks and get a list of thrusters that points in the direction you want to go.
                 //Using that list:
@@ -51,6 +50,9 @@ namespace Decel
                 //Then u need to zero out the velocities that is pointing in a different direction caused by the diagonal with other thrusters.
                 //But yea, I would agree with the other comments to fake it.
             }
+            
+            rotationGains.kp = 6f * rotationGains.frequency * (6f * rotationGains.frequency) * 0.25f;
+            rotationGains.kd = 4.5f * rotationGains.frequency * rotationGains.damping;
         }
 
         private void Update()
@@ -63,17 +65,14 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            thrusterData.Calculate();
-            deltaTime = Time.fixedDeltaTime;
+            force = Vector3.zero;
             rotation = _rigidbody.rotation;
-            rotationGains.kp = 6f * frequency * (6f * frequency) * 0.25f;
-            rotationGains.kd = 4.5f * frequency * damping;
 
             Vector3 velocity = (Vector3)body.bodyData.velocity;
             Vector3 angularVelocity = _rigidbody.angularVelocity;
 
-            acceleration = (previousVelocity - velocity) / deltaTime;
-            angularAcceleration = (previousAngularVelocity - angularVelocity) / deltaTime;
+            acceleration = (previousVelocity - velocity) / Time.fixedDeltaTime;
+            angularAcceleration = (previousAngularVelocity - angularVelocity) / Time.fixedDeltaTime;
 
             previousVelocity = velocity;
             previousAngularVelocity = angularVelocity;
@@ -82,13 +81,14 @@ namespace Decel
 
             _rigidbody.AddTorque(torque);
 
-            force = translation * thrusterData.thrusterForce;
-            force += Vector3.zero;
-            if (mainEngine == true)
+            force += translation * moverData.thrusterForce;
+            if (mainEngine > 0) // mainEngine == true
             {
-                force += Vector3.forward * thrusterData.mainThrusterForce;
+                force += Vector3.forward * moverData.mainThrusterForce;
             }
+
             body.AddForce(force, PhysicsManager.DeltaTime);
+
         }
 
         private void UpdateRotation()
@@ -121,7 +121,7 @@ namespace Decel
             {
                 float minTargetAngle = 5;
 
-                if (mainEngine == true && thruster.mainDrive)
+                if (mainEngine > 0 && thruster.mainDrive) // mainEngine == true
                 {
                     thruster.StartThruster();
                     continue;
@@ -182,6 +182,24 @@ namespace Decel
     [System.Serializable]
     public class Gains
     {
-        public float kp, kd;
+        public float kp, kd, ki, frequency, damping;
+    }
+
+    [System.Serializable]
+    public class MoverData
+    {
+        public float thrusterIsp;
+        public float thrusterMassFlowRate;
+        public float thrusterForce;
+        [Space]
+        public float mainThrusterIsp;
+        public float mainThrusterMassFlowRate;
+        public float mainThrusterForce;
+
+        public void Calculate()
+        {
+            thrusterForce = thrusterMassFlowRate * thrusterIsp * Constant.G0;
+            mainThrusterForce = mainThrusterMassFlowRate * mainThrusterIsp * Constant.G0;
+        }
     }
 }
