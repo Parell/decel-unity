@@ -1,4 +1,3 @@
-using Buttons;
 using UnityEngine;
 
 namespace Decel
@@ -28,7 +27,7 @@ namespace Decel
             }
         }
 
-        [Button("Create Visual", Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.None)]
+        [ContextMenu("Create Visual")]
         private void CreateVisual()
         {
             Body body = GetComponent<Body>();
@@ -67,7 +66,7 @@ namespace Decel
             }
         }
 
-        [Button("Delete Visual", Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.None)]
+        [ContextMenu("Delete Visual")]
         private void DeleteVisual()
         {
             Body body = GetComponent<Body>();

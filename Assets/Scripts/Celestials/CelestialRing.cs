@@ -1,4 +1,3 @@
-using Buttons;
 using UnityEngine;
 
 namespace Decel
@@ -10,7 +9,7 @@ namespace Decel
         //[SerializeField] private GameObject localMesh;
         //[SerializeField] private Material material;
 
-        [Button("Create Ring", Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.None)]
+        [ContextMenu("Create Ring")]
         private void CreateRing()
         {
             //var body = GetComponent<Body>();
@@ -49,7 +48,7 @@ namespace Decel
             //}
         }
 
-        [Button("Delete Ring", Mode = ButtonMode.DisabledInPlayMode, Spacing = ButtonSpacing.None)]
+        [ContextMenu("Delete Ring")]
         private void DeleteRing()
         {
             Body body = GetComponent<Body>();

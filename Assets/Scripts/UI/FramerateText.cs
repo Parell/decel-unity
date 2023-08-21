@@ -19,7 +19,7 @@ namespace Decel.UI
             timer -= Time.deltaTime;
             if (timer <= 0)
             {
-                text.text = string.Format("FPS {0}", Mathf.RoundToInt(1f / Time.deltaTime).ToString());
+                text.text = string.Format("{0}", Mathf.RoundToInt(1f / Time.deltaTime).ToString());
                 timer = refresh;
             }
         }

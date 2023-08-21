@@ -11,7 +11,7 @@ namespace Decel.UI
 
         private RectTransform rectTransform;
 
-        private void Awake()
+        private void Start()
         {
             rectTransform = GetComponent<RectTransform>();
 

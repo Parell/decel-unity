@@ -27,6 +27,7 @@ namespace Decel.UI
             }
             active = true;
         }
+        
         public virtual void OnDisable()
         {
             if (gameObject != null)

@@ -2,7 +2,8 @@
     "name": "Decel",
     "rootNamespace": "Decel",
     "references": [
-        "GUID:30817c1a0e6d646d99c048fc403f5979"
+        "GUID:30817c1a0e6d646d99c048fc403f5979",
+        "GUID:4a1058cd3050f4e469795cdcc134964c"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

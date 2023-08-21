@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace Decel.UI
+{
+    public class VelocityPointers : MonoBehaviour
+    {
+        [SerializeField] private Transform progradePointer;
+        [SerializeField] private Transform retrogradePointer;
+        [SerializeField] private float distance;
+        private Body body;
+
+        private void Start()
+        {
+            SwitchBody(PhysicsManager.MainBody);
+        }
+
+        private void SwitchBody(Body newBody)
+        {
+            body = PhysicsManager.MainBody;
+
+            distance = Body.FindBounds(body.transform).extents.magnitude * 1.5f;
+        }
+
+        private void Update()
+        {
+            var mainBody = PhysicsManager.MainBody;
+            if (body != mainBody)
+            {
+                SwitchBody(mainBody);
+            }
+
+            if (body == null || body.celestialBody == true)
+            {
+                return;
+            }
+
+            Vector3d velocity = body.GetRelitiveVelocity(body.bodyFrame);
+
+            progradePointer.position = (Vector3)velocity.normalized * distance + body.transform.position;
+            retrogradePointer.position = -(Vector3)velocity.normalized * distance + body.transform.position;
+
+            if (velocity.magnitude > 1)
+            {
+                progradePointer.gameObject.SetActive(true);
+                retrogradePointer.gameObject.SetActive(true);
+            }
+            else
+            {
+                progradePointer.gameObject.SetActive(false);
+                retrogradePointer.gameObject.SetActive(false);
+            }
+
+            if (velocity != Vector3d.zero)
+            {
+                progradePointer.rotation = Quaternion.LookRotation((Vector3)velocity);
+                retrogradePointer.rotation = Quaternion.LookRotation((Vector3)velocity);
+            }
+        }
+    }
+}
