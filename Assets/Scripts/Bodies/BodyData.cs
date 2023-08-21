@@ -98,4 +98,17 @@ namespace Decel
             T = Mathd.Sqrt(4 * (Mathd.PI * Mathd.PI) / mu * (a * a * a));
         }
     }
+
+    [System.Serializable]
+    public class MasconData
+    {
+        public Vector3 position;
+        public double density;
+        public double radius;
+        public double volume;
+
+        public MasconData()
+        {
+        }
+    }
 }

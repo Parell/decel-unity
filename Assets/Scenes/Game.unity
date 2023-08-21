@@ -992,7 +992,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce3ec9c10132cd7498d98288387e82d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bootstrapEnabled: 0
+  bootstrapEnabled: 1
 --- !u!1 &783462144
 GameObject:
   m_ObjectHideFlags: 0
@@ -2054,7 +2054,7 @@ MonoBehaviour:
   editMode: 1
   bodyData:
     index: 0
-    mass: 100000
+    mass: 200000
     position:
       x: 3936700.2337267566
       y: 0
