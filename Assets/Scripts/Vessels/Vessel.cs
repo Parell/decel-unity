@@ -71,9 +71,9 @@ namespace Decel
 
             if (Input.GetKeyDown(KeyCode.LeftShift))
             {
-                if (mover.mainEngine >= 4)
+                if (mover.mainEngine >= 2)
                 {
-                    mover.mainEngine = 4;
+                    mover.mainEngine = 2;
                 }
                 else
                 {

@@ -116,7 +116,7 @@ namespace Decel.UI
             yield return TransitionManager.instance.Fade(FadeDirection.Out, 0.5f);
         }
 
-        private IEnumerator OnExitToTitle()
+        private IEnumerator OnQuit()
         {
             yield return TransitionManager.instance.Fade(FadeDirection.In, 0.5f);
             Hud(false);
@@ -129,11 +129,11 @@ namespace Decel.UI
 
         private IEnumerator OnExit()
         {
-            yield return TransitionManager.instance.Fade(FadeDirection.In, 1f);
+            yield return TransitionManager.instance.Fade(FadeDirection.In, 0.5f);
             Application.Quit();
             if (Application.isEditor)
             {
-                yield return TransitionManager.instance.Fade(FadeDirection.Out, 1f);
+                yield return TransitionManager.instance.Fade(FadeDirection.Out, 0.5f);
             }
         }
     }

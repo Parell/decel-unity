@@ -102,10 +102,7 @@ namespace Decel
         [ContextMenu("Create Scaled")]
         public void CreateScaled()
         {
-            if (scaledTransform != null)
-            {
-                DestroyImmediate(scaledTransform.gameObject);
-            }
+            DeleteScaled();
 
             scaledTransform = new GameObject(name).transform;
             scaledTransform.parent = GameObject.Find("Scaled").transform;
@@ -118,6 +115,16 @@ namespace Decel
             if (createScaledMesh == true)
             {
                 CreateScaledMesh();
+            }
+        }
+
+        [ContextMenu("Delete Scaled")]
+        private void DeleteScaled()
+        {
+            if (scaledTransform != null)
+            {
+                DestroyImmediate(scaledTransform.gameObject);
+                scaledTransform = null;
             }
         }
 
@@ -319,7 +326,6 @@ namespace Decel
 
         public Vector3d GetRelitiveVelocity(Body referenceBody, bool originRelitive = false)
         {
-
             if (originRelitive == true)
             {
                 if (referenceBody == null)

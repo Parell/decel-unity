@@ -1,95 +1,102 @@
-using System.Collections.Generic;
-using System.Linq;
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.UI;
 
-namespace Decel.UI
+/// <summary>
+/// Assign this script to the indicator prefabs.
+/// </summary>
+/// 
+namespace Decel
 {
-    public abstract class Indicator : MonoBehaviour
+    public class Indicator : MonoBehaviour
     {
-        public bool visible = true;
-        [SerializeField] private List<IndicatorRenderer> renderers = new List<IndicatorRenderer>();
+        [SerializeField] private IndicatorType indicatorType;
+        private Image indicatorImage;
+        private Text text;
 
-        protected Dictionary<IndicatorRenderer, IndicatorCanvas> indicatorsCanvas = new Dictionary<IndicatorRenderer, IndicatorCanvas>();
-
-        private void Start()
+        /// <summary>
+        /// Gets if the game object is active in hierarchy.
+        /// </summary>
+        public bool Active
         {
-            if (renderers.Count == 0)
+            get
             {
-                IndicatorRenderer[] renderersInScene = GameObject.FindObjectsOfType<IndicatorRenderer>(true);
-
-                if (renderersInScene.Length > 0)
-                {
-                    renderers = renderersInScene.ToList();
-                }
-                else
-                {
-                    Debug.LogError("No IndicatorRenderer found in scene");
-                }
-            }
-
-            foreach (IndicatorRenderer renderer in renderers)
-            {
-                CreateIndicatorCanvas(renderer);
+                return transform.gameObject.activeInHierarchy;
             }
         }
 
-        public List<IndicatorRenderer> GetRenderers()
+        /// <summary>
+        /// Gets the indicator type
+        /// </summary>
+        public IndicatorType Type
         {
-            return renderers;
-        }
-
-        public void SetRenderer(IndicatorRenderer renderer)
-        {
-            renderers = new List<IndicatorRenderer> {
-                renderer
-            };
-        }
-
-        public void SetRenderer(List<IndicatorRenderer> renderers)
-        {
-            this.renderers = renderers;
-        }
-
-        private void Update()
-        {
-            foreach (KeyValuePair<IndicatorRenderer, IndicatorCanvas> element in indicatorsCanvas)
+            get
             {
-                element.Value.Update();
+                return indicatorType;
             }
         }
 
-        private void OnEnable()
+        void Awake()
         {
-            foreach (KeyValuePair<IndicatorRenderer, IndicatorCanvas> element in indicatorsCanvas)
+            indicatorImage = transform.GetComponent<Image>();
+            text = transform.GetComponentInChildren<Text>();
+        }
+
+        /// <summary>
+        /// Sets the image color for the indicator.
+        /// </summary>
+        /// <param name="color"></param>
+        public void SetImageColor(Color color)
+        {
+            indicatorImage.color = color;
+        }
+
+        /// <summary>
+        /// Sets the distance text for the indicator.
+        /// </summary>
+        /// <param name="distance"></param>
+        public void SetText(float distance, float velocity)
+        {
+            if (distance >= 1e3f)
             {
-                element.Value.OnEnable();
+                text.text = distance >= 0 ? (distance / 1000).ToString("###0.0") + "km" : "";
+            }
+            else
+            {
+                text.text = distance >= 0 ? distance.ToString("###0") + "m" : "";
+            }
+
+            if (velocity >= 1e3f)
+            {
+                text.text += velocity >= 0 ? "\n" + (velocity / 1000).ToString("###0.0") + "km/s" : "";
+            }
+            else
+            {
+                text.text += velocity >= 0 ? "\n" + velocity.ToString("###0") + "m/s" : "";
             }
         }
 
-        private void OnDisable()
+        /// <summary>
+        /// Sets the distance text rotation of the indicator.
+        /// </summary>
+        /// <param name="rotation"></param>
+        public void SetTextRotation(Quaternion rotation)
         {
-            foreach (KeyValuePair<IndicatorRenderer, IndicatorCanvas> element in indicatorsCanvas)
-            {
-                element.Value.OnDisable();
-            }
+            text.rectTransform.rotation = rotation;
         }
 
-        private void OnDestroy()
+        /// <summary>
+        /// Sets the indicator as active or inactive.
+        /// </summary>
+        /// <param name="value"></param>
+        public void Activate(bool value)
         {
-            foreach (KeyValuePair<IndicatorRenderer, IndicatorCanvas> element in indicatorsCanvas)
-            {
-                DestroyIndicatorCanvas(element.Key);
-            }
+            transform.gameObject.SetActive(value);
         }
+    }
 
-        protected abstract void CreateIndicatorCanvas(IndicatorRenderer renderer);
-
-        private void DestroyIndicatorCanvas(IndicatorRenderer renderer)
-        {
-            if (indicatorsCanvas.ContainsKey(renderer))
-            {
-                indicatorsCanvas[renderer].Destroy();
-            }
-        }
+    public enum IndicatorType
+    {
+        BOX,
+        ARROW
     }
 }

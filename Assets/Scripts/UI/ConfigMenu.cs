@@ -73,8 +73,7 @@ namespace Decel.UI
 
         public void Resolution(int value)
         {
-            var resolution = resolutions[value];
-            Screen.SetResolution((int)resolution.width, (int)resolution.height, Screen.fullScreen);
+            Screen.SetResolution(resolutions[value].width, resolutions[value].height, Screen.fullScreen);
         }
 
         public void FrameRate(int value)

@@ -1,3 +1,4 @@
+using System.Threading;
 using UnityEngine;
 
 namespace Decel
@@ -8,8 +9,9 @@ namespace Decel
         [SerializeField] private Body body;
         [SerializeField] private Transform bodyTransform;
         public bool lockInputs;
-        [SerializeField] private float xSpeed = 100;
-        [SerializeField] private float ySpeed = 100;
+        [SerializeField] private float xSensitivity = 1;
+        [SerializeField] private float ySensitivity = 1;
+        [SerializeField] private float zSensitivity = 1;
         [SerializeField] private float scrollSpeed = 10;
         [SerializeField] private float minScrollSpeed = 10;
         [SerializeField] private float maxScrollSpeed = 100000;
@@ -17,6 +19,7 @@ namespace Decel
         [SerializeField] private float distanceMax = 1000;
         private float x;
         private float y;
+        private float z;
         private float wantedDistance;
         private float currentDistance;
         private float mouseScroll;
@@ -32,7 +35,7 @@ namespace Decel
             body = newBody;
             bodyTransform = body.transform;
 
-            //distanceMin = Body.FindBounds(bodyTransform).extents.magnitude * 1.0f;
+            distanceMin = Body.FindBounds(bodyTransform).extents.magnitude * 1.1f;
             Vector3 angles = transform.eulerAngles;
             x = angles.y;
             y = angles.x;
@@ -51,33 +54,28 @@ namespace Decel
 
             scrollSpeed = Mathf.Clamp((distanceMin * (currentDistance * 0.1f)) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
 
+            var lookInputs = new Vector3();
+
             if (lockInputs == false)
             {
-                if (Vector3.Dot(transform.up, Vector3.up) <= -0.001f)
-                {
-                    x -= Input.GetAxisRaw("Mouse X") * xSpeed * 0.02f;
-                }
-                else
-                {
-                    x += Input.GetAxisRaw("Mouse X") * xSpeed * 0.02f;
-                }
+                x = Input.GetAxisRaw("Mouse X") * xSensitivity;
+                y = Input.GetAxisRaw("Mouse Y") * ySensitivity;
+                z = Input.GetAxisRaw("Rotate Z") * zSensitivity * Time.deltaTime;
 
-                y -= Input.GetAxisRaw("Mouse Y") * ySpeed * 0.02f;
+                lookInputs = new Vector3(-y, x, z);
 
                 mouseScroll = Input.GetAxis("Mouse ScrollWheel");
             }
 
-            if (body == false) { return; }
-
-            Quaternion rotation = Quaternion.Euler(y, x, 0f);
+            transform.Rotate(lookInputs);
 
             wantedDistance = Mathf.Clamp(wantedDistance - (mouseScroll * scrollSpeed), distanceMin, distanceMax);
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.deltaTime * scrollSpeed * 2f);
 
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
-            Vector3 position = bodyTransform.position + bodyTransform.InverseTransformVector(offset) + (rotation * negativeDistance);
+            Vector3 position = bodyTransform.position + bodyTransform.InverseTransformVector(offset) + (transform.rotation * negativeDistance);
 
-            transform.SetPositionAndRotation(position, rotation);
+            transform.position = position;
         }
     }
 }

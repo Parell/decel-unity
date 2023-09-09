@@ -82,9 +82,13 @@ namespace Decel
             _rigidbody.AddTorque(torque);
 
             force += translation * moverData.controlThruster.force;
-            if (mainEngine > 0)
+            if (mainEngine == 1)
             {
-                force += Vector3.forward * moverData.mainThruster[mainEngine - 1].force;
+                force += Vector3.forward * moverData.mainThruster.force;
+            }
+            else if (mainEngine == 2)
+            {
+                force += Vector3.forward * moverData.mainThrusterMax.force;
             }
 
             body.AddForce(force, PhysicsManager.DeltaTime);
@@ -188,24 +192,25 @@ namespace Decel
     public class MoverData
     {
         public ThrusterParameters controlThruster;
-        public ThrusterParameters[] mainThruster = new ThrusterParameters[4];
+        public ThrusterParameters mainThruster;
+        public ThrusterParameters mainThrusterMax;
 
         public void Calculate(double vesselMass)
         {
             controlThruster.massFlowRate = controlThruster.acceleration * (float)vesselMass / (controlThruster.isp * Constant.G0);
             controlThruster.force = controlThruster.massFlowRate * controlThruster.isp * Constant.G0;
 
-            for (int i = 0; i < mainThruster.Length; i++)
-            {
-                mainThruster[i].massFlowRate = mainThruster[i].acceleration * (float)vesselMass / (mainThruster[i].isp * Constant.G0);
-                mainThruster[i].force = mainThruster[i].massFlowRate * mainThruster[i].isp * Constant.G0;
-            }
+            mainThruster.massFlowRate = mainThruster.acceleration * (float)vesselMass / (mainThruster.isp * Constant.G0);
+            mainThruster.force = mainThruster.massFlowRate * mainThruster.isp * Constant.G0;
+
+            mainThrusterMax.massFlowRate = mainThrusterMax.acceleration * (float)vesselMass / (mainThrusterMax.isp * Constant.G0);
+            mainThrusterMax.force = mainThrusterMax.massFlowRate * mainThrusterMax.isp * Constant.G0;
         }
 
         [System.Serializable]
         public class ThrusterParameters
         {
-            public float isp;
+            public float isp = 1;
             public float acceleration;
             public float massFlowRate;
             public float force;

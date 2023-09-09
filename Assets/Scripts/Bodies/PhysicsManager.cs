@@ -111,6 +111,22 @@ namespace Decel
             UpdateIndexes();
         }
 
+        public void AddBody(Body body, Vector3d position, Vector3d velocity)
+        {
+            body.bodyData.position = position;
+
+            if (body.lowPhysics == true)
+            {
+                body._rigidbody.velocity = (Vector3)velocity;
+            }
+            else
+            {
+                body.bodyData.velocity = velocity;
+            }
+            bodies.Add(body);
+            UpdateIndexes();
+        }
+
         public void RemoveBody(Body body, bool destroyObject)
         {
             if (destroyObject)
