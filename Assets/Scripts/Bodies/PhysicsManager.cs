@@ -51,6 +51,7 @@ namespace Decel
                 Vector3d gravityAcceleration = Vector3d.zero;
                 for (int i = 0; i < bodyData.Length; i++)
                 {
+                    if (bodyData[index].noGravity == true) { continue; }
                     if (i == index) { continue; }
                     Vector3d r1 = bodyData[i].position - position;
 

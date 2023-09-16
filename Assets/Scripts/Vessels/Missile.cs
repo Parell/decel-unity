@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.TextCore;
 
 namespace Decel
 {
@@ -25,6 +26,8 @@ namespace Decel
         [SerializeField] public float maxAcceleration;
         [SerializeField] private Vector3 rcs;
         [SerializeField] private bool interceptor;
+        [SerializeField] private bool selfDestruct;
+        [SerializeField] private float selfDestructTimer;
 
         private void Awake()
         {
@@ -34,28 +37,57 @@ namespace Decel
 
         public void FindClosestTarget()
         {
-            List<Tuple<Vector3, Missile>> tuples = new List<Tuple<Vector3, Missile>>();
-
-            for (int i = 0; i < PhysicsManager.Bodies.Count; i++)
+            if (interceptor == true)
             {
-                if (PhysicsManager.Bodies[i].TryGetComponent<Missile>(out Missile missile))
-                {
-                    if (missile == this) { continue; }
-                    if (missile.launcherBody == launcherBody) { continue; }
-                    // is launched by fried
+                List<Tuple<Vector3, Missile>> tuples = new List<Tuple<Vector3, Missile>>();
 
-                    tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.Bodies[i].transform.position, missile));
+                for (int i = 0; i < PhysicsManager.Bodies.Count; i++)
+                {
+                    if (PhysicsManager.Bodies[i].TryGetComponent<Missile>(out Missile missile))
+                    {
+                        if (missile == this) { continue; }
+                        if (missile.launcherBody == launcherBody) { continue; }
+                        // is launched by friendly
+
+                        tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.Bodies[i].transform.position, missile));
+                    }
+                }
+
+                tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+
+                if (tuples.Count > 0)
+                {
+                    target = tuples[0].Item2.body;
+                    if (target != null)
+                    {
+                        targetMover = target.GetComponent<Mover>();
+                    }
                 }
             }
-
-            tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
-
-            if (tuples.Count > 0)
+            else
             {
-                target = tuples[0].Item2.body;
-                if (target != null)
+                List<Tuple<Vector3, Vessel>> tuples = new List<Tuple<Vector3, Vessel>>();
+
+                for (int i = 0; i < PhysicsManager.Bodies.Count; i++)
                 {
-                    targetMover = target.GetComponent<Mover>();
+                    if (PhysicsManager.Bodies[i].TryGetComponent<Vessel>(out Vessel vessel))
+                    {
+                        if (vessel.body == launcherBody) { continue; }
+                        // is launched by friendly
+
+                        tuples.Add(new Tuple<Vector3, Vessel>(PhysicsManager.Bodies[i].transform.position, vessel));
+                    }
+                }
+
+                tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+
+                if (tuples.Count > 0)
+                {
+                    target = tuples[0].Item2.body;
+                    if (target != null)
+                    {
+                        targetMover = target.GetComponent<Mover>();
+                    }
                 }
             }
         }
@@ -72,7 +104,7 @@ namespace Decel
                     {
                         if (missile == this) { continue; }
                         if (missile.launcherBody == launcherBody) { continue; }
-                        // is launched by fried
+                        // is launched by friendly
 
                         int amountIncoming = 0;
                         for (int l = 0; l < PhysicsManager.Bodies.Count; l++)
@@ -109,42 +141,7 @@ namespace Decel
             }
             else
             {
-                var vesselList = new List<Body>();
-                var missileList = new List<Missile>();
-
-                foreach (var body in PhysicsManager.Bodies)
-                {
-                    if (body.TryGetComponent(out Vessel vessel))
-                    {
-                        vesselList.Add(vessel.GetComponent<Body>());
-                    }
-                    if (body.TryGetComponent(out Missile missile))
-                    {
-                        missileList.Add(missile);
-                    }
-                }
-
-                Body bestTarget = null;
-                double closestDistanceSqr = Mathf.Infinity;
-                foreach (var vessel in vesselList)
-                {
-                    if (launcherBody == vessel) { continue; }
-
-                    Vector3d distanceToTarget = vessel.bodyData.position - body.bodyData.position;
-
-                    double sqrToTarget = distanceToTarget.sqrMagnitude;
-                    if (sqrToTarget < closestDistanceSqr)
-                    {
-                        closestDistanceSqr = sqrToTarget;
-                        bestTarget = vessel;
-                    }
-                }
-
-                target = bestTarget;
-                if (target != null)
-                {
-                    targetMover = target.GetComponent<Mover>();
-                }
+                FindClosestTarget();
             }
         }
 
@@ -154,12 +151,24 @@ namespace Decel
             {
                 FindClosestTarget();
             }
+
+            if (selfDestruct == true)
+            {
+                selfDestructTimer -= Time.deltaTime;
+
+                if (selfDestructTimer < 0)
+                {
+                    PhysicsManager.instance.RemoveBody(body, true);
+                }
+            }
         }
 
         private void FixedUpdate()
         {
             if (target == null || targetMover == null)
             {
+                mover.mainEngine = 0;
+                mover.translation = Vector3.zero;
                 return;
             }
 
@@ -265,7 +274,6 @@ namespace Decel
         {
             if (collision.relativeVelocity.magnitude > 50f)
             {
-                Debug.Log("Hit " + collision.transform.name);
                 PhysicsManager.instance.RemoveBody(body, true);
             }
         }

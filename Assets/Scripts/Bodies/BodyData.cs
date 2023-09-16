@@ -21,6 +21,7 @@ namespace Decel
         public double eAnomaly;
         public double trueAnomaly;
         public double T;
+        public bool noGravity;
 
         public BodyData()
         {

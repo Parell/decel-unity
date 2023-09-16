@@ -4,6 +4,7 @@ namespace Decel.UI
 {
     public class VelocityPointers : MonoBehaviour
     {
+        [SerializeField] private Transform currentPointer;
         [SerializeField] private Transform progradePointer;
         [SerializeField] private Transform retrogradePointer;
         [SerializeField] private float distance;
@@ -36,6 +37,7 @@ namespace Decel.UI
 
             Vector3d velocity = body.GetRelitiveVelocity(body.bodyFrame);
 
+            currentPointer.position = body.transform.forward * distance + body.transform.position;
             progradePointer.position = (Vector3)velocity.normalized * distance + body.transform.position;
             retrogradePointer.position = -(Vector3)velocity.normalized * distance + body.transform.position;
 
@@ -52,6 +54,7 @@ namespace Decel.UI
 
             if (velocity != Vector3d.zero)
             {
+                currentPointer.rotation = Quaternion.LookRotation(body.transform.forward);
                 progradePointer.rotation = Quaternion.LookRotation((Vector3)velocity);
                 retrogradePointer.rotation = Quaternion.LookRotation((Vector3)velocity);
             }

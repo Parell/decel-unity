@@ -22,11 +22,27 @@ namespace Decel
 
         // time scale initiator is the games true time.
 
+        public static GameStateManager instance;
         [SerializeField] private double minPhysicsRange = 1000;
         [SerializeField] private double distanceToNearestBody;
         [SerializeField] private float lastResponseTime;
         [SerializeField] private float responseMinTime = 10f;
         [SerializeField] private bool missileInScene;
+
+        private void Start()
+        {
+            instance = this;
+        }
+
+        public void InputHappened()
+        {
+            lastResponseTime = 0f;
+
+            if (missileInScene == false && PhysicsManager.MainBody.lowPhysics == false)
+            {
+                StartCoroutine(ToLowPhysics(true));
+            }
+        }
 
         private void FixedUpdate()
         {
@@ -39,12 +55,6 @@ namespace Decel
 
             if (missileInScene == true && PhysicsManager.MainBody.lowPhysics == false)
             {
-                StartCoroutine(ToLowPhysics(true));
-            }
-
-            if (Input.GetMouseButton(1) && missileInScene == false && PhysicsManager.MainBody.lowPhysics == false)
-            {
-                lastResponseTime = 0f;
                 StartCoroutine(ToLowPhysics(true));
             }
 

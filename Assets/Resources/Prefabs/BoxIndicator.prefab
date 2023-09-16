@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: NEW TEXT
+  m_Text: 
 --- !u!1 &8911963131634402811
 GameObject:
   m_ObjectHideFlags: 0

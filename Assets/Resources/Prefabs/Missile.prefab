@@ -91,7 +91,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 47cbc3884033151408adb5048815d8a9, type: 2}
+  - {fileID: 2100000, guid: 314ab14f62747d7429d881bfcf748f0d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -217,6 +217,7 @@ MonoBehaviour:
     eAnomaly: 0
     trueAnomaly: 0
     T: 0
+    noGravity: 1
   bodyFrame: {fileID: 0}
   lowPhysics: 0
   celestialBody: 0
@@ -293,6 +294,8 @@ MonoBehaviour:
   maxAcceleration: 0
   rcs: {x: 0, y: 0, z: 0}
   interceptor: 0
+  selfDestruct: 1
+  selfDestructTimer: 120
 --- !u!114 &5808717991991871795
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -305,9 +308,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 035b2d4abcffd6f47a3e6b640133b297, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetColor: {r: 0.7607844, g: 0.12941177, b: 0.21176472, a: 1}
+  targetColor: {r: 1, g: 1, b: 1, a: 1}
   needBoxIndicator: 1
   needArrowIndicator: 1
-  needDistanceText: 1
+  needDistanceText: 0
+  needVelocityText: 0
   body: {fileID: 0}
   indicator: {fileID: 0}

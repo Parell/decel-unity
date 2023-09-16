@@ -44,7 +44,6 @@ GameObject:
   - component: {fileID: 6715656628404962981}
   - component: {fileID: 6715656628404962987}
   - component: {fileID: 6715656628404962986}
-  - component: {fileID: 6715656628404962978}
   m_Layer: 0
   m_Name: InterceptorMissile
   m_TagString: Untagged
@@ -122,6 +121,7 @@ MonoBehaviour:
     eAnomaly: 0
     trueAnomaly: 0
     T: 0
+    noGravity: 1
   bodyFrame: {fileID: 0}
   lowPhysics: 0
   celestialBody: 0
@@ -198,25 +198,8 @@ MonoBehaviour:
   maxAcceleration: 0
   rcs: {x: 0, y: 0, z: 0}
   interceptor: 1
---- !u!114 &6715656628404962978
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6715656628404962983}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 035b2d4abcffd6f47a3e6b640133b297, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  targetColor: {r: 1, g: 1, b: 1, a: 1}
-  needBoxIndicator: 1
-  needArrowIndicator: 0
-  needDistanceText: 0
-  needVelocityText: 0
-  body: {fileID: 0}
-  indicator: {fileID: 0}
+  selfDestruct: 1
+  selfDestructTimer: 20
 --- !u!1 &6715656629013822849
 GameObject:
   m_ObjectHideFlags: 0
@@ -277,7 +260,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 47cbc3884033151408adb5048815d8a9, type: 2}
+  - {fileID: 2100000, guid: 314ab14f62747d7429d881bfcf748f0d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
