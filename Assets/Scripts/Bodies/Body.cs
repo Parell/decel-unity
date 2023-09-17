@@ -32,10 +32,24 @@ namespace Decel
             {
                 bodyData = new BodyData(0, 1, Vector3d.zero, Vector3d.zero, new MasconData[0]);
             }
+
+            if (Application.isPlaying == false && scaledTransform != null)
+            {
+                scaledTransform.gameObject.SetActive(true);
+            }
             _rigidbody = GetComponent<Rigidbody>();
             CalculateMasconMass();
         }
 
+        private void OnDisable()
+        {
+            if (Application.isPlaying == false && scaledTransform != null)
+            {
+                scaledTransform.gameObject.SetActive(false);
+            }
+        }
+
+#if UNITY_EDITOR
         private void Update()
         {
             if (Application.isPlaying == false)
@@ -62,6 +76,7 @@ namespace Decel
                 }
             }
         }
+#endif
 
         private void FixedUpdate()
         {
@@ -71,7 +86,6 @@ namespace Decel
 
                 bodyData.velocity = (Vector3d)_rigidbody.velocity;
                 bodyData.position = (Vector3d)_rigidbody.position;
-
             }
             else
             {
@@ -147,7 +161,7 @@ namespace Decel
                 _rigidbody.position = (Vector3)bodyData.position;
 
                 _rigidbody.isKinematic = false;
-                _rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                _rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
             }
             else
             {

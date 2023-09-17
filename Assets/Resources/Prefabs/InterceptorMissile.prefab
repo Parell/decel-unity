@@ -44,6 +44,7 @@ GameObject:
   - component: {fileID: 6715656628404962981}
   - component: {fileID: 6715656628404962987}
   - component: {fileID: 6715656628404962986}
+  - component: {fileID: 7097565905945950385}
   m_Layer: 0
   m_Name: InterceptorMissile
   m_TagString: Untagged
@@ -200,6 +201,25 @@ MonoBehaviour:
   interceptor: 1
   selfDestruct: 1
   selfDestructTimer: 20
+--- !u!114 &7097565905945950385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6715656628404962983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 035b2d4abcffd6f47a3e6b640133b297, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetColor: {r: 0.99034953, g: 1, b: 0, a: 1}
+  needBoxIndicator: 1
+  needArrowIndicator: 1
+  needDistanceText: 1
+  needVelocityText: 1
+  body: {fileID: 0}
+  indicator: {fileID: 0}
 --- !u!1 &6715656629013822849
 GameObject:
   m_ObjectHideFlags: 0

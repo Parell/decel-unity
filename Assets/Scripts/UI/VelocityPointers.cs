@@ -37,7 +37,7 @@ namespace Decel.UI
 
             Vector3d velocity = body.GetRelitiveVelocity(body.bodyFrame);
 
-            currentPointer.position = body.transform.forward * distance + body.transform.position;
+            currentPointer.position = body.transform.forward * (distance + 2) + body.transform.position;
             progradePointer.position = (Vector3)velocity.normalized * distance + body.transform.position;
             retrogradePointer.position = -(Vector3)velocity.normalized * distance + body.transform.position;
 

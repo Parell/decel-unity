@@ -21,8 +21,8 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            UpdateOrigins();
             UpdateVelocity();
+            UpdateOrigins();
         }
 
         private void UpdateVelocity()
@@ -70,7 +70,6 @@ namespace Decel
                     body.bodyData.position -= (Vector3d)localPosition;
                     body._rigidbody.MovePosition(body._rigidbody.position - localPosition);
                 }
-
             }
 
             Vector3 scaledPosition = scaledCamera.position;

@@ -308,10 +308,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 035b2d4abcffd6f47a3e6b640133b297, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetColor: {r: 1, g: 1, b: 1, a: 1}
+  targetColor: {r: 1, g: 0.6687182, b: 0, a: 1}
   needBoxIndicator: 1
   needArrowIndicator: 1
-  needDistanceText: 0
-  needVelocityText: 0
+  needDistanceText: 1
+  needVelocityText: 1
   body: {fileID: 0}
   indicator: {fileID: 0}

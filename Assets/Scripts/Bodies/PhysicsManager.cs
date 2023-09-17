@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
 namespace Decel
@@ -16,6 +15,7 @@ namespace Decel
         [SerializeField] private List<Body> bodies;
         [SerializeField] private BodyData[] bodyData;
         private static float massThreshold = 1e9f;
+        private float timer;
 
         private void Awake()
         {
@@ -41,7 +41,12 @@ namespace Decel
                 }
             }
 
-            Physics.Simulate(Time.fixedDeltaTime);
+            timer += Time.deltaTime;
+            while (timer >= Time.fixedDeltaTime)
+            {
+                timer -= Time.fixedDeltaTime;
+                Physics.Simulate(Time.fixedDeltaTime);
+            }
         }
 
         public static IntegrationData Integrate(int index, BodyData[] bodyData, float stepSize)
