@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
 {
-    [DefaultExecutionOrder(-100)]
+    [DefaultExecutionOrder(-10)]
     public class PhysicsManager : MonoBehaviour
     {
         public static PhysicsManager instance;
@@ -41,12 +41,7 @@ namespace Decel
                 }
             }
 
-            timer += Time.deltaTime;
-            while (timer >= Time.fixedDeltaTime)
-            {
-                timer -= Time.fixedDeltaTime;
-                Physics.Simulate(Time.fixedDeltaTime);
-            }
+            Physics.Simulate(Time.fixedDeltaTime);
         }
 
         public static IntegrationData Integrate(int index, BodyData[] bodyData, float stepSize)
@@ -56,16 +51,16 @@ namespace Decel
                 Vector3d gravityAcceleration = Vector3d.zero;
                 for (int i = 0; i < bodyData.Length; i++)
                 {
-                    if (bodyData[index].noGravity == true) { continue; }
+                    if (bodyData[index].noGravity) { continue; }
                     if (i == index) { continue; }
                     Vector3d r1 = bodyData[i].position - position;
 
-                    if (bodyData[i].masconData.Length > 0)
+                    if (bodyData[i].mascons.Length > 0)
                     {
-                        for (int j = 0; j < bodyData[i].masconData.Length; j++)
+                        for (int j = 0; j < bodyData[i].mascons.Length; j++)
                         {
-                            double mass = bodyData[i].masconData[j].density * bodyData[i].masconData[j].volume;
-                            Vector3d r = (Vector3d)bodyData[i].masconData[j].position + bodyData[i].position - position;
+                            double mass = bodyData[i].mascons[j].density * bodyData[i].mascons[j].volume;
+                            Vector3d r = (Vector3d)bodyData[i].mascons[j].position + bodyData[i].position - position;
                             gravityAcceleration += r.normalized * Constant.G * mass / r.sqrMagnitude;
                         }
                     }
@@ -92,21 +87,16 @@ namespace Decel
             Vector3d k1, k2, k3, k4, position, velocity, previousAcceleration;
             {
                 previousAcceleration = NextAcceleration(bodyData[index].position);
-
                 k1 = Acceleration(previousAcceleration, bodyData[index].velocity, 0);
                 k2 = Acceleration(previousAcceleration, bodyData[index].velocity + (stepSize * 0.5f * k1), stepSize * 0.5f);
                 k3 = Acceleration(previousAcceleration, bodyData[index].velocity + (stepSize * 0.5f * k2), stepSize * 0.5f);
                 k4 = Acceleration(previousAcceleration, bodyData[index].velocity + (stepSize * -k3), stepSize);
-
                 velocity = stepSize / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
-
                 k1 = Velocity(bodyData[index].position, 0);
                 k2 = Velocity(bodyData[index].position + (stepSize * 0.5f * k1), stepSize * 0.5f);
                 k3 = Velocity(bodyData[index].position + (stepSize * 0.5f * k2), stepSize * 0.5f);
                 k4 = Velocity(bodyData[index].position + (stepSize * -k3), stepSize);
-
                 position = stepSize / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
-
                 return new IntegrationData(position, velocity, previousAcceleration);
             }
         }
@@ -121,9 +111,9 @@ namespace Decel
         {
             body.bodyData.position = position;
 
-            if (body.lowPhysics == true)
+            if (body.physicsMode == Body.PhysicsModes.Low)
             {
-                body._rigidbody.velocity = (Vector3)velocity;
+                body.rigidbody.velocity = (Vector3)velocity;
             }
             else
             {

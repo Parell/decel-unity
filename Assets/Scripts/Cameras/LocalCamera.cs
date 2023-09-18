@@ -1,14 +1,13 @@
-using System.Threading;
 using UnityEngine;
 
 namespace Decel
 {
-    [DefaultExecutionOrder(-300)]
+    [DefaultExecutionOrder(-10)]
     public class LocalCamera : MonoBehaviour
     {
         [SerializeField] private Body body;
         [SerializeField] private Transform bodyTransform;
-        public bool lockInputs;
+        public bool lockInput;
         [SerializeField] private float xSensitivity = 1;
         [SerializeField] private float ySensitivity = 1;
         [SerializeField] private float zSensitivity = 1;
@@ -35,7 +34,7 @@ namespace Decel
             body = newBody;
             bodyTransform = body.transform;
 
-            distanceMin = Body.FindBounds(bodyTransform).extents.magnitude * 1.1f;
+            distanceMin = Body.LocalBounds(bodyTransform).extents.magnitude;
             Vector3 angles = transform.eulerAngles;
             x = angles.y;
             y = angles.x;
@@ -55,8 +54,7 @@ namespace Decel
             scrollSpeed = Mathf.Clamp((distanceMin * (currentDistance * 0.1f)) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
 
             var lookInputs = new Vector3();
-
-            if (lockInputs == false)
+            if (lockInput == false)
             {
                 x = Input.GetAxisRaw("Mouse X") * xSensitivity;
                 y = Input.GetAxisRaw("Mouse Y") * ySensitivity;
@@ -74,7 +72,6 @@ namespace Decel
 
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
             Vector3 position = bodyTransform.position + bodyTransform.InverseTransformVector(offset) + (transform.rotation * negativeDistance);
-
             transform.position = position;
         }
     }

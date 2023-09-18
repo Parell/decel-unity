@@ -119,7 +119,7 @@ namespace Decel
                             }
                         }
 
-                        if ((body.transform.position - PhysicsManager.Bodies[i]._rigidbody.position).magnitude < 1000)
+                        if ((body.transform.position - PhysicsManager.Bodies[i].rigidbody.position).magnitude < 1000)
                         {
                             amountIncoming = 0;
                         }
@@ -167,22 +167,22 @@ namespace Decel
         {
             if (target == null || targetMover == null)
             {
-                mover.mainEngine = 0;
+                mover.mainEngine = false;
                 mover.translation = Vector3.zero;
                 return;
             }
 
-            targetVector = target._rigidbody.position - body._rigidbody.position;
-            relVel = body._rigidbody.velocity - target._rigidbody.velocity;
+            targetVector = target.rigidbody.position - body.rigidbody.position;
+            relVel = body.rigidbody.velocity - target.rigidbody.velocity;
             relVelNrm = relVel.normalized;
             relVelMag = relVel.magnitude;
-            maxAcceleration = mover.moverData.mainThrusterMax.force / body._rigidbody.mass;
+            maxAcceleration = mover.mainThruster.force / body.rigidbody.mass;
 
             // if (interceptor == false)
             // {
             timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
             lead = (-1f * relVelMag * timeToHit * relVelNrm) + (0.5f * Mathf.Pow(timeToHit, 2f) * (mover.acceleration - targetMover.acceleration));
-            interceptVector = target._rigidbody.position + lead - body._rigidbody.position;
+            interceptVector = target.rigidbody.position + lead - body.rigidbody.position;
             // }
             // else
             // {
@@ -205,7 +205,7 @@ namespace Decel
 
             //rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * 1f;
 
-            mover.mainEngine = drift ? 0 : 2;
+            mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
             mover.translation = rcs.normalized;
         }

@@ -43,12 +43,12 @@ namespace Decel.UI
             if (Input.GetKeyDown(KeyCode.Tab))
             {
                 TargeterOverlay(true);
-                Camera.main.GetComponent<LocalCamera>().lockInputs = true;
+                Camera.main.GetComponent<LocalCamera>().lockInput = true;
             }
             else if (Input.GetKeyUp(KeyCode.Tab))
             {
                 TargeterOverlay(false);
-                Camera.main.GetComponent<LocalCamera>().lockInputs = false;
+                Camera.main.GetComponent<LocalCamera>().lockInput = false;
             }
 
             if (Time.frameCount % 10 == 0)
@@ -59,7 +59,7 @@ namespace Decel.UI
 
         private void UpdateHud()
         {
-            double velocity = bodyComponent.GetRelitiveVelocity(bodyComponent.bodyFrame).magnitude;
+            double velocity = bodyComponent.RelitiveVelocity(bodyComponent.referenceBody).magnitude;
 
             if (velocity >= 1e3d)
             {
@@ -126,7 +126,7 @@ namespace Decel.UI
                 options.Add(new Dropdown.OptionData(selectionData[i].text));
             }
 
-            bodyComponent.bodyFrame = bodies[selectionData[targeterDropdown.value].index];
+            bodyComponent.referenceBody = bodies[selectionData[targeterDropdown.value].index];
             targeterDropdown.options = options;
         }
 

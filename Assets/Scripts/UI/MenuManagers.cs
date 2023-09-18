@@ -46,14 +46,14 @@ namespace Decel.UI
                     gameMenu.SetActive(true);
                     hud.SetActive(false);
                     Cursor.lockState = CursorLockMode.None;
-                    Camera.main.GetComponent<LocalCamera>().lockInputs = true;
+                    Camera.main.GetComponent<LocalCamera>().lockInput = true;
                 }
                 else
                 {
                     gameMenu.SetActive(false);
                     hud.SetActive(true);
                     Cursor.lockState = CursorLockMode.Locked;
-                    Camera.main.GetComponent<LocalCamera>().lockInputs = false;
+                    Camera.main.GetComponent<LocalCamera>().lockInput = false;
                 }
             }
         }

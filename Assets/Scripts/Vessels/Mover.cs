@@ -4,9 +4,10 @@ namespace Decel
 {
     public class Mover : MonoBehaviour
     {
-        public MoverData moverData;
+        public ThrusterParameters controlThruster;
+        public ThrusterParameters mainThruster;
         public Vector3 translation;
-        public int mainEngine;
+        public bool mainEngine;
         [SerializeField] private Gains rotationGains;
         [SerializeField] private Quaternion rotation;
         public Quaternion targetRotation;
@@ -17,7 +18,7 @@ namespace Decel
 
         private Thruster[] thrusters;
         private Body body;
-        private Rigidbody _rigidbody;
+        private new Rigidbody rigidbody;
 
         private Vector3 previousVelocity;
         private Vector3 previousAngularVelocity;
@@ -25,8 +26,9 @@ namespace Decel
         private void Start()
         {
             body = GetComponent<Body>();
-            _rigidbody = body._rigidbody;
-            moverData.Calculate(body.bodyData.mass);
+            rigidbody = body.rigidbody;
+            controlThruster.Calculate(body.bodyData.mass);
+            mainThruster.Calculate(body.bodyData.mass);
 
             // thrusters = GetComponentsInChildren<Thruster>();
             // foreach (Thruster thruster in thrusters)
@@ -66,10 +68,10 @@ namespace Decel
         private void FixedUpdate()
         {
             force = Vector3.zero;
-            rotation = _rigidbody.rotation;
+            rotation = rigidbody.rotation;
 
             Vector3 velocity = (Vector3)body.bodyData.velocity;
-            Vector3 angularVelocity = _rigidbody.angularVelocity;
+            Vector3 angularVelocity = rigidbody.angularVelocity;
 
             acceleration = (previousVelocity - velocity) / Time.fixedDeltaTime;
             angularAcceleration = (previousAngularVelocity - angularVelocity) / Time.fixedDeltaTime;
@@ -79,16 +81,12 @@ namespace Decel
 
             UpdateRotation();
 
-            _rigidbody.AddTorque(torque);
+            rigidbody.AddTorque(torque);
 
-            force += translation * moverData.controlThruster.force;
-            if (mainEngine == 1)
+            force += translation * controlThruster.force;
+            if (mainEngine == true)
             {
-                force += Vector3.forward * moverData.mainThruster.force;
-            }
-            else if (mainEngine == 2)
-            {
-                force += Vector3.forward * moverData.mainThrusterMax.force;
+                force += Vector3.forward * mainThruster.force;
             }
 
             body.AddForce(force, PhysicsManager.DeltaTime);
@@ -111,10 +109,10 @@ namespace Decel
             rotationDirection.Normalize();
             rotationDirection *= Mathf.Deg2Rad;
 
-            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * _rigidbody.angularVelocity);
-            Quaternion inertiaWorldRotation = _rigidbody.inertiaTensorRotation * rotation;
+            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rigidbody.angularVelocity);
+            Quaternion inertiaWorldRotation = rigidbody.inertiaTensorRotation * rotation;
             torque = Quaternion.Inverse(inertiaWorldRotation) * torque;
-            torque.Scale(_rigidbody.inertiaTensor);
+            torque.Scale(rigidbody.inertiaTensor);
             torque = inertiaWorldRotation * torque;
         }
 
@@ -124,7 +122,7 @@ namespace Decel
             {
                 float minTargetAngle = 5;
 
-                if (mainEngine > 0 && thruster.mainDrive)
+                if (mainEngine && thruster.mainDrive)
                 {
                     thruster.StartThruster();
                     continue;
@@ -185,35 +183,21 @@ namespace Decel
     [System.Serializable]
     public class Gains
     {
-        public float kp, kd, ki, frequency, damping;
+        public float kp = 1, kd = 1, ki, frequency, damping;
     }
 
     [System.Serializable]
-    public class MoverData
+    public class ThrusterParameters
     {
-        public ThrusterParameters controlThruster;
-        public ThrusterParameters mainThruster;
-        public ThrusterParameters mainThrusterMax;
+        public float isp = 1;
+        public float acceleration;
+        public float massFlowRate;
+        public float force;
 
         public void Calculate(double vesselMass)
         {
-            controlThruster.massFlowRate = controlThruster.acceleration * (float)vesselMass / (controlThruster.isp * Constant.G0);
-            controlThruster.force = controlThruster.massFlowRate * controlThruster.isp * Constant.G0;
-
-            mainThruster.massFlowRate = mainThruster.acceleration * (float)vesselMass / (mainThruster.isp * Constant.G0);
-            mainThruster.force = mainThruster.massFlowRate * mainThruster.isp * Constant.G0;
-
-            mainThrusterMax.massFlowRate = mainThrusterMax.acceleration * (float)vesselMass / (mainThrusterMax.isp * Constant.G0);
-            mainThrusterMax.force = mainThrusterMax.massFlowRate * mainThrusterMax.isp * Constant.G0;
-        }
-
-        [System.Serializable]
-        public class ThrusterParameters
-        {
-            public float isp = 1;
-            public float acceleration;
-            public float massFlowRate;
-            public float force;
+            massFlowRate = acceleration * (float)vesselMass / (isp * Constant.G0);
+            force = massFlowRate * isp * Constant.G0;
         }
     }
 }

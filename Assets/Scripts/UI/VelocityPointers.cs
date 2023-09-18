@@ -19,7 +19,7 @@ namespace Decel.UI
         {
             body = PhysicsManager.MainBody;
 
-            distance = Body.FindBounds(body.transform).extents.magnitude * 1.5f;
+            distance = Body.LocalBounds(body.transform).extents.magnitude * 1.5f;
         }
 
         private void Update()
@@ -35,7 +35,7 @@ namespace Decel.UI
                 return;
             }
 
-            Vector3d velocity = body.GetRelitiveVelocity(body.bodyFrame);
+            Vector3d velocity = body.RelitiveVelocity(body.referenceBody);
 
             currentPointer.position = body.transform.forward * (distance + 2) + body.transform.position;
             progradePointer.position = (Vector3)velocity.normalized * distance + body.transform.position;

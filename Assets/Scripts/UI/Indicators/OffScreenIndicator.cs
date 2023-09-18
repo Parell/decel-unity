@@ -51,7 +51,7 @@ namespace Decel
                 Vector3 screenPosition = OffScreenIndicatorCore.GetScreenPosition(mainCamera, target.transform.position);
                 bool isTargetVisible = OffScreenIndicatorCore.IsTargetVisible(screenPosition);
                 float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromBody((Vector3)PhysicsManager.MainBody.bodyData.position) : float.MinValue;// Gets the target distance from the camera.
-                float relitiveVelocity = target.NeedVelocityText ? (float)PhysicsManager.MainBody.GetRelitiveVelocity(target.body, false).magnitude : float.MinValue;// Gets the target distance from the camera.
+                float relitiveVelocity = target.NeedVelocityText ? (float)PhysicsManager.MainBody.RelitiveVelocity(target.body, false).magnitude : float.MinValue;// Gets the target distance from the camera.
                 Indicator indicator = null;
 
                 if (target.NeedBoxIndicator && isTargetVisible)

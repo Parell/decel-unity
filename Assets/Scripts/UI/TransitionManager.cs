@@ -14,7 +14,6 @@ namespace Decel.UI
         [SerializeField] private CanvasGroup fade;
         [SerializeField] private int previousScene;
         [SerializeField] private int currentScene;
-        private Canvas canvas;
 
         private void Start()
         {
@@ -24,7 +23,6 @@ namespace Decel.UI
             fade.alpha = 1f;
             StartCoroutine(Fade(FadeDirection.Out, 1f));
             SceneManager.LoadScene(1);
-            canvas = GetComponentInChildren<Canvas>();
         }
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -38,8 +36,6 @@ namespace Decel.UI
                 newObject.AddComponent<EventSystem>();
                 newObject.AddComponent<StandaloneInputModule>().forceModuleActive = true;
             }
-
-            //canvas.worldCamera = GameObject.FindGameObjectWithTag("UICamera").GetComponent<Camera>();
         }
 
         private void SetAlpha(ref float alpha, FadeDirection fadeDirection, float fadeTime)

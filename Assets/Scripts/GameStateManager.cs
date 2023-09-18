@@ -38,7 +38,7 @@ namespace Decel
         {
             lastResponseTime = 0f;
 
-            if (missileInScene == false && PhysicsManager.MainBody.lowPhysics == false)
+            if (missileInScene == false && PhysicsManager.MainBody.physicsMode == Body.PhysicsModes.High)
             {
                 StartCoroutine(ToLowPhysics(true));
             }
@@ -46,25 +46,25 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            Body closestBody = Body.GetClosestBody(PhysicsManager.MainBody);
-            distanceToNearestBody = Body.GetRaycastDistance(PhysicsManager.MainBody, closestBody);
+            Body closestBody = Body.ClosestBody(PhysicsManager.MainBody);
+            distanceToNearestBody = Body.RaycastDistance(PhysicsManager.MainBody, closestBody);
 
             lastResponseTime += Time.deltaTime;
 
             missileInScene = FindObjectOfType<Missile>() != null ? true : false;
 
-            if (missileInScene == true && PhysicsManager.MainBody.lowPhysics == false)
+            if (missileInScene == true && PhysicsManager.MainBody.physicsMode == Body.PhysicsModes.High)
             {
                 StartCoroutine(ToLowPhysics(true));
             }
 
-            if (lastResponseTime > responseMinTime && PhysicsManager.MainBody.lowPhysics == true
+            if (lastResponseTime > responseMinTime && PhysicsManager.MainBody.physicsMode == Body.PhysicsModes.Low
                 && distanceToNearestBody > minPhysicsRange && missileInScene == false)
             {
                 StartCoroutine(ToLowPhysics(false));
             }
 
-            if (distanceToNearestBody < minPhysicsRange && PhysicsManager.MainBody.lowPhysics == false && missileInScene == false)
+            if (distanceToNearestBody < minPhysicsRange && PhysicsManager.MainBody.physicsMode == Body.PhysicsModes.High && missileInScene == false)
             {
                 StartCoroutine(ToLowPhysics(true));
             }
@@ -80,14 +80,14 @@ namespace Decel
 
                 foreach (Body body in PhysicsManager.Bodies)
                 {
-                    body.LowPhysics(true);
+                    body.PhysicsMode(Body.PhysicsModes.Low);
                 }
             }
             else
             {
                 foreach (Body body in PhysicsManager.Bodies)
                 {
-                    body.LowPhysics(false);
+                    body.PhysicsMode(Body.PhysicsModes.High);
                 }
             }
         }

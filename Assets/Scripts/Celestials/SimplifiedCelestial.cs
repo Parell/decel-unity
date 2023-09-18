@@ -16,13 +16,13 @@ namespace Decel
             if (Application.isPlaying == false)
             {
                 Body body = GetComponent<Body>();
-                if (body.bodyData.manuverData.Length > 0)
+                if (body.bodyData.mascons.Length > 0)
                 {
-                    body.CalculateMasconMass();
+                    body.bodyData.mass = Body.MasconsTotalMass(body.bodyData);
                 }
                 else
                 {
-                    body.CalculateMass(surfaceGravity, radius);
+                    body.bodyData.mass = Body.MassOfSphere(surfaceGravity, radius);
                 }
             }
         }

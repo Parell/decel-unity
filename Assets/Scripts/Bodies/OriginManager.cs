@@ -2,12 +2,12 @@ using UnityEngine;
 
 namespace Decel
 {
-    [DefaultExecutionOrder(-200)]
+    [DefaultExecutionOrder(-100)]
     public class OriginManager : MonoBehaviour
     {
         public static OriginManager instance;
-        [SerializeField] private Transform localCamera;
-        [SerializeField] private Transform scaledCamera;
+        [SerializeField] private Transform localObject;
+        [SerializeField] private Transform scaledObject;
         [SerializeField] private int threshold = 10000;
         [SerializeField] private Vector3d localOrigin;
         [SerializeField] private Vector3d scaledOrigin;
@@ -22,7 +22,7 @@ namespace Decel
         private void FixedUpdate()
         {
             UpdateVelocity();
-            UpdateOrigins();
+            UpdateOrigin();
         }
 
         private void UpdateVelocity()
@@ -35,9 +35,9 @@ namespace Decel
                 {
                     if (body == mainBody) { continue; }
 
-                    if (body.lowPhysics)
+                    if (body.physicsMode == Body.PhysicsModes.Low)
                     {
-                        body._rigidbody.velocity -= mainBody._rigidbody.velocity;
+                        body.rigidbody.velocity -= mainBody.rigidbody.velocity;
                     }
                     else
                     {
@@ -45,10 +45,10 @@ namespace Decel
                     }
                 }
 
-                if (mainBody.lowPhysics)
+                if (mainBody.physicsMode == Body.PhysicsModes.Low)
                 {
-                    velocity += (Vector3d)mainBody._rigidbody.velocity;
-                    mainBody._rigidbody.velocity = Vector3.zero;
+                    velocity += (Vector3d)mainBody.rigidbody.velocity;
+                    mainBody.rigidbody.velocity = Vector3.zero;
                 }
                 else
                 {
@@ -58,21 +58,20 @@ namespace Decel
             }
         }
 
-        private void UpdateOrigins()
+        private void UpdateOrigin()
         {
-            Vector3 localPosition = localCamera.position;
+            Vector3 localPosition = localObject.position;
             if (localPosition.magnitude > threshold)
             {
                 localOrigin += (Vector3d)localPosition;
-
                 foreach (Body body in PhysicsManager.Bodies)
                 {
                     body.bodyData.position -= (Vector3d)localPosition;
-                    body._rigidbody.MovePosition(body._rigidbody.position - localPosition);
+                    body.rigidbody.MovePosition(body.rigidbody.position - localPosition);
                 }
             }
 
-            Vector3 scaledPosition = scaledCamera.position;
+            Vector3 scaledPosition = scaledObject.position;
             if (scaledPosition.magnitude > threshold)
             {
                 scaledOrigin += (Vector3d)scaledPosition;
@@ -86,11 +85,9 @@ namespace Decel
             foreach (LineRenderer line in lines)
             {
                 Vector3[] positions = new Vector3[line.positionCount];
-
                 int positionCount = line.GetPositions(positions);
                 for (int i = 0; i < positionCount; ++i)
                     positions[i] -= referencePosition;
-
                 line.SetPositions(positions);
             }
         }

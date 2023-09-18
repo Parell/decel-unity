@@ -7,7 +7,7 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        [SerializeField] private Transform spawnPosition;
+        [SerializeField] private Transform spawnPoint;
         [SerializeField] private GameObject interceptMissilePrefab;
         [SerializeField] private GameObject missilePrefab;
         private int launchMode;
@@ -77,10 +77,17 @@ namespace Decel
                 {
                     mover.translation.z = 1;
                     retrograde = false;
+                    if ((Time.time - lastTapTime) < tapSpeed)
+                    {
+                        GameStateManager.instance.InputHappened();
+                        mover.mainEngine = true;
+                    }
+                    lastTapTime = Time.time;
                 }
             }
             else if (Input.GetKey(KeyCode.S))
             {
+                mover.mainEngine = false;
                 if (Input.GetKeyDown(KeyCode.S))
                 {
                     mover.translation.z = -1;
@@ -88,7 +95,7 @@ namespace Decel
                     {
                         GameStateManager.instance.InputHappened();
                         retrograde = true;
-                        mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.GetRelitiveVelocity(body.bodyFrame), cameraTransform.up);
+                        mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.RelitiveVelocity(body.referenceBody), cameraTransform.up);
                     }
                     lastTapTime = Time.time;
                 }
@@ -96,29 +103,6 @@ namespace Decel
             else
             {
                 mover.translation.z = 0;
-            }
-
-            if (Input.GetKeyDown(KeyCode.LeftShift))
-            {
-                if (mover.mainEngine >= 2)
-                {
-                    mover.mainEngine = 2;
-                }
-                else
-                {
-                    mover.mainEngine++;
-                }
-            }
-            else if (Input.GetKeyDown(KeyCode.LeftControl))
-            {
-                if (mover.mainEngine <= 0)
-                {
-                    mover.mainEngine = 0;
-                }
-                else
-                {
-                    mover.mainEngine--;
-                }
             }
 
             if (Input.GetKey(KeyCode.D))
@@ -153,8 +137,8 @@ namespace Decel
             var missileBody = Instantiate(missilePrefab).GetComponent<Body>();
             var missileScript = missileBody.GetComponent<Missile>();
 
-            PhysicsManager.instance.AddBody(missileBody, (Vector3d)transform.TransformPoint(spawnPosition.localPosition), body.bodyData.velocity);
-            missileBody.LowPhysics(true);
+            PhysicsManager.instance.AddBody(missileBody, (Vector3d)transform.TransformPoint(spawnPoint.localPosition), body.bodyData.velocity);
+            missileBody.PhysicsMode(Body.PhysicsModes.Low);
 
             missileScript.launcherBody = body;
 

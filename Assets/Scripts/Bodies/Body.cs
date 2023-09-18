@@ -3,195 +3,146 @@ using UnityEngine;
 
 namespace Decel
 {
-    [ExecuteAlways, RequireComponent(typeof(Rigidbody))]
+    [ExecuteAlways, DefaultExecutionOrder(0), RequireComponent(typeof(Rigidbody))]
     public class Body : MonoBehaviour
     {
-        private enum EditModes { Transform, ScaledTransform, Data }
-        [SerializeField] private EditModes editMode;
+        public enum PhysicsModes { High, Low }
+#if UNITY_EDITOR
+        private enum EditorModes { Transform, ScaledTransform, Cartesian, Keplerian }
+        [SerializeField] private EditorModes _editorMode;
+#endif
         public BodyData bodyData;
-        public Body bodyFrame;
-        public bool lowPhysics;
+        public Body referenceBody;
         public bool celestialBody;
-        public bool createScaledMesh = true;
+        public bool createScaledMesh;
+        public PhysicsModes physicsMode;
+        [HideInInspector] public new Rigidbody rigidbody;
         public Transform scaledTransform;
-        [HideInInspector] public Rigidbody _rigidbody;
 
+        public void Initalize()
+        {
+        }
+
+        private void FixedUpdate()
+        {
+            if (physicsMode == PhysicsModes.Low)
+            {
+                rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
+                bodyData.velocity = (Vector3d)rigidbody.velocity;
+                bodyData.position = (Vector3d)rigidbody.position;
+            }
+            else
+            {
+                rigidbody.MovePosition((Vector3)bodyData.position);
+            }
+
+            if (scaledTransform != null)
+            {
+                Vector3 newPosition = (rigidbody.position + (Vector3)OriginManager.LocalOrigin) * Constant.SCALE - (Vector3)OriginManager.ScaledOrigin;
+                scaledTransform.SetPositionAndRotation(newPosition, rigidbody.rotation);
+            }
+        }
+
+#if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            if (bodyData.masconData == null) { return; }
-            foreach (MasconData masconData in bodyData.masconData)
+            if (Application.isPlaying) { return; }
+            if (bodyData.mascons.Length <= 0 || bodyData.mascons == null) { return; }
+            foreach (Mascon mascon in bodyData.mascons)
             {
                 Gizmos.color = Color.white;
-                Gizmos.DrawSphere(masconData.position + transform.position, (float)masconData.radius);
+                Gizmos.DrawSphere(mascon.position + transform.position, (float)mascon.radius);
             }
         }
 
         private void OnEnable()
         {
-            if (Application.isPlaying == false && bodyData == null)
+            if (Application.isPlaying) { return; }
+            if (bodyData == null)
             {
-                bodyData = new BodyData(0, 1, Vector3d.zero, Vector3d.zero, new MasconData[0]);
+                bodyData = new BodyData(index: 0, mass: 1, position: default, velocity: default, noGravity: false, mascons: new Mascon[0]);
             }
 
-            if (Application.isPlaying == false && scaledTransform != null)
-            {
-                scaledTransform.gameObject.SetActive(true);
-            }
-            _rigidbody = GetComponent<Rigidbody>();
-            CalculateMasconMass();
+            rigidbody = GetComponent<Rigidbody>();
+            bodyData.mass = MasconsTotalMass(bodyData);
+
+            if (scaledTransform == null) { return; }
+            scaledTransform.gameObject.SetActive(true);
         }
 
         private void OnDisable()
         {
-            if (Application.isPlaying == false && scaledTransform != null)
-            {
-                scaledTransform.gameObject.SetActive(false);
-            }
+            if (Application.isPlaying) { return; }
+            if (scaledTransform == null) { return; }
+            scaledTransform.gameObject.SetActive(false);
         }
 
-#if UNITY_EDITOR
+        private void OnDestroy()
+        {
+            if (Application.isPlaying) { return; }
+            if (scaledTransform == null) { return; }
+            DeleteScaled();
+        }
+
         private void Update()
         {
-            if (Application.isPlaying == false)
+            if (Application.isPlaying) { return; }
+            if (_editorMode == EditorModes.Transform)
             {
-                bodyData.GetKeplerian(bodyFrame);
-
-                if (editMode == EditModes.Transform)
-                {
-                    bodyData.position = (Vector3d)transform.position;
-                    if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.SCALE;
-                }
-                else if (editMode == EditModes.ScaledTransform)
-                {
-                    if (scaledTransform == null) { return; }
-                    bodyData.position = (Vector3d)scaledTransform.position / Constant.SCALE;
-                    transform.position = scaledTransform.position / Constant.SCALE;
-                }
-                else if (editMode == EditModes.Data)
-                {
-                    transform.position = (Vector3)bodyData.position;
-                    if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.SCALE;
-                }
+                bodyData.position = (Vector3d)transform.position;
+                if (scaledTransform == null) { return; }
+                scaledTransform.position = transform.position * Constant.SCALE;
             }
+            else if (_editorMode == EditorModes.ScaledTransform)
+            {
+                if (scaledTransform == null) { return; }
+                bodyData.position = (Vector3d)scaledTransform.position / Constant.SCALE;
+                transform.position = scaledTransform.position / Constant.SCALE;
+            }
+            else if (_editorMode == EditorModes.Cartesian)
+            {
+                transform.position = (Vector3)bodyData.position;
+                if (scaledTransform == null) { return; }
+                scaledTransform.position = transform.position * Constant.SCALE;
+            }
+            else if (_editorMode == EditorModes.Keplerian)
+            {
+            }
+            bodyData.Keplerian.CartesianToKeplerian(referenceBody, bodyData.position, bodyData.velocity);
         }
 #endif
-
-        private void FixedUpdate()
-        {
-            if (lowPhysics == true)
-            {
-                _rigidbody.AddForce((Vector3)bodyData.acceleration, ForceMode.Acceleration);
-
-                bodyData.velocity = (Vector3d)_rigidbody.velocity;
-                bodyData.position = (Vector3d)_rigidbody.position;
-            }
-            else
-            {
-                _rigidbody.MovePosition((Vector3)bodyData.position);
-            }
-
-            if (scaledTransform != null)
-            {
-                Vector3 scaledPosition = (Vector3)((((Vector3d)_rigidbody.position + OriginManager.LocalOrigin) * Constant.SCALE) - OriginManager.ScaledOrigin);
-                scaledTransform.transform.SetPositionAndRotation(scaledPosition, transform.rotation);
-            }
-        }
-
-        public void AddForce(Vector3 force, float deltaTime)
-        {
-            if (lowPhysics == true)
-            {
-                Vector3 direction = transform.TransformVector(force).normalized;
-                _rigidbody.velocity += direction * (force.magnitude / (float)bodyData.mass * deltaTime);
-            }
-            else
-            {
-                Vector3d direction = (Vector3d)transform.TransformVector(force).normalized;
-                bodyData.velocity += direction * (force.magnitude / bodyData.mass * deltaTime);
-            }
-        }
 
         [ContextMenu("Create Scaled")]
         public void CreateScaled()
         {
             DeleteScaled();
-
             scaledTransform = new GameObject(name).transform;
-            scaledTransform.parent = GameObject.Find("Scaled").transform;
+            scaledTransform.gameObject.SetActive(gameObject.activeSelf);
+            scaledTransform.parent = GameObject.Find("ScaledSpace").transform;
             scaledTransform.gameObject.layer = 3;
             scaledTransform.localScale = Vector3.one;
             scaledTransform.localPosition = (Vector3)(bodyData.position * Constant.SCALE);
             scaledTransform.localRotation = transform.localRotation;
-            //scaledTransform.gameObject.AddComponent<LineRenderer>()/*.sharedMaterial = */;
 
-            if (createScaledMesh == true)
+            if (createScaledMesh)
             {
                 CreateScaledMesh();
             }
         }
 
         [ContextMenu("Delete Scaled")]
-        private void DeleteScaled()
+        public void DeleteScaled()
         {
-            if (scaledTransform != null)
+            if (scaledTransform == null) { return; }
+            if (Application.isPlaying)
             {
-                DestroyImmediate(scaledTransform.gameObject);
-                scaledTransform = null;
-            }
-        }
-
-        public void LowPhysics(bool state)
-        {
-            if (celestialBody == true)
-            {
-                lowPhysics = false;
-                _rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                _rigidbody.isKinematic = true;
-                return;
-            }
-
-            if (state == true)
-            {
-                lowPhysics = true;
-                _rigidbody.mass = (float)bodyData.mass;
-
-                _rigidbody.velocity = (Vector3)bodyData.velocity;
-                _rigidbody.position = (Vector3)bodyData.position;
-
-                _rigidbody.isKinematic = false;
-                _rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                Destroy(scaledTransform.gameObject);
             }
             else
             {
-                lowPhysics = false;
-                bodyData.mass = _rigidbody.mass;
-
-                bodyData.velocity = (Vector3d)_rigidbody.velocity;
-                bodyData.position = (Vector3d)_rigidbody.position;
-
-                _rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                _rigidbody.isKinematic = true;
+                DestroyImmediate(scaledTransform.gameObject);
             }
-        }
-
-        public void CalculateMasconMass()
-        {
-            if (bodyData.masconData.Length > 0)
-            {
-                bodyData.mass = 0;
-                for (int i = 0; i < bodyData.masconData.Length; i++)
-                {
-                    bodyData.masconData[i].volume = 4d / 3d * Mathd.PI * Mathd.Pow(bodyData.masconData[i].radius, 3);
-                    bodyData.mass += bodyData.masconData[i].density * bodyData.masconData[i].volume;
-                }
-            }
-        }
-
-        public void CalculateMass(float surfaceGravity, float radius)
-        {
-            bodyData.mass = surfaceGravity * (radius * radius) / Constant.G;
+            scaledTransform = null;
         }
 
         public void CreateScaledMesh()
@@ -314,51 +265,99 @@ namespace Decel
             }
         }
 
-        public static Bounds FindBounds(Transform bodyTransform)
+        public void PhysicsMode(PhysicsModes desiredPhysicsMode)
         {
-            Transform parent = bodyTransform.Find("Visuals");
+            if (celestialBody)
+            {
+                physicsMode = PhysicsModes.High;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidbody.isKinematic = true;
+                return;
+            }
 
+            if (desiredPhysicsMode == PhysicsModes.Low)
+            {
+                physicsMode = PhysicsModes.Low;
+                rigidbody.mass = (float)bodyData.mass;
+                rigidbody.velocity = (Vector3)bodyData.velocity;
+                rigidbody.position = (Vector3)bodyData.position;
+                rigidbody.isKinematic = false;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            }
+            else
+            {
+                physicsMode = PhysicsModes.High;
+                bodyData.mass = rigidbody.mass;
+                bodyData.velocity = (Vector3d)rigidbody.velocity;
+                bodyData.position = (Vector3d)rigidbody.position;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidbody.isKinematic = true;
+            }
+        }
+
+        public void AddForce(Vector3 force, float deltaTime)
+        {
+            if (physicsMode == PhysicsModes.Low)
+            {
+                Vector3 direction = transform.TransformVector(force).normalized;
+                rigidbody.velocity += direction * (force.magnitude / (float)bodyData.mass * deltaTime);
+            }
+            else
+            {
+                Vector3d direction = (Vector3d)transform.TransformVector(force).normalized;
+                bodyData.velocity += direction * (force.magnitude / bodyData.mass * deltaTime);
+            }
+        }
+
+        public static double MasconsTotalMass(BodyData bodyData)
+        {
+            if (bodyData.mascons.Length == 0) { return bodyData.mass; }
+            double mass = 0;
+            for (int i = 0; i < bodyData.mascons.Length; i++)
+            {
+                bodyData.mascons[i].volume = 4d / 3d * Mathd.PI * Mathd.Pow(bodyData.mascons[i].radius, 3);
+                mass += bodyData.mascons[i].density * bodyData.mascons[i].volume;
+            }
+            return mass;
+        }
+
+        public Vector3d RelitiveVelocity(Body referenceBody, bool trueVelocity = false)
+        {
+            if (trueVelocity == true)
+            {
+                if (referenceBody == null) { return bodyData.velocity - OriginManager.Velocity; }
+                return bodyData.velocity - referenceBody.bodyData.velocity - OriginManager.Velocity;
+            }
+            else
+            {
+                if (referenceBody == null) { return bodyData.velocity; }
+                return bodyData.velocity - referenceBody.bodyData.velocity;
+            }
+        }
+
+        public static double MassOfSphere(float surfaceGravity, float radius)
+        {
+            return surfaceGravity * (radius * radius) / Constant.G;
+        }
+
+        public static Bounds LocalBounds(Transform transform)
+        {
+            Transform parent = transform.Find("Visuals");
             Bounds bounds = new Bounds(parent.position, Vector3.zero);
             Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
-
             foreach (Renderer renderer in renderers)
             {
-                if (renderer.gameObject.activeSelf == false)
-                {
-                    continue;
-                }
-
+                if (renderer.gameObject.activeSelf == false) { continue; }
                 Bounds nextBounds = renderer.bounds;
                 Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
                 Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
                 bounds.Encapsulate(parent.InverseTransformPoint(min));
                 bounds.Encapsulate(parent.InverseTransformPoint(max));
             }
-
             return bounds;
         }
 
-        public Vector3d GetRelitiveVelocity(Body referenceBody, bool originRelitive = false)
-        {
-            if (originRelitive == true)
-            {
-                if (referenceBody == null)
-                {
-                    return bodyData.velocity - OriginManager.Velocity;
-                }
-                return bodyData.velocity - referenceBody.bodyData.velocity - OriginManager.Velocity;
-            }
-            else
-            {
-                if (referenceBody == null)
-                {
-                    return bodyData.velocity;
-                }
-                return bodyData.velocity - referenceBody.bodyData.velocity;
-            }
-        }
-
-        public static Body GetClosestBody(Body currentBody)
+        public static Body ClosestBody(Body currentBody)
         {
             Body bestTarget = null;
             double closestDistanceSqr = Mathf.Infinity;
@@ -377,25 +376,17 @@ namespace Decel
             return bestTarget;
         }
 
-        public static double GetRaycastDistance(Body currentBody, Body closestBody)
+        public static double RaycastDistance(Body currentBody, Body closestBody)
         {
+            if (closestBody == null) { return Mathd.Infinity; }
             Vector3 currentPosition = (Vector3)currentBody.bodyData.position;
             Ray ray = new Ray(currentPosition, (Vector3)closestBody.bodyData.position - currentPosition);
             RaycastHit hit;
-
             if (closestBody.GetComponentInChildren<Collider>().Raycast(ray, out hit, Mathf.Infinity))
             {
                 return (double)hit.distance;
             }
             return Mathd.Infinity;
-        }
-
-        private void OnDestroy()
-        {
-            if (Application.isPlaying == false && scaledTransform != null)
-            {
-                DestroyImmediate(scaledTransform.gameObject);
-            }
         }
     }
 }

@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
+    [DefaultExecutionOrder(-10)]
     public class ScaledCamera : MonoBehaviour
     {
         [SerializeField] private Camera farCamera;
