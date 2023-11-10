@@ -1,145 +1,134 @@
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
-namespace Decel.UI
+namespace Decel
 {
     public class HudManager : MonoBehaviour
     {
-        [SerializeField] private CustomTextField velocityText;
-        [SerializeField] private CustomTextField accelerationText;
-        [SerializeField] private CustomTextField lockText;
-        [SerializeField] private GameObject targeterOverlay;
-        [SerializeField] private Dropdown targeterDropdown;
+        // public int timeScale = 0;
+        // public static int timeIndex;
+        // public Text timeText;
+        // public int[] timeScales;
+        // public GameObject[] timeVisuals;
+        // public KeyCode fasterTimeKeyCode = KeyCode.Period;
+        // public KeyCode slowerTimeKeyCode = KeyCode.Comma;
+        // public KeyCode stopTimeKeyCode = KeyCode.Slash;
 
-        private Body bodyComponent;
-        private Vessel vesselComponent;
-        private Mover moverComponent;
+        // private void Start()
+        // {
+        //     timeScale = timeScales[0];
+        //     SetButtons();
+        // }
 
-        private void Start()
-        {
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
+        // private void Update()
+        // {
+        //     var totalSecs = (int)SimulationController.Instance.universalTime;
 
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            if (TransitionManager.CurrentScene == 2)
-            {
-                bodyComponent = PhysicsManager.MainBody;
-                vesselComponent = bodyComponent.GetComponent<Vessel>();
-                moverComponent = bodyComponent.GetComponent<Mover>();
-            }
-            else if (TransitionManager.CurrentScene == 1)
-            {
-                targeterOverlay.SetActive(false);
-            }
-        }
+        //     var days = totalSecs / (24 * 3600);
+        //     var years = days / 365;
+        //     var hours = (totalSecs / 3600) - days * 24;
+        //     var minutes = (totalSecs % 3600) / 60;
+        //     var seconds = totalSecs % 60;
 
-        private void Update()
-        {
-            if (PhysicsManager.instance == null) { return; }
+        //     var timeString = string.Format("{4}y {3}d {2}:{1}:{0}", seconds.ToString("D2"), minutes.ToString("D2"), hours.ToString("D2"), days.ToString("D3"), years.ToString("D3"));
 
-            if (Input.GetKeyDown(KeyCode.Tab))
-            {
-                TargeterOverlay(true);
-                Camera.main.GetComponent<LocalCamera>().lockInput = true;
-            }
-            else if (Input.GetKeyUp(KeyCode.Tab))
-            {
-                TargeterOverlay(false);
-                Camera.main.GetComponent<LocalCamera>().lockInput = false;
-            }
+        //     timeText.text = "UT " + timeString;
 
-            if (Time.frameCount % 10 == 0)
-            {
-                UpdateHud();
-            }
-        }
+        //     var maxTimeIndex = timeScales.Length - 1;
 
-        private void UpdateHud()
-        {
-            double velocity = bodyComponent.RelitiveVelocity(bodyComponent.referenceBody).magnitude;
+        //     if (Input.GetKeyUp(fasterTimeKeyCode))
+        //     {
+        //         if (timeIndex == maxTimeIndex)
+        //         {
+        //             SetButtons();
+        //         }
+        //         else
+        //         {
+        //             timeIndex++;
 
-            if (velocity >= 1e3d)
-            {
-                velocityText.SetValueText((velocity / 1000).ToString("###0.00"));
-                velocityText.SetUnitText("km/s");
-            }
-            else
-            {
-                velocityText.SetValueText(velocity.ToString("###0.00"));
-                velocityText.SetUnitText("m/s");
-            }
+        //             SetButtons();
+        //         }
 
-            accelerationText.SetValueText(((moverComponent.acceleration + moverComponent.angularAcceleration).magnitude / Constant.G0).ToString("###0.00"));
-            lockText.SetValueText(targeterDropdown.options[targeterDropdown.value].text);
+        //     }
+        //     else if (Input.GetKeyUp(slowerTimeKeyCode))
+        //     {
+        //         if (timeIndex == 0)
+        //         {
+        //             SetButtons();
+        //         }
+        //         else
+        //         {
+        //             timeIndex--;
 
-            UpdateTargeterDropdown();
-        }
+        //             SetButtons();
 
-        private void TargeterOverlay(bool state)
-        {
-            if (state)
-            {
-                targeterOverlay.SetActive(true);
-                Cursor.lockState = CursorLockMode.Confined;
-            }
-            else
-            {
-                targeterOverlay.SetActive(false);
-                Cursor.lockState = CursorLockMode.Locked;
-            }
-        }
+        //         }
+        //     }
+        //     else if (Input.GetKeyUp(stopTimeKeyCode))
+        //     {
+        //         timeIndex = 0;
 
-        private void UpdateTargeterDropdown()
-        {
-            var bodies = PhysicsManager.Bodies;
-            var selectionData = new List<SelectionData>();
-            var options = new List<Dropdown.OptionData>();
+        //         SetButtons();
+        //     }
 
-            for (int i = 0; i < bodies.Count; i++)
-            {
-                if (bodies[i].TryGetComponent(out Vessel vessel))
-                {
-                    if (bodies[i] == bodyComponent)
-                    {
-                        continue;
-                    }
-                    else
-                    {
-                        selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-                    }
-                }
-                else if (bodies[i].TryGetComponent(out SimplifiedCelestial simpleCelestial))
-                {
-                    selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-                }
-                else if (bodies[i].TryGetComponent(out Celestial celestial))
-                {
-                    selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-                }
-            }
+        //     SimulationController.Instance.timeScale = timeScales[timeIndex];
+        //     //timeScale = Mathf.RoundToInt(Mathf.MoveTowards(timeScale, timeScales[timeIndex], 1000 * Time.deltaTime));
 
-            for (int i = 0; i < selectionData.Count; i++)
-            {
-                options.Add(new Dropdown.OptionData(selectionData[i].text));
-            }
+        //     if (timeIndex >= maxTimeIndex)
+        //     {
+        //         timeIndex = maxTimeIndex;
+        //     }
 
-            bodyComponent.referenceBody = bodies[selectionData[targeterDropdown.value].index];
-            targeterDropdown.options = options;
-        }
+        //     if (timeIndex < 0)
+        //     {
+        //         timeIndex = 0;
+        //     }
+        // }
 
-        private class SelectionData
-        {
-            public string text;
-            public int index;
+        // private void SetButtons()
+        // {
+        //     for (int i = 0; i < timeVisuals.Length; i++)
+        //     {
+        //         if (i <= timeIndex)
+        //         {
+        //             timeVisuals[i].SetActive(true);
+        //         }
+        //         else
+        //         {
+        //             timeVisuals[i].SetActive(false);
+        //         }
+        //     }
+        // }
 
-            public SelectionData(string text, int index)
-            {
-                this.text = text;
-                this.index = index;
-            }
-        }
+        // public static void WarpTo(double timeToWarpTo)
+        // {
+        //     var time = SimulationController.Instance.universalTime;
+
+        //     var timeLeft = timeToWarpTo - time;
+
+        //     if (timeLeft > 1024)
+        //     {
+        //         timeIndex = 5;
+        //     }
+        //     else if (timeLeft > 512)
+        //     {
+        //         timeIndex = 4;
+        //     }
+        //     else if (timeLeft > 64)
+        //     {
+        //         timeIndex = 3;
+        //     }
+        //     else if (timeLeft > 16)
+        //     {
+        //         timeIndex = 2;
+        //     }
+        //     else if (timeLeft > 4)
+        //     {
+        //         timeIndex = 1;
+        //     }
+        //     else
+        //     {
+        //         timeIndex = 0;
+        //     }
+        // }
     }
 }

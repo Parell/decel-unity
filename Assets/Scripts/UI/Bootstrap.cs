@@ -1,26 +1,48 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Decel.UI
+namespace Decel
 {
     public class Bootstrap : MonoBehaviour
     {
-        private TransitionManager sceneManager;
-        [SerializeField] private bool bootstrapEnabled = true;
+        [SerializeField] private new bool enabled = true;
+        [SerializeField] private bool immediatelyStartGame;
+        private LoadingManager loadingManager;
 
         private void Awake()
         {
-            if (bootstrapEnabled == false) { return; }
-
-            sceneManager = TransitionManager.instance;
-
-            if (!sceneManager)
+            if (!enabled) { return; }
+            loadingManager = LoadingManager.Instance;
+            if (loadingManager == null)
             {
-                SceneManager.LoadScene(0, LoadSceneMode.Single);
+                if (immediatelyStartGame)
+                {
+                    DontDestroyOnLoad(gameObject);
+                    var enumerator = ColdStartup();
+                    StartCoroutine(enumerator);
+                }
+                else
+                {
+                    SceneManager.LoadScene(0, LoadSceneMode.Single);
+                }
             }
             else
             {
-                Destroy(this);
+                Destroy(gameObject);
+            }
+        }
+
+        private IEnumerator ColdStartup()
+        {
+            yield return SceneManager.LoadSceneAsync(0, 0);
+            yield return new WaitUntil(MenuManagerIsInstanced);
+            MenuManager.Instance.Play();
+            Destroy(gameObject);
+
+            bool MenuManagerIsInstanced()
+            {
+                return MenuManager.Instance != null;
             }
         }
     }

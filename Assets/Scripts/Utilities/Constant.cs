@@ -1,9 +1,7 @@
-namespace UnityEngine
+public static class Constant
 {
-    public class Constant
-    {
-        public const float G = 6.674334e-11f;
-        public const float G0 = 10;
-        public const float SCALE = 1f / 1000f;
-    }
+    public const int SCALE = 1000;
+    public static float INVERSE_SCALE = 1 / SCALE;
+    public const float G0 = 9.806f;
+    public const float G = 6.674334e-11f;
 }

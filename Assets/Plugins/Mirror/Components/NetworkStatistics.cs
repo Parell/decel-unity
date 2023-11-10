@@ -3,6 +3,15 @@ using UnityEngine;
 
 namespace Mirror
 {
+    /// <summary>
+    /// Shows Network messages and bytes sent and received per second.
+    /// </summary>
+    /// <remarks>
+    /// <para>Add this component to the same object as Network Manager.</para>
+    /// </remarks>
+    [AddComponentMenu("Network/Network Statistics")]
+    [DisallowMultipleComponent]
+    [HelpURL("https://mirror-networking.gitbook.io/docs/components/network-statistics")]
     public class NetworkStatistics : MonoBehaviour
     {
         // update interval
@@ -10,43 +19,43 @@ namespace Mirror
 
         // ---------------------------------------------------------------------
 
-        // CLIENT
+        // CLIENT (public fields for other components to grab statistics)
         // long bytes to support >2GB
-        int clientIntervalReceivedPackets;
-        long clientIntervalReceivedBytes;
-        int clientIntervalSentPackets;
-        long clientIntervalSentBytes;
+        [HideInInspector] public int  clientIntervalReceivedPackets;
+        [HideInInspector] public long clientIntervalReceivedBytes;
+        [HideInInspector] public int  clientIntervalSentPackets;
+        [HideInInspector] public long clientIntervalSentBytes;
 
         // results from last interval
         // long bytes to support >2GB
-        int clientReceivedPacketsPerSecond;
-        long clientReceivedBytesPerSecond;
-        int clientSentPacketsPerSecond;
-        long clientSentBytesPerSecond;
+        [HideInInspector] public int  clientReceivedPacketsPerSecond;
+        [HideInInspector] public long clientReceivedBytesPerSecond;
+        [HideInInspector] public int  clientSentPacketsPerSecond;
+        [HideInInspector] public long clientSentBytesPerSecond;
 
         // ---------------------------------------------------------------------
 
-        // SERVER
+        // SERVER (public fields for other components to grab statistics)
         // capture interval
         // long bytes to support >2GB
-        int serverIntervalReceivedPackets;
-        long serverIntervalReceivedBytes;
-        int serverIntervalSentPackets;
-        long serverIntervalSentBytes;
+        [HideInInspector] public int  serverIntervalReceivedPackets;
+        [HideInInspector] public long serverIntervalReceivedBytes;
+        [HideInInspector] public int  serverIntervalSentPackets;
+        [HideInInspector] public long serverIntervalSentBytes;
 
         // results from last interval
         // long bytes to support >2GB
-        int serverReceivedPacketsPerSecond;
-        long serverReceivedBytesPerSecond;
-        int serverSentPacketsPerSecond;
-        long serverSentBytesPerSecond;
+        [HideInInspector] public int  serverReceivedPacketsPerSecond;
+        [HideInInspector] public long serverReceivedBytesPerSecond;
+        [HideInInspector] public int  serverSentPacketsPerSecond;
+        [HideInInspector] public long serverSentBytesPerSecond;
 
-        // NetworkManager sets Transport.activeTransport in Awake().
+        // NetworkManager sets Transport.active in Awake().
         // so let's hook into it in Start().
         void Start()
         {
             // find available transport
-            Transport transport = Transport.activeTransport;
+            Transport transport = Transport.active;
             if (transport != null)
             {
                 transport.OnClientDataReceived += OnClientReceive;
@@ -60,7 +69,7 @@ namespace Mirror
         void OnDestroy()
         {
             // remove transport hooks
-            Transport transport = Transport.activeTransport;
+            Transport transport = Transport.active;
             if (transport != null)
             {
                 transport.OnClientDataReceived -= OnClientReceive;
@@ -94,6 +103,18 @@ namespace Mirror
             serverIntervalSentBytes += data.Count;
         }
 
+        void Update()
+        {
+            // calculate results every second
+            if (NetworkTime.localTime >= intervalStartTime + 1)
+            {
+                if (NetworkClient.active) UpdateClient();
+                if (NetworkServer.active) UpdateServer();
+
+                intervalStartTime = NetworkTime.localTime;
+            }
+        }
+
         void UpdateClient()
         {
             clientReceivedPacketsPerSecond = clientIntervalReceivedPackets;
@@ -120,15 +141,21 @@ namespace Mirror
             serverIntervalSentBytes = 0;
         }
 
-        void Update()
+        void OnGUI()
         {
-            // calculate results every second
-            if (NetworkTime.localTime >= intervalStartTime + 1)
+            // only show if either server or client active
+            if (NetworkClient.active || NetworkServer.active)
             {
-                if (NetworkClient.active) UpdateClient();
-                if (NetworkServer.active) UpdateServer();
+                // create main GUI area
+                // 120 is below NetworkManager HUD in all cases.
+                GUILayout.BeginArea(new Rect(10, 120, 215, 300));
 
-                intervalStartTime = NetworkTime.localTime;
+                // show client / server stats if active
+                if (NetworkClient.active) OnClientGUI();
+                if (NetworkServer.active) OnServerGUI();
+
+                // end of GUI area
+                GUILayout.EndArea();
             }
         }
 
@@ -162,24 +189,6 @@ namespace Mirror
 
             // end background
             GUILayout.EndVertical();
-        }
-
-        void OnGUI()
-        {
-            // only show if either server or client active
-            if (NetworkClient.active || NetworkServer.active)
-            {
-                // create main GUI area
-                // 105 is below NetworkManager HUD in all cases.
-                GUILayout.BeginArea(new Rect(10, 105, 215, 300));
-
-                // show client / server stats if active
-                if (NetworkClient.active) OnClientGUI();
-                if (NetworkServer.active) OnServerGUI();
-
-                // end of GUI area
-                GUILayout.EndArea();
-            }
         }
     }
 }
