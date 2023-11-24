@@ -43,6 +43,11 @@ namespace Decel
             }
         }
 
+        public static SelectionButton[] SelectionButtons
+        {
+            get { return Instance.selectionButtons; }
+        }
+
         #region Data
         private void SaveSelected()
         {

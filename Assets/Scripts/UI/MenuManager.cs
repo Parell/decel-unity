@@ -12,7 +12,6 @@ namespace Decel
         [SerializeField] private float fadeTime = 0.5f;
         [Space]
         [SerializeField] private GameObject titleScreen;
-        [Space]
         [SerializeField] private GameObject gameScreen;
         [SerializeField] private GameObject configScreen;
         [SerializeField] private GameObject hudScreen;
@@ -103,39 +102,29 @@ namespace Decel
 
         public void GameScreen(bool state)
         {
-            IEnumerator enumerator = GameScreenEnumerator(state);
-            StartCoroutine(enumerator);
+            if (LoadingManager.CurrentScene == 2 && !configScreen.activeSelf)
+            {
+                if (state)
+                {
+                    gameScreen.SetActive(true);
+                    hudScreen.SetActive(false);
+                    Cursor.lockState = CursorLockMode.None;
+                    //Camera.main.GetComponent<LocalCamera>().lockInput = true;
+                }
+                else
+                {
+                    gameScreen.SetActive(false);
+                    hudScreen.SetActive(true);
+                    Cursor.lockState = CursorLockMode.Locked;
+                    //Camera.main.GetComponent<LocalCamera>().lockInput = false;
+                }
+            }
         }
 
         public void ConfigScreen(bool state)
         {
             IEnumerator enumerator = ConfigScreenEnumerator(state);
             StartCoroutine(enumerator);
-        }
-
-        private IEnumerator GameScreenEnumerator(bool state)
-        {
-            if (LoadingManager.CurrentScene == 2 && !configScreen.activeSelf)
-            {
-                if (state)
-                {
-                    yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    gameScreen.SetActive(true);
-                    hudScreen.SetActive(false);
-                    Cursor.lockState = CursorLockMode.None;
-                    //Camera.main.GetComponent<LocalCamera>().lockInput = true;
-                    yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
-                }
-                else
-                {
-                    yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    gameScreen.SetActive(false);
-                    hudScreen.SetActive(true);
-                    Cursor.lockState = CursorLockMode.Locked;
-                    //Camera.main.GetComponent<LocalCamera>().lockInput = false;
-                    yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
-                }
-            }
         }
 
         private IEnumerator ConfigScreenEnumerator(bool state)
@@ -200,7 +189,7 @@ namespace Decel
             titleScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, 0);
             HudScreen(true);
-            //networkManager.StartConnection();
+            netManager.StartConnection();
             yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
         }
 
@@ -222,7 +211,7 @@ namespace Decel
             configScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, 0);
             titleScreen.SetActive(true);
-            //networkManager.StopConnection();
+            netManager.StopConnection();
             yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
         }
 

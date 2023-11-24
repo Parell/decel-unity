@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class BodyIndicator : MonoBehaviour
+    public class IndicatorTarget : MonoBehaviour
     {
         [Tooltip("Change this color to change the indicators color for this target")]
         [SerializeField] private Color targetColor = Color.white;

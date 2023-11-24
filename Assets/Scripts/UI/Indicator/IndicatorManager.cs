@@ -16,9 +16,9 @@ namespace Decel
         private Vector3 screenCentre;
         private Vector3 screenBounds;
 
-        private List<BodyIndicator> targets = new List<BodyIndicator>();
+        private List<IndicatorTarget> targets = new List<IndicatorTarget>();
 
-        public static System.Action<BodyIndicator, bool> TargetStateChanged;
+        public static System.Action<IndicatorTarget, bool> TargetStateChanged;
 
 
 
@@ -45,7 +45,7 @@ namespace Decel
         /// </summary>
         void DrawIndicators()
         {
-            foreach (BodyIndicator target in targets)
+            foreach (IndicatorTarget target in targets)
             {
                 Vector3 screenPosition = GetScreenPosition(mainCamera, target.transform.position);
                 bool isTargetVisible = IsTargetVisible(screenPosition);
@@ -91,7 +91,7 @@ namespace Decel
         /// </summary>
         /// <param name="target"></param>
         /// <param name="active"></param>
-        private void HandleTargetStateChanged(BodyIndicator target, bool active)
+        private void HandleTargetStateChanged(IndicatorTarget target, bool active)
         {
             if (active)
             {
