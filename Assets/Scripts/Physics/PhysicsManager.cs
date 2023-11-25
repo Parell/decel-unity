@@ -481,11 +481,13 @@ namespace Decel
             {
                 if (Instance.mainBody == null)
                 {
-                    Debug.Log("Missing main body");
-                    Instance.mainBody = NetworkClient.localPlayer.GetComponent<Body>();
+                    Debug.Log("Null main body");
                     return null;
                 }
-                return Instance.mainBody;
+                else
+                {
+                    return Instance.mainBody;
+                }
             }
             set
             {

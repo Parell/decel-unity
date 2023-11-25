@@ -28,11 +28,9 @@ namespace Decel
 
         private void Update()
         {
-            if (target == null) { return; }
-            if (PhysicsManager.MainBody != null)
+            if (target == null && PhysicsManager.MainBody != null)
             {
                 SwitchTarget(PhysicsManager.MainBody.transform);
-                return;
             }
 
             UpdateCamera();
@@ -40,6 +38,8 @@ namespace Decel
 
         private void UpdateCamera()
         {
+            if (target == null) { return; }
+
             var lookInputs = new Vector3();
             if (lockInput == false)
             {

@@ -1,10 +1,11 @@
+using Mirror;
 using UnityEngine;
 
 namespace Decel
 {
     public enum PhysicsModes { High, Low };
     [ExecuteAlways, RequireComponent(typeof(Rigidbody)), DefaultExecutionOrder(-30)]
-    public class Body : MonoBehaviour
+    public class Body : NetworkBehaviour
     {
         private enum EditorModes { Transform, Scaled, Data, Keplerian }
         [SerializeField] private EditorModes editorMode;
@@ -27,6 +28,12 @@ namespace Decel
                     }
                 }
             }
+        }
+
+        public override void OnStartLocalPlayer()
+        {
+            base.OnStartLocalPlayer();
+            PhysicsManager.MainBody = NetworkClient.localPlayer.GetComponent<Body>();
         }
 
         private void Awake()
