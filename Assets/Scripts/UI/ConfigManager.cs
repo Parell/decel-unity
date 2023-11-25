@@ -34,6 +34,11 @@ namespace Decel
             Load();
         }
 
+        private void OnApplicationQuit()
+        {
+            Save();
+        }
+
         private void ResetResolutionDropdown()
         {
             resolutions = Screen.resolutions;
