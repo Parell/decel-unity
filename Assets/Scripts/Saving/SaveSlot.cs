@@ -41,25 +41,25 @@ namespace Decel
 
         public void Save()
         {
-            var path = "Data/saveslot_" + index + ".json";
+            var path = "Data/save" + index + ".json";
 
             if (isEmpty)
             {
                 FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SaveLoadMenu(false);
+                MenuManager.Instance.SavesMenu(false);
             }
             else
             {
                 Debug.Log("Override");
 
                 FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SaveLoadMenu(false);
+                MenuManager.Instance.SavesMenu(false);
             }
         }
 
         public void Load()
         {
-            var path = "Data/saveslot_" + index + ".json";
+            var path = "Data/save" + index + ".json";
 
             if (FileManager.Exists(path))
             {

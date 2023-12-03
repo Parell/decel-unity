@@ -26,9 +26,9 @@ namespace Decel
             for (int i = 0; i < saveSlots.Length; i++)
             {
                 saveSlots[i].index = i;
-                if (FileManager.Exists("Data/saveslot_" + i + ".json"))
+                if (FileManager.Exists("Data/save" + i + ".json"))
                 {
-                    var saveData = FileManager.Load<SaveData>("Data/saveslot_" + i + ".json");
+                    var saveData = FileManager.Load<SaveData>("Data/save" + i + ".json");
                     saveSlots[i].isEmpty = false;
 
                     var date = saveData.date.ToString();
@@ -47,7 +47,7 @@ namespace Decel
         public void LoadGame()
         {
             titleText.text = "LOAD";
-            MenuManager.Instance.SaveLoadMenu(true);
+            MenuManager.Instance.SavesMenu(true);
             InitalizeSlots();
             foreach (var slot in saveSlots)
             {
@@ -59,7 +59,7 @@ namespace Decel
         public void SaveGame()
         {
             titleText.text = "SAVE";
-            MenuManager.Instance.SaveLoadMenu(true);
+            MenuManager.Instance.SavesMenu(true);
             InitalizeSlots();
             foreach (var slot in saveSlots)
             {

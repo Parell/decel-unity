@@ -9,7 +9,7 @@ namespace Decel
         public SelectionEditor selectionEditor;
         public SelectionData[] selectionData;
         private SelectionButton[] selectionButtons;
-        private string saveFilepath = "Data/shipselections.json";
+        private string saveFilepath = "Data/selections.json";
 
         private void Start()
         {
@@ -100,7 +100,7 @@ namespace Decel
 
         private void OnApplicationQuit()
         {
-            SaveSelected();
+            //SaveSelected();
         }
 
         private struct SelectedDataPackage

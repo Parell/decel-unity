@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,10 +14,8 @@ namespace Decel
         [SerializeField] private GameObject titleMenu;
         [SerializeField] private GameObject gameMenu;
         [SerializeField] private GameObject configMenu;
-        [SerializeField] private GameObject nameCreator;
+        [SerializeField] private GameObject savesMenu;
         [SerializeField] private GameObject hud;
-        [SerializeField] private GameObject saveLoadMenu;
-        [SerializeField] private GameObject storeMenu; //After release
         [Space]
         [SerializeField] private CursorGraphic[] cursorGraphics;
         [SerializeField] private bool cursorOverUI;
@@ -32,9 +29,8 @@ namespace Decel
             titleMenu.SetActive(true);
             gameMenu.SetActive(false);
             configMenu.SetActive(false);
+            savesMenu.SetActive(false);
             hud.SetActive(false);
-            saveLoadMenu.SetActive(false);
-            nameCreator.SetActive(false);
         }
 
         private void Update()
@@ -89,46 +85,24 @@ namespace Decel
             get { return Instance.cursorOverUI; }
         }
 
-        public void NameCreator(bool state)
+        public void SavesMenu(bool state)
         {
-            IEnumerator enumerator = NameCreatorEnumerator(state);
+            IEnumerator enumerator = SavesMenuEnumerator(state);
             StartCoroutine(enumerator);
         }
 
-        private IEnumerator NameCreatorEnumerator(bool state)
+        private IEnumerator SavesMenuEnumerator(bool state)
         {
             if (state)
             {
                 yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                nameCreator.SetActive(true);
+                savesMenu.SetActive(true);
                 yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
             else
             {
                 yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                nameCreator.SetActive(false);
-                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
-            }
-        }
-
-        public void SaveLoadMenu(bool state)
-        {
-            IEnumerator enumerator = SaveLoadMenuEnumerator(state);
-            StartCoroutine(enumerator);
-        }
-
-        private IEnumerator SaveLoadMenuEnumerator(bool state)
-        {
-            if (state)
-            {
-                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                saveLoadMenu.SetActive(true);
-                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
-            }
-            else
-            {
-                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                saveLoadMenu.SetActive(false);
+                savesMenu.SetActive(false);
                 yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
         }
@@ -149,7 +123,7 @@ namespace Decel
 
         public void GameMenu(bool state)
         {
-            if (LoadingManager.CurrentScene == 2 && !configMenu.activeSelf && !saveLoadMenu.activeSelf)
+            if (LoadingManager.CurrentScene == 2 && !configMenu.activeSelf && !savesMenu.activeSelf)
             {
                 if (state)
                 {
@@ -234,7 +208,7 @@ namespace Decel
         {
             yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
             titleMenu.SetActive(false);
-            saveLoadMenu.SetActive(false);
+            savesMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, 0);
             Hud(true);
             yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
