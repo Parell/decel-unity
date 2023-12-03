@@ -12,16 +12,13 @@ namespace Decel
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider effectSlider;
         [SerializeField] private Slider voiceSlider;
-        [Space]
-        [SerializeField] private Text versionText;
 
         private Resolution[] resolutions;
-        private string saveFileName = "Config.json";
+        private string saveFileName = "Data/configs.json";
 
-        private void Start()
+        private void Awake()
         {
             FileManager.SavePath = SaveGamePath.DataPath;
-            versionText.text = Application.version.ToString();
             ResetResolutionDropdown();
             fullscreenToggle.onValueChanged.AddListener(Fullscreen);
             resolutionDropdown.onValueChanged.AddListener(Resolution);
@@ -30,13 +27,13 @@ namespace Decel
             musicSlider.onValueChanged.AddListener(MusicVolume);
             effectSlider.onValueChanged.AddListener(EffectsVolume);
 
-            if (!FileManager.Exists(saveFileName)) { ResetSettings(); }
-            Load();
+            if (!FileManager.Exists(saveFileName)) { ResetConfig(); }
+            LoadConfig();
         }
 
         private void OnApplicationQuit()
         {
-            Save();
+            SaveConfig();
         }
 
         private void ResetResolutionDropdown()
@@ -89,7 +86,7 @@ namespace Decel
             //audioMixer.SetFloat("EffectsVolume", Mathf.Log10(volume) * 20);
         }
 
-        public void ResetSettings()
+        public void ResetConfig()
         {
             int resolutionIndex = 0;
             for (int i = 0; i < resolutions.Length; i++)
@@ -111,7 +108,7 @@ namespace Decel
             FileManager.Save(saveFileName, configData);
         }
 
-        private void Load()
+        private void LoadConfig()
         {
             ConfigData configData = FileManager.Load<ConfigData>(saveFileName);
 
@@ -136,7 +133,7 @@ namespace Decel
             VoicesVolume(configData.voiceVolume);
         }
 
-        public void Save()
+        public void SaveConfig()
         {
             ConfigData configData;
             configData.resolution = resolutionDropdown.value;

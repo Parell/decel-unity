@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -11,27 +12,29 @@ namespace Decel
         public static MenuManager Instance { get; private set; }
         [SerializeField] private float fadeTime = 0.5f;
         [Space]
-        [SerializeField] private GameObject titleScreen;
-        [SerializeField] private GameObject gameScreen;
-        [SerializeField] private GameObject configScreen;
-        [SerializeField] private GameObject hudScreen;
-        [SerializeField] private GameObject storeScreen; //After release
+        [SerializeField] private GameObject titleMenu;
+        [SerializeField] private GameObject gameMenu;
+        [SerializeField] private GameObject configMenu;
+        [SerializeField] private GameObject nameCreator;
+        [SerializeField] private GameObject hud;
+        [SerializeField] private GameObject saveLoadMenu;
+        [SerializeField] private GameObject storeMenu; //After release
         [Space]
         [SerializeField] private CursorGraphic[] cursorGraphics;
         [SerializeField] private bool cursorOverUI;
-        private NetManager netManager;
 
         private void Start()
         {
             Instance = this;
-            netManager = GetComponent<NetManager>();
 
             SetCursorGraphic(0);
 
-            titleScreen.SetActive(true);
-            gameScreen.SetActive(false);
-            configScreen.SetActive(false);
-            hudScreen.SetActive(false);
+            titleMenu.SetActive(true);
+            gameMenu.SetActive(false);
+            configMenu.SetActive(false);
+            hud.SetActive(false);
+            saveLoadMenu.SetActive(false);
+            nameCreator.SetActive(false);
         }
 
         private void Update()
@@ -43,7 +46,7 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
-                    GameScreen(!gameScreen.activeSelf);
+                    GameMenu(!gameMenu.activeSelf);
                 }
             }
         }
@@ -86,63 +89,107 @@ namespace Decel
             get { return Instance.cursorOverUI; }
         }
 
-        public void HudScreen(bool state)
+        public void NameCreator(bool state)
+        {
+            IEnumerator enumerator = NameCreatorEnumerator(state);
+            StartCoroutine(enumerator);
+        }
+
+        private IEnumerator NameCreatorEnumerator(bool state)
         {
             if (state)
             {
-                hudScreen.SetActive(true);
+                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
+                nameCreator.SetActive(true);
+                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            }
+            else
+            {
+                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
+                nameCreator.SetActive(false);
+                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            }
+        }
+
+        public void SaveLoadMenu(bool state)
+        {
+            IEnumerator enumerator = SaveLoadMenuEnumerator(state);
+            StartCoroutine(enumerator);
+        }
+
+        private IEnumerator SaveLoadMenuEnumerator(bool state)
+        {
+            if (state)
+            {
+                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
+                saveLoadMenu.SetActive(true);
+                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            }
+            else
+            {
+                yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
+                saveLoadMenu.SetActive(false);
+                yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            }
+        }
+
+        public void Hud(bool state)
+        {
+            if (state)
+            {
+                hud.SetActive(true);
                 Cursor.lockState = CursorLockMode.Locked;
             }
             else
             {
-                hudScreen.SetActive(false);
+                hud.SetActive(false);
                 Cursor.lockState = CursorLockMode.None;
             }
         }
 
-        public void GameScreen(bool state)
+        public void GameMenu(bool state)
         {
-            if (LoadingManager.CurrentScene == 2 && !configScreen.activeSelf)
+            if (LoadingManager.CurrentScene == 2 && !configMenu.activeSelf && !saveLoadMenu.activeSelf)
             {
                 if (state)
                 {
-                    gameScreen.SetActive(true);
-                    hudScreen.SetActive(false);
+                    gameMenu.SetActive(true);
+                    hud.SetActive(false);
                     Cursor.lockState = CursorLockMode.None;
                     //Camera.main.GetComponent<LocalCamera>().lockInput = true;
                 }
                 else
                 {
-                    gameScreen.SetActive(false);
-                    hudScreen.SetActive(true);
+                    gameMenu.SetActive(false);
+                    hud.SetActive(true);
                     Cursor.lockState = CursorLockMode.Locked;
                     //Camera.main.GetComponent<LocalCamera>().lockInput = false;
                 }
             }
         }
 
-        public void ConfigScreen(bool state)
+        public void ConfigMenu(bool state)
         {
-            IEnumerator enumerator = ConfigScreenEnumerator(state);
+            IEnumerator enumerator = ConfigMenuEnumerator(state);
             StartCoroutine(enumerator);
         }
 
-        private IEnumerator ConfigScreenEnumerator(bool state)
+        private IEnumerator ConfigMenuEnumerator(bool state)
         {
             if (LoadingManager.CurrentScene == 2)
             {
                 if (state)
                 {
                     yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    configScreen.SetActive(true);
-                    gameScreen.SetActive(false);
+                    configMenu.SetActive(true);
+                    gameMenu.SetActive(false);
                     yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
                 }
                 else
                 {
                     yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    configScreen.SetActive(false);
-                    gameScreen.SetActive(true);
+                    configMenu.SetActive(false);
+                    gameMenu.SetActive(true);
                     yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
                 }
             }
@@ -151,15 +198,15 @@ namespace Decel
                 if (state)
                 {
                     yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    configScreen.SetActive(true);
-                    titleScreen.SetActive(false);
+                    configMenu.SetActive(true);
+                    titleMenu.SetActive(false);
                     yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
                 }
                 else
                 {
                     yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-                    configScreen.SetActive(false);
-                    titleScreen.SetActive(true);
+                    configMenu.SetActive(false);
+                    titleMenu.SetActive(true);
                     yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
                 }
             }
@@ -186,10 +233,10 @@ namespace Decel
         public IEnumerator PlayEnumerator()
         {
             yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-            titleScreen.SetActive(false);
+            titleMenu.SetActive(false);
+            saveLoadMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, 0);
-            HudScreen(true);
-            netManager.StartConnection();
+            Hud(true);
             yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
         }
 
@@ -206,12 +253,11 @@ namespace Decel
         public IEnumerator ExitEnumerator()
         {
             yield return LoadingManager.Instance.Fade(FadeDirection.In, fadeTime);
-            HudScreen(false);
-            gameScreen.SetActive(false);
-            configScreen.SetActive(false);
+            Hud(false);
+            gameMenu.SetActive(false);
+            configMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, 0);
-            titleScreen.SetActive(true);
-            netManager.StopConnection();
+            titleMenu.SetActive(true);
             yield return LoadingManager.Instance.Fade(FadeDirection.Out, fadeTime);
         }
 

@@ -36,7 +36,7 @@ CustomRenderTexture:
     m_WrapW: 1
   m_Dimension: 4
   m_VolumeDepth: 1
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 401b84673133d3b4c89c1f4945d737a3, type: 2}
   m_InitSource: 0
   m_InitMaterial: {fileID: 0}
   m_InitColor: {r: 1, g: 1, b: 1, a: 1}

@@ -29,7 +29,7 @@ namespace Decel
             {
                 var shipParent = new GameObject();
                 shipParent.transform.parent = shipHierarchy.transform;
-                shipParent.transform.SetPositionAndRotation(shipHierarchy.transform.position, Quaternion.Euler(new Vector3(90, 0, 0)));
+                shipParent.transform.SetPositionAndRotation(shipHierarchy.transform.position, Quaternion.Euler(new Vector3(-90, 0, 0)));
                 shipParent.name = selectionData[i].name;
                 shipParent.SetActive(false);
                 shipPreviews[i] = shipParent;

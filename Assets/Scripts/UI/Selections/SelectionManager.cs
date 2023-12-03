@@ -9,6 +9,7 @@ namespace Decel
         public SelectionEditor selectionEditor;
         public SelectionData[] selectionData;
         private SelectionButton[] selectionButtons;
+        private string saveFilepath = "Data/shipselections.json";
 
         private void Start()
         {
@@ -17,8 +18,7 @@ namespace Decel
             selectionEditor.gameObject.SetActive(false);
             selectionButtons = GetComponentsInChildren<SelectionButton>();
 
-            FileManager.SavePath = SaveGamePath.DataPath;
-            if (!FileManager.Exists("Selection.json")) { ResetSelected(); }
+            if (!FileManager.Exists(saveFilepath)) { ResetSelected(); }
             LoadSelected();
 
             for (int i = 0; i < selectionButtons.Length; i++)
@@ -48,7 +48,6 @@ namespace Decel
             get { return Instance.selectionButtons; }
         }
 
-        #region Data
         private void SaveSelected()
         {
             var selectedDataPackage = new SelectedDataPackage
@@ -61,12 +60,12 @@ namespace Decel
                 selectedDataPackage.selectedData[i] = selectionButtons[i].selectedData;
             }
 
-            FileManager.Save("Selection.json", selectedDataPackage);
+            FileManager.Save(saveFilepath, selectedDataPackage);
         }
 
         private void LoadSelected()
         {
-            var selectedDataPackage = FileManager.Load<SelectedDataPackage>("Selection.json");
+            var selectedDataPackage = FileManager.Load<SelectedDataPackage>(saveFilepath);
 
             for (int i = 0; i < selectionButtons.Length; i++)
             {
@@ -96,7 +95,7 @@ namespace Decel
             selectedDataPackage.selectedData[2].color = 0;
             selectedDataPackage.selectedData[2].skin = 0;
 
-            FileManager.Save("Selection.json", selectedDataPackage);
+            FileManager.Save(saveFilepath, selectedDataPackage);
         }
 
         private void OnApplicationQuit()
@@ -140,6 +139,5 @@ namespace Decel
                 public Color primaryColor;
             }
         }
-        #endregion
     }
 }

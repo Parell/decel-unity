@@ -4,23 +4,4 @@
 PresetManager:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_DefaultPresets:
-  - first:
-      m_NativeTypeID: 54
-      m_ManagedTypePPtr: {fileID: 0}
-      m_ManagedTypeFallback: 
-    second:
-    - m_Preset: {fileID: 2655988077585873504, guid: 8f28f84defdd8ae41ad08e9751ba002f, type: 2}
-      m_Filter: 
-      m_Disabled: 0
-    - m_Preset: {fileID: 0}
-      m_Filter: 
-      m_Disabled: 0
-  - first:
-      m_NativeTypeID: 1041
-      m_ManagedTypePPtr: {fileID: 0}
-      m_ManagedTypeFallback: 
-    second:
-    - m_Preset: {fileID: 0}
-      m_Filter: 
-      m_Disabled: 0
+  m_DefaultPresets: {}
