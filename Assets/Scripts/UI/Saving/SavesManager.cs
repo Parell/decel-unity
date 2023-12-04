@@ -1,4 +1,6 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Decel
@@ -66,24 +68,6 @@ namespace Decel
                 slot.button.onClick.RemoveAllListeners();
                 slot.button.onClick.AddListener(slot.Save);
             }
-        }
-
-        public void NewGame()
-        {
-            saveData = new SaveData()
-            {
-                characterName = "NONAME",
-                date = 1,
-                //...
-            };
-
-            //MenuManager.Instance.NameCreator(true);
-            MenuManager.Instance.Play();
-
-            // Cutscene? plan out early dialogue
-            // Have a character ask for name in dialouge
-            // Dialogue call back to SetNameMenu()
-            // Updates name in saveLoadHandler.saveData
         }
     }
 }

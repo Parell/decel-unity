@@ -1,4 +1,29 @@
 # Plot
+- Scene 1
+    Fade out from menu into a fade in. Dialogue text reads "2499" in small text "Child Soilder Day 3000" "Some where near planet"
+    While this happens the camera pans towards the catwalk between your ship and the enemy's ship. "Comms: Move to engineering, their attempting to over heat there engine, use wasd to move to the airlock, and quickly".
+
+    Shoot one floor down to engineering movement is slowed by the acceleration.
+
+    Hand gets burned shutting down reactor. Zoom out to ship.
+    Engine shutsdown, thrown into a spin.
+
+    Fade black
+    
+    "In a world that burns what are your actions"
+    "Time passes"
+
+    Fade to station docking sequence, slowest pace as possible.
+
+    Player steps off ship, and into station scene.
+- Scene 2
+    "Player: Someone is supposed to meet you at the dock, they said they would have a sign".
+    Whats your Name prompt.
+    "Emma: Hi im Emilia, call me Emma, I'm here to show you around, If you don't mind, where did you come from?"
+    "Player: "
+    
+
+
 - Welcome the students
     - Introduce station locations
     - Introduce dorm building

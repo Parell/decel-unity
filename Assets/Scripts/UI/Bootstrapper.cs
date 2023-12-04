@@ -8,12 +8,12 @@ namespace Decel
     {
         [SerializeField] private new bool enabled = true;
         [SerializeField] private bool immediatelyStart;
-        private LoadingManager loadingManager;
+        private TransitionManager loadingManager;
 
         private void Awake()
         {
             if (!enabled) { return; }
-            loadingManager = LoadingManager.Instance;
+            loadingManager = TransitionManager.Instance;
             if (loadingManager == null)
             {
                 if (immediatelyStart)

@@ -6,9 +6,9 @@ using UnityEngine.SceneManagement;
 namespace Decel
 {
     public enum FadeDirection { In, Out }
-    public class LoadingManager : MonoBehaviour
+    public class TransitionManager : MonoBehaviour
     {
-        public static LoadingManager Instance { get; private set; }
+        public static TransitionManager Instance { get; private set; }
         [SerializeField] private CanvasGroup loadingScreen;
         [SerializeField] private int sceneToLoadOnStart = 1;
         [SerializeField] private int previousScene;
