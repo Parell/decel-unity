@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Decel
 {
     public class Constant

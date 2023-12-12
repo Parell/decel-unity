@@ -1,0 +1,2 @@
+John "... {a} windy today... {c} is it not?"
+Adam "Guess so... {wa 1.2} John"

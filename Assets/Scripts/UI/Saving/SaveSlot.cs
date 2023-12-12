@@ -41,7 +41,7 @@ namespace Decel
 
         public void Save()
         {
-            var path = "Data/save" + index + ".json";
+            var path = SavesManager.Path(index);
 
             if (isEmpty)
             {
@@ -59,7 +59,7 @@ namespace Decel
 
         public void Load()
         {
-            var path = "Data/save" + index + ".json";
+            var path = SavesManager.Path(index);
 
             if (FileManager.Exists(path))
             {

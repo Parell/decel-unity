@@ -9,16 +9,17 @@ namespace Decel
         public SelectionEditor selectionEditor;
         public SelectionData[] selectionData;
         private SelectionButton[] selectionButtons;
-        private string saveFilepath = "Data/selections.json";
+        private string path;
 
         private void Start()
         {
             Instance = this;
+            path = $"{Application.dataPath}/Data/selection.json";
 
             selectionEditor.gameObject.SetActive(false);
             selectionButtons = GetComponentsInChildren<SelectionButton>();
 
-            if (!FileManager.Exists(saveFilepath)) { ResetSelected(); }
+            if (!FileManager.Exists(path)) { ResetSelected(); }
             LoadSelected();
 
             for (int i = 0; i < selectionButtons.Length; i++)
@@ -60,12 +61,12 @@ namespace Decel
                 selectedDataPackage.selectedData[i] = selectionButtons[i].selectedData;
             }
 
-            FileManager.Save(saveFilepath, selectedDataPackage);
+            FileManager.Save(path, selectedDataPackage);
         }
 
         private void LoadSelected()
         {
-            var selectedDataPackage = FileManager.Load<SelectedDataPackage>(saveFilepath);
+            var selectedDataPackage = FileManager.Load<SelectedDataPackage>(path);
 
             for (int i = 0; i < selectionButtons.Length; i++)
             {
@@ -95,7 +96,7 @@ namespace Decel
             selectedDataPackage.selectedData[2].color = 0;
             selectedDataPackage.selectedData[2].skin = 0;
 
-            FileManager.Save(saveFilepath, selectedDataPackage);
+            FileManager.Save(path, selectedDataPackage);
         }
 
         private void OnApplicationQuit()

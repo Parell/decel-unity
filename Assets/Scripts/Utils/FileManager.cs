@@ -4,12 +4,10 @@ using UnityEngine;
 
 namespace Decel
 {
-    public enum SaveGamePath { PersistentDataPath, DataPath }
-
     public static class FileManager
     {
-        public delegate void SaveHandler(object obj, string identifier, SaveGamePath path);
-        public delegate void LoadHandler(object loadedObj, string identifier, SaveGamePath path);
+        public delegate void SaveHandler(object obj, string path);
+        public delegate void LoadHandler(object loadedObj, string path);
 
         public static event SaveHandler OnSaving;
         public static event SaveHandler OnSaved;
@@ -19,15 +17,8 @@ namespace Decel
         public static SaveHandler SaveCallback;
         public static LoadHandler LoadCallback;
 
-        private static SaveGamePath _SavePath = SaveGamePath.PersistentDataPath;
         private static List<string> ignoredFiles = new List<string>() { "Player.log", "output_log.txt" };
         private static List<string> ignoredDirectories = new List<string>() { "Analytics" };
-
-        public static SaveGamePath SavePath
-        {
-            get { return _SavePath; }
-            set { _SavePath = value; }
-        }
 
         public static List<string> IgnoredFiles
         {
@@ -39,88 +30,111 @@ namespace Decel
             get { return ignoredDirectories; }
         }
 
-        #region Save
-        public static void Save<T>(string identifier, T obj)
+        public static List<string> ReadTextFile(string path, bool includeBlankLines = true)
         {
-            Save(identifier, obj, SavePath);
+            if (!path.StartsWith("/"))
+            {
+                path = $"{Application.dataPath}/Data/" + path;
+            }
+
+            List<string> lines = new List<string>();
+            try
+            {
+                using (StreamReader streamReader = new StreamReader(path))
+                {
+                    while (!streamReader.EndOfStream)
+                    {
+                        string line = streamReader.ReadLine();
+                        if (includeBlankLines || !string.IsNullOrWhiteSpace(line))
+                        {
+                            lines.Add(line);
+                        }
+                    }
+                }
+            }
+            catch (FileNotFoundException exception)
+            {
+                Debug.LogError($"File not found: {exception.FileName}");
+            }
+
+            return lines;
         }
 
-        public static void Save<T>(string identifier, T obj, SaveGamePath path)
+        public static List<string> ReadTextAsset(string path, bool includeBlankLines = true)
         {
-            if (string.IsNullOrEmpty(identifier))
+            TextAsset textAsset = Resources.Load<TextAsset>(path);
+            if (textAsset == null)
+            {
+                Debug.LogError($"Asset not found: {path}");
+                return null;
+            }
+
+            return ReadTextAsset(textAsset, includeBlankLines);
+        }
+
+        public static List<string> ReadTextAsset(TextAsset textAsset, bool includeBlankLines = true)
+        {
+            List<string> lines = new List<string>();
+            using (StringReader stringReader = new StringReader(textAsset.text))
+            {
+                while (stringReader.Peek() > -1)
+                {
+                    string line = stringReader.ReadLine();
+                    if (includeBlankLines || !string.IsNullOrWhiteSpace(line))
+                    {
+                        lines.Add(line);
+                    }
+                }
+            }
+
+            return lines;
+        }
+
+        public static void Save<T>(string path, T obj)
+        {
+            if (string.IsNullOrEmpty(path))
             {
                 throw new System.ArgumentNullException("identifier");
             }
             if (OnSaving != null)
             {
-                OnSaving(obj, identifier, path);
-            }
-
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
+                OnSaving(obj, path);
             }
             if (obj == null)
             {
                 obj = default;
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(filePath));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
 
             //Todo: add pretty text to parameters
             string data = JsonUtility.ToJson(obj, true);
-            File.WriteAllText(filePath, data);
+            File.WriteAllText(path, data);
 
             if (SaveCallback != null)
             {
-                SaveCallback.Invoke(obj, identifier, path);
+                SaveCallback.Invoke(obj, path);
             }
             if (OnSaved != null)
             {
-                OnSaved(obj, identifier, path);
+                OnSaved(obj, path);
             }
         }
-        #endregion
 
-        #region Load
-        public static T Load<T>(string identifier)
+        public static T Load<T>(string path)
         {
-            return Load<T>(identifier, default(T), SavePath);
+            return Load<T>(path, default);
         }
 
-        public static T Load<T>(string identifier, T defaultValue)
+        public static T Load<T>(string path, T defaultValue)
         {
-            return Load<T>(identifier, defaultValue, SavePath);
-        }
-
-        public static T Load<T>(string identifier, SaveGamePath savePath)
-        {
-            return Load<T>(identifier, default(T), savePath);
-        }
-
-        public static T Load<T>(string identifier, T defaultValue, SaveGamePath path)
-        {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrEmpty(path))
             {
                 throw new System.ArgumentNullException("identifier");
             }
             if (OnLoading != null)
             {
-                OnLoading(null, identifier, path);
+                OnLoading(null, path);
             }
             if (defaultValue == null)
             {
@@ -129,36 +143,16 @@ namespace Decel
 
             T result = defaultValue;
 
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
-            }
-            if (!Exists(filePath, path))
+            if (!Exists(path))
             {
                 Debug.LogWarningFormat(
                     "The specified identifier ({1}) does not exists. please use Exists () to check for existent before calling Load.\n" +
-                    "returning the default(T) instance.",
-                    filePath,
-                    identifier);
+                    "returning the default(T) instance.", path);
                 return result;
             }
 
             string data;
-            data = File.ReadAllText(filePath);
+            data = File.ReadAllText(path);
             result = JsonUtility.FromJson<T>(data);
 
             if (result == null)
@@ -169,132 +163,62 @@ namespace Decel
             {
                 LoadCallback.Invoke(
                     result,
-                    identifier,
                     path);
             }
             if (OnLoaded != null)
             {
                 OnLoaded(
                     result,
-                    identifier,
                     path);
             }
             return result;
         }
-        #endregion
 
-        public static bool Exists(string identifier)
+        public static bool Exists(string path)
         {
-            return Exists(identifier, SavePath);
-        }
-
-        public static bool Exists(string identifier, SaveGamePath path)
-        {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrEmpty(path))
             {
                 throw new System.ArgumentNullException("identifier");
             }
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
-            }
 
-            bool exists = Directory.Exists(filePath);
+            bool exists = Directory.Exists(path);
             if (!exists)
             {
-                exists = File.Exists(filePath);
+                exists = File.Exists(path);
             }
             return exists;
         }
 
-        public static void Delete(string identifier)
+        public static void Delete(string path)
         {
-            Delete(identifier, SavePath);
-        }
-
-        public static void Delete(string identifier, SaveGamePath path)
-        {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrEmpty(path))
             {
                 throw new System.ArgumentNullException("identifier");
             }
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
-            }
-            if (!Exists(filePath, path))
+            if (!Exists(path))
             {
                 return;
             }
 
-            var fileName = Path.GetFileName(filePath);
+            var fileName = Path.GetFileName(path);
             if (ignoredFiles.Contains(fileName) || ignoredDirectories.Contains(fileName))
             {
                 return;
             }
-            if (File.Exists(filePath))
-                File.Delete(filePath);
-            else if (Directory.Exists(filePath))
-                Directory.Delete(filePath, true);
+            if (File.Exists(path))
+                File.Delete(path);
+            else if (Directory.Exists(path))
+                Directory.Delete(path, true);
         }
 
-        public static void Clear()
-        {
-            DeleteAll(SavePath);
-        }
-
-        public static void Clear(SaveGamePath path)
+        public static void Clear(string path)
         {
             DeleteAll(path);
         }
 
-        public static void DeleteAll()
+        public static void DeleteAll(string path)
         {
-            DeleteAll(SavePath);
-        }
-
-        public static void DeleteAll(SaveGamePath path)
-        {
-            string dirPath = "";
-            switch (path)
-            {
-                case SaveGamePath.PersistentDataPath:
-                    dirPath = Application.persistentDataPath;
-                    break;
-                case SaveGamePath.DataPath:
-                    dirPath = Application.dataPath;
-                    break;
-            }
-
-            DirectoryInfo info = new DirectoryInfo(dirPath);
+            DirectoryInfo info = new DirectoryInfo(path);
             FileInfo[] files = info.GetFiles();
             for (int i = 0; i < files.Length; i++)
             {
@@ -315,108 +239,52 @@ namespace Decel
             }
         }
 
-        public static FileInfo[] GetFiles()
+        public static FileInfo[] GetFiles(string path)
         {
-            return GetFiles(string.Empty, SavePath);
-        }
-
-        public static FileInfo[] GetFiles(string identifier)
-        {
-            return GetFiles(identifier, SavePath);
-        }
-
-        public static FileInfo[] GetFiles(string identifier, SaveGamePath path)
-        {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrEmpty(path))
             {
-                identifier = string.Empty;
-            }
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
+                path = string.Empty;
             }
             FileInfo[] files = new FileInfo[0];
-            if (!Exists(filePath, path))
+            if (!Exists(path))
             {
                 return files;
             }
-            if (Directory.Exists(filePath))
+            if (Directory.Exists(path))
             {
-                DirectoryInfo info = new DirectoryInfo(filePath);
+                DirectoryInfo info = new DirectoryInfo(path);
                 files = info.GetFiles();
             }
             return files;
         }
 
-        public static DirectoryInfo[] GetDirectories()
+        public static DirectoryInfo[] GetDirectories(string path)
         {
-            return GetDirectories(string.Empty, SavePath);
-        }
-
-        public static DirectoryInfo[] GetDirectories(string identifier)
-        {
-            return GetDirectories(identifier, SavePath);
-        }
-
-        public static DirectoryInfo[] GetDirectories(string identifier, SaveGamePath path)
-        {
-            if (string.IsNullOrEmpty(identifier))
+            if (string.IsNullOrEmpty(path))
             {
-                identifier = string.Empty;
-            }
-            string filePath;
-            if (!IsFilePath(identifier))
-            {
-                switch (path)
-                {
-                    default:
-                    case SaveGamePath.PersistentDataPath:
-                        filePath = string.Format("{0}/{1}", Application.persistentDataPath, identifier);
-                        break;
-                    case SaveGamePath.DataPath:
-                        filePath = string.Format("{0}/{1}", Application.dataPath, identifier);
-                        break;
-                }
-            }
-            else
-            {
-                filePath = identifier;
+                path = string.Empty;
             }
             DirectoryInfo[] directories = new DirectoryInfo[0];
-            if (!Exists(filePath, path))
+            if (!Exists(path))
             {
                 return directories;
             }
-            if (Directory.Exists(filePath))
+            if (Directory.Exists(path))
             {
-                DirectoryInfo info = new DirectoryInfo(filePath);
+                DirectoryInfo info = new DirectoryInfo(path);
                 directories = info.GetDirectories();
             }
             return directories;
         }
 
-        public static bool IsFilePath(string str)
+        public static bool IsFilePath(string path)
         {
             bool result = false;
-            if (Path.IsPathRooted(str))
+            if (Path.IsPathRooted(path))
             {
                 try
                 {
-                    Path.GetFullPath(str);
+                    Path.GetFullPath(path);
                     result = true;
                 }
                 catch (System.Exception)

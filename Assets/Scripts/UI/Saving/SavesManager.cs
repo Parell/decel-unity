@@ -23,14 +23,19 @@ namespace Decel
             InitalizeSlots();
         }
 
+        public static string Path(int i)
+        {
+            return $"{Application.dataPath}/Data/save{i}.json";
+        }
+
         private void InitalizeSlots()
         {
             for (int i = 0; i < saveSlots.Length; i++)
             {
                 saveSlots[i].index = i;
-                if (FileManager.Exists("Data/save" + i + ".json"))
+                if (FileManager.Exists(Path(i)))
                 {
-                    var saveData = FileManager.Load<SaveData>("Data/save" + i + ".json");
+                    var saveData = FileManager.Load<SaveData>(Path(i));
                     saveSlots[i].isEmpty = false;
 
                     var date = saveData.date.ToString();

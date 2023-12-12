@@ -14,11 +14,11 @@ namespace Decel
         [SerializeField] private Slider voiceSlider;
 
         private Resolution[] resolutions;
-        private string saveFileName = "Data/configs.json";
+        private string path;
 
         private void Awake()
         {
-            FileManager.SavePath = SaveGamePath.DataPath;
+            path = $"{Application.dataPath}/Data/config.json";
             ResetResolutionDropdown();
             fullscreenToggle.onValueChanged.AddListener(Fullscreen);
             resolutionDropdown.onValueChanged.AddListener(Resolution);
@@ -27,7 +27,7 @@ namespace Decel
             musicSlider.onValueChanged.AddListener(MusicVolume);
             effectSlider.onValueChanged.AddListener(EffectsVolume);
 
-            if (!FileManager.Exists(saveFileName)) { ResetConfig(); }
+            if (!FileManager.Exists(path)) { ResetConfig(); }
             LoadConfig();
         }
 
@@ -105,12 +105,12 @@ namespace Decel
             configData.musicVolume = 1;
             configData.effectVolume = 1;
             configData.voiceVolume = 1;
-            FileManager.Save(saveFileName, configData);
+            FileManager.Save(path, configData);
         }
 
         private void LoadConfig()
         {
-            ConfigData configData = FileManager.Load<ConfigData>(saveFileName);
+            ConfigData configData = FileManager.Load<ConfigData>(path);
 
             resolutionDropdown.value = configData.resolution;
             Resolution(configData.resolution);
@@ -143,7 +143,7 @@ namespace Decel
             configData.musicVolume = musicSlider.value;
             configData.effectVolume = effectSlider.value;
             configData.voiceVolume = voiceSlider.value;
-            FileManager.Save(saveFileName, configData);
+            FileManager.Save(path, configData);
         }
 
         private struct ConfigData
