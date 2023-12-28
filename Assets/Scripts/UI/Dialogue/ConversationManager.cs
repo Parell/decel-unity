@@ -75,7 +75,7 @@ namespace Decel.Dialogue
                 dialogueManager.HideSpeakerName();
             }
 
-            //yield return BuildDialogue(line.dialogue);
+            yield return BuildLineSegments(line.dialogue);
 
             yield return WaitForInput();
         }
@@ -86,9 +86,12 @@ namespace Decel.Dialogue
             yield return null;
         }
 
-        private IEnumerator BuildDialogue(string line)
+        private IEnumerator BuildDialogue(string line, bool append = false)
         {
-            textArchitect.Build(line);
+            if (!append)
+                textArchitect.Build(line);
+            else
+                textArchitect.Append(line);
 
             while (textArchitect.isBuilding)
             {
@@ -106,6 +109,37 @@ namespace Decel.Dialogue
                     promptNext = false;
                 }
                 yield return null;
+            }
+        }
+
+        private IEnumerator BuildLineSegments(DialogueData line)
+        {
+            for (int i = 0; i < line.segments.Count; i++)
+            {
+                DialogueData.DialogueSegment segment = line.segments[i];
+
+                yield return WaitForDialogueSegmentSignalTrigger(segment);
+                //segment.startSignal == DialogueData.DialogueSegment.StartSignal.A || segment.startSignal == DialogueData.DialogueSegment.StartSignal.WA
+                yield return BuildDialogue(segment.dialogue, segment.append);
+            }
+
+            yield return null;
+        }
+
+        private IEnumerator WaitForDialogueSegmentSignalTrigger(DialogueData.DialogueSegment segment)
+        {
+            switch (segment.startSignal)
+            {
+                case DialogueData.DialogueSegment.StartSignal.C:
+                case DialogueData.DialogueSegment.StartSignal.A:
+                    yield return WaitForInput();
+                    break;
+                case DialogueData.DialogueSegment.StartSignal.WC:
+                case DialogueData.DialogueSegment.StartSignal.WA:
+                    yield return new WaitForSeconds(segment.signalDelay);
+                    break;
+                default:
+                    break;
             }
         }
 

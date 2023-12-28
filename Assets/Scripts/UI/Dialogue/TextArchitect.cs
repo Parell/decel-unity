@@ -13,7 +13,7 @@ namespace Decel.Dialogue
         public string currentText => Text.text;
         public string targetText { get; private set; } = "";
         public string preText { get; private set; } = "";
-        private int preTextLength = 0;
+        //private int preTextLength = 0;
 
         public string fullTargetText => preText + targetText;
 

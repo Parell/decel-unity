@@ -72,9 +72,10 @@ namespace Decel.Dialogue
         public struct DialogueSegment
         {
             public string dialogue;
-            public enum StartSignal { NONE, C, A, WA, WC }
+            public enum StartSignal { NONE, C, A, WC, WA }
             public StartSignal startSignal;
             public float signalDelay;
+            public bool append => startSignal == StartSignal.A || startSignal == StartSignal.WA;
         }
     }
 }

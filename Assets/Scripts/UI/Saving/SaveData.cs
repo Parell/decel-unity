@@ -6,12 +6,12 @@ namespace Decel
     public struct SaveData
     {
         public string characterName;
-        public int date;
-        public int time;
-        public int coins;
-        public int dialogueIndex;
-        public int[] reputations;
-        public int sceneIndex;
+        public ushort date;
+        public ushort time;
+        public ushort coins;
+        public ushort dialogueIndex;
+        public ushort[] reputations;
+        public ushort sceneIndex;
         public Vector3 position;
         public Quaternion rotation;
         public Quaternion stationRotation;
