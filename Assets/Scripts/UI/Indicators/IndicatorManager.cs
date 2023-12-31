@@ -49,7 +49,7 @@ namespace Decel
             {
                 Vector3 screenPosition = GetScreenPosition(mainCamera, target.transform.position);
                 bool isTargetVisible = IsTargetVisible(screenPosition);
-                float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromBody((Vector3)PhysicsManagerOld.MainBody.bodyData.position) : float.MinValue;// Gets the target distance from the camera.
+                float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromBody((Vector3)PhysicsManager.mainBody.bodyData.position) : float.MinValue;// Gets the target distance from the camera.
                 float relitiveVelocity = target.NeedVelocityText ? /*(float)PhysicsManager.MainBody.RelitiveVelocity(target.body, false).magnitude*/ 0 : float.MinValue;// Gets the target distance from the camera.
                 Indicator indicator = null;
 

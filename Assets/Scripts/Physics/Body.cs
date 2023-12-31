@@ -13,7 +13,6 @@ namespace Decel
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
-        public Vector3 force;
         public bool isKinematic => rigidbody.isKinematic;
 
         private void OnEnable()
@@ -88,11 +87,6 @@ namespace Decel
             }
         }
 
-        private void FixedUpdate()
-        {
-            AddForce(force, PhysicsManager.deltaTime);
-        }
-
         private void OnCollisionEnter(Collision collision)
         {
             ResolveCollision(collision);
@@ -101,30 +95,12 @@ namespace Decel
         private void OnCollisionStay(Collision collision)
         {
             ResolveCollision(collision);
+            VelociyShift();
         }
 
         private void OnCollisionExit(Collision collision)
         {
-            var relitiveVelocity = PhysicsManager.mainBody.isKinematic ? PhysicsManager.mainBody.bodyData.velocity : (Vector3d)PhysicsManager.mainBody.rigidbody.velocity;
-
-            if (relitiveVelocity.magnitude > 0)
-            {
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (i == PhysicsManager.mainBody.bodyData.index) { continue; }
-                    if (PhysicsManager.bodies[i].isKinematic)
-                    {
-                        PhysicsManager.bodies[i].bodyData.velocity -= relitiveVelocity;
-                    }
-                    else
-                    {
-                        PhysicsManager.bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
-                    }
-                }
-
-                PhysicsManager.mainBody.rigidbody.velocity = Vector3.zero;
-                PhysicsManager.mainBody.bodyData.velocity = Vector3d.zero;
-            }
+            VelociyShift();
 
             var relitivePosition = PhysicsManager.mainBody.rigidbody.position;
 
@@ -160,30 +136,52 @@ namespace Decel
             }
         }
 
+        private void VelociyShift()
+        {
+            var relitiveVelocity = PhysicsManager.mainBody.isKinematic ? PhysicsManager.mainBody.bodyData.velocity : (Vector3d)PhysicsManager.mainBody.rigidbody.velocity;
+
+            if (relitiveVelocity.magnitude > 0)
+            {
+                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+                {
+                    if (i == PhysicsManager.mainBody.bodyData.index) { continue; }
+                    if (PhysicsManager.bodies[i].isKinematic)
+                    {
+                        PhysicsManager.bodies[i].bodyData.velocity -= relitiveVelocity;
+                    }
+                    else
+                    {
+                        PhysicsManager.bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
+                    }
+                }
+
+                PhysicsManager.mainBody.rigidbody.velocity = Vector3.zero;
+                PhysicsManager.mainBody.bodyData.velocity = Vector3d.zero;
+            }
+        }
+
         public void AddForce(Vector3 force, float deltaTime)
         {
             if (isKinematic || celestial)
             {
                 if (this == PhysicsManager.mainBody)
                 {
-                    bodyData.acceleration += (Vector3d)force / bodyData.mass;
+                    bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
                 }
                 else
                 {
-                    var direction = (Vector3d)transform.TransformVector(force).normalized;
-                    bodyData.velocity += direction * (force.magnitude / bodyData.mass * deltaTime);
+                    bodyData.velocity += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
                 }
             }
             else
             {
                 if (this == PhysicsManager.mainBody)
                 {
-                    bodyData.acceleration += (Vector3d)force / bodyData.mass;
+                    bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
                 }
                 else
                 {
-                    var direction = transform.TransformVector(force).normalized;
-                    rigidbody.velocity += direction * (force.magnitude / rigidbody.mass * deltaTime);
+                    rigidbody.velocity += transform.TransformVector(force).normalized * (force.magnitude / rigidbody.mass * deltaTime);
                 }
             }
         }
@@ -280,36 +278,21 @@ namespace Decel
             }
         }
 
-        // public Vector3d RelitiveVelocity(Body referenceBody, bool realVelocity = false, bool rotatingFrame = false)
-        // {
-        // if (rotatingFrame)
-        // {
-        //     return Vector3d.Cross((Vector3d)referenceBody.bodyData.angularVelocity, referenceBody.bodyData.position - bodyData.position);
-        // }
+        public Vector3d RelitiveVelocity(Body referenceBody)
+        {
+            // if (rotatingFrame)
+            // {
+            //     return Vector3d.Cross((Vector3d)referenceBody.bodyData.angularVelocity, referenceBody.bodyData.position - bodyData.position);
+            // }
 
-        // if (realVelocity == true)
-        // {
-        //     if (referenceBody == null)
-        //     {
-        //         return bodyData.velocity - OriginManager.VelocityOrigin;
-        //     }
-        //     else
-        //     {
-        //         return bodyData.velocity - referenceBody.bodyData.velocity - OriginManager.VelocityOrigin;
-        //     }
-        // }
-        // else
-        // {
-        //     if (referenceBody == null)
-        //     {
-        //         return bodyData.velocity;
-        //     }
-        //     else
-        //     {
-        //         return bodyData.velocity - referenceBody.bodyData.velocity;
-        //     }
-        // }
-        //     return default;
-        // }
+            if (referenceBody)
+            {
+                return bodyData.velocity - referenceBody.bodyData.velocity;
+            }
+            else
+            {
+                return Vector3d.zero;
+            }
+        }
     }
 }
