@@ -12,9 +12,6 @@ EditorBuildSettings:
     path: Assets/Scenes/Title.unity
     guid: 21839d3b9eb8b7f448c82398a62b4e84
   - enabled: 1
-    path: Assets/Scenes/Station.unity
-    guid: a0975c1e23e8a0f44828e6e97011fb49
-  - enabled: 1
     path: Assets/Scenes/Game.unity
     guid: b354b2e544a284a4c897587153c91000
   - enabled: 1

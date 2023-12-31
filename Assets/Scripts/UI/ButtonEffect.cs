@@ -17,7 +17,7 @@ namespace Decel
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            text.text = "  " + originalText;
+            text.text = "   " + originalText + "";
         }
 
         public void OnPointerExit(PointerEventData eventData)

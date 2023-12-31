@@ -72,7 +72,7 @@ namespace Decel
             }
             else
             {
-                MenuManager.Instance.Play();
+                MenuManager.Instance.Play(2);
             }
         }
     }

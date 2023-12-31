@@ -37,7 +37,7 @@ namespace Decel
         {
             yield return SceneManager.LoadSceneAsync(0, 0);
             yield return new WaitUntil(MenuManagerIsInstanced);
-            MenuManager.Instance.Play();
+            MenuManager.Instance.Play(2);
             Destroy(gameObject);
 
             bool MenuManagerIsInstanced()

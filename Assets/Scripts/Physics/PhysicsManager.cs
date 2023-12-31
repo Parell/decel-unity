@@ -1,6 +1,4 @@
-using System.Collections;
 using System.Collections.Generic;
-using Unity.Jobs;
 using UnityEngine;
 
 namespace Decel
@@ -8,207 +6,161 @@ namespace Decel
     public class PhysicsManager : MonoBehaviour
     {
         public static PhysicsManager Instance;
-        [SerializeField] private Body mainBody;
-        [SerializeField] private float deltaTime = 1f / 10;
-        [SerializeField] private double currentTime;
-        [SerializeField] private int timeScale = 1;
-        private List<Body> bodies;
-        [SerializeField] private List<BodyData> bodyData;
-        [SerializeField] private bool aboutToCollide;
-        [SerializeField] private int velocityThreshold;
-        [SerializeField] private Vector3d velocityFrame;
-        [SerializeField] private int positionThreshold;
-        [SerializeField] private Vector3d positionFrame;
-        [SerializeField] private bool physicsStates;
-        [SerializeField] private int physicsRange = 10000;
+        [SerializeField] private Body _mainBody;
+        [SerializeField] private float _deltaTime = 1f / 10;
+        [SerializeField] private double _universeTime;
+        [SerializeField] private float timeScale = 1;
+        private List<Body> _bodies;
+        [SerializeField] private List<BodyData> _bodyData;
+        [SerializeField] private bool physicsState;
+        [SerializeField] private int physicsRange = 1000;
+        private int tightTimeScale;
+        private float looseTimeScale;
 
         private void Awake()
         {
             Instance = this;
-            Time.fixedDeltaTime = deltaTime;
+            Time.fixedDeltaTime = _deltaTime;
             FindBodies();
         }
 
         private void FixedUpdate()
         {
-            Physics.Simulate(Time.fixedDeltaTime);
+            timeScale = Mathf.Clamp(timeScale, 1, 100);
 
-            deltaTime = Time.fixedDeltaTime;
+            tightTimeScale = (int)timeScale;
+            looseTimeScale = 1 + timeScale - tightTimeScale;
+
+            Time.timeScale = looseTimeScale;
+
+            _deltaTime = Time.fixedDeltaTime * tightTimeScale * looseTimeScale;
+
+            _universeTime += _deltaTime;
+
+            Simulate(Time.fixedDeltaTime, tightTimeScale);
+        }
+
+        private void PhysicsState(int index)
+        {
+            if (!physicsState) { return; }
+
+            if ((mainBody.bodyData.position - bodies[index].bodyData.position).magnitude < physicsRange)
+            {
+                if (bodies[index].isKinematic && !_bodies[index].celestial)
+                {
+                    bodies[index].Collision(true);
+                }
+
+                // if (bodies[index].bodyData.canLand)
+                // {
+                //     bodies[index].bodyData.landed = false;
+                //     var position = bodies[index].bodyData.referenceBody.bodyData.position - bodies[index].bodyData.position;
+                //     var radius = Mathd.Sqrt(position.x * position.x + position.y * position.y + position.z * position.z);
+                //     var longitude = Mathd.Acos(position.z / radius);
+                //     var latitude = position.y * Mathd.Acos(position.x / Mathd.Sqrt(position.x * position.x + position.y * position.y));
+                //     bodies[index].bodyData.coordinates = new Vector3d(longitude, latitude, radius);
+                // }
+            }
+            else
+            {
+                if (!bodies[index].isKinematic)
+                {
+                    bodies[index].Collision(false);
+                }
+
+                // if (bodies[index].bodyData.canLand)
+                // {
+                //     bodies[index].bodyData.landed = true;
+                //     var coordinates = bodies[index].bodyData.coordinates;
+                //     var x = coordinates.z * Mathd.Sin(coordinates.x) * Mathd.Cos(coordinates.y);
+                //     var y = coordinates.z * Mathd.Sin(coordinates.x) * Mathd.Sin(coordinates.y);
+                //     var z = coordinates.z * Mathd.Cos(coordinates.x);
+                //     bodies[index].bodyData.position = new Vector3d(x, y, z) + bodies[index].bodyData.referenceBody.bodyData.position;
+                // }
+            }
+        }
+
+        private void Simulate(float deltaTime, int timeScale)
+        {
+            Physics.Simulate(deltaTime);
 
             for (int i = 0; i < timeScale; i++)
             {
-                currentTime += deltaTime;
-                for (int j = 0; j < bodies.Count; j++)
+                _mainBody.bodyData.acceleration += Acceleration(_mainBody.bodyData.index, _mainBody.bodyData.position);
+
+                for (int j = 0; j < _bodies.Count; j++)
                 {
-                    if (physicsStates)
+                    PhysicsState(j);
+
+                    if (!_bodies[j].isKinematic)
                     {
-                        if (!bodies[j].celestial && (mainBody.bodyData.position - bodies[j].bodyData.position).magnitude < physicsRange)
-                        {
-                            if (bodies[j].bodyData.landed)
-                            {
-                                bodies[j].bodyData.landedLock = false;
-
-                                var position = bodies[j].bodyData.landedBody.bodyData.position - bodies[j].bodyData.position;
-
-                                var radius = Mathd.Sqrt(position.x * position.x + position.y * position.y + position.z * position.z);
-                                var longitude = Mathd.Acos(position.z / radius);
-                                var latitude = position.y * Mathd.Acos(position.x / Mathd.Sqrt(position.x * position.x + position.y * position.y));
-
-                                bodies[j].bodyData.coordinates = new Vector3d(longitude, latitude, radius);
-                            }
-
-                            if (bodies[j].highPhysics)
-                            {
-                                bodies[j].PhysicsMode(false);
-                            }
-                        }
-                        else
-                        {
-                            if (bodies[j].bodyData.landed)
-                            {
-                                bodies[j].bodyData.landedLock = true;
-                                var coordinates = bodies[j].bodyData.coordinates;
-
-                                var x = coordinates.z * Mathd.Sin(coordinates.x) * Mathd.Cos(coordinates.y);
-                                var y = coordinates.z * Mathd.Sin(coordinates.x) * Mathd.Sin(coordinates.y);
-                                var z = coordinates.z * Mathd.Cos(coordinates.x);
-
-                                bodies[j].bodyData.position = new Vector3d(x, y, z) + bodies[j].bodyData.landedBody.bodyData.position;
-                            }
-
-                            if (bodyData[j].landedLock)
-                            {
-                                bodies[j].rigidbody.MovePosition((Vector3)bodyData[j].position);
-                            }
-
-                            if (!bodies[j].highPhysics)
-                            {
-                                bodies[j].PhysicsMode(true);
-                            }
-                        }
+                        _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
                     }
 
-                    if (bodies[j].bodyData.landedLock) { continue; }
+                    if (_bodies[j] == _mainBody) { continue; }
 
-                    UpdateVelocityFrame();
-                    UpdatePositionFrame();
+                    var acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
+                    _bodyData[j].acceleration = acceleration;
 
-                    var next = Integrate(j, bodyData, deltaTime);
-                    bodyData[j].position += next.position;
-                    bodyData[j].velocity += next.velocity;
-                    bodyData[j].acceleration = next.acceleration;
-
-                    if (bodies[j].highPhysics)
+                    if (!_bodies[j].isKinematic)
                     {
-                        bodies[j].rigidbody.MovePosition((Vector3)bodyData[j].position);
-                        var nextRotation = IntegrateRotatation(bodies[j].rigidbody.rotation,
-                        bodyData[j].angularVelocity, deltaTime);
-                        bodies[j].rigidbody.MoveRotation(nextRotation);
+                        _bodies[j].rigidbody.AddForce((Vector3)acceleration, ForceMode.Acceleration);
+                        _bodyData[j].position = (Vector3d)_bodies[j].rigidbody.position;
+                        _bodyData[j].velocity = (Vector3d)_bodies[j].rigidbody.velocity;
                     }
                     else
                     {
-                        bodyData[j].position = (Vector3d)bodies[j].rigidbody.position;
-                        bodyData[j].velocity = (Vector3d)bodies[j].rigidbody.velocity;
-                        bodyData[j].angularVelocity = bodies[j].rigidbody.angularVelocity;
-                        bodies[j].rigidbody.AddForce((Vector3)bodyData[j].acceleration, ForceMode.Acceleration);
-                    }
+                        var next = IntegrateMotion(j, deltaTime, acceleration);
+                        _bodyData[j].position += next.position;
+                        _bodyData[j].velocity += next.velocity;
 
-                    // if (bodies[j].scaledTransform)
-                    // {
-                    //     //var newPosition = (bodies[k].rigidbody.position + (Vector3)OriginManager.LocalOrigin) * Constant.SCALE - (Vector3)OriginManager.ScaledOrigin;
-                    //     //bodies[k].scaledTransform.SetPositionAndRotation(newPosition, bodies[k].rigidbody.rotation);
-                    // }
+                        _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
+                        _bodies[j].rigidbody.MoveRotation(IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, deltaTime));
+                    }
                 }
+                _mainBody.bodyData.acceleration = Vector3d.zero;
             }
         }
 
-        private void UpdateVelocityFrame()
+        private Vector3d Acceleration(int index, Vector3d position)
         {
-            var relitiveVelocity = mainBody.highPhysics ? mainBody.bodyData.velocity
-            : (Vector3d)mainBody.rigidbody.velocity;
-
-            if (relitiveVelocity.magnitude >= velocityThreshold && !aboutToCollide)
+            Vector3d gravity = Vector3d.zero;
+            for (int i = 0; i < _bodies.Count; i++)
             {
-                for (int i = 0; i < bodies.Count; i++)
-                {
-                    if (i == mainBody.bodyData.index) { continue; }
-                    if (bodies[i].highPhysics == false)
-                    {
-                        bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
-                    }
-                    else
-                    {
-                        bodies[i].bodyData.velocity -= relitiveVelocity;
-                    }
-                }
-
-                velocityFrame += relitiveVelocity;
-                mainBody.rigidbody.velocity = Vector3.zero;
-                mainBody.bodyData.velocity = Vector3d.zero;
+                if (i == index) { continue; }
+                if (_bodyData[i].mass < 1e9) { continue; }
+                Vector3d r1 = _bodyData[i].position - position;
+                if (r1.magnitude == 0) { continue; }
+                gravity += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
             }
+            return gravity;
         }
 
-        private void UpdatePositionFrame()
+        private (Vector3d position, Vector3d velocity) IntegrateMotion(int index, float deltaTime, Vector3d acceleration)
         {
-            var relitivePosition = mainBody.rigidbody.position;
-
-            if (relitivePosition.magnitude >= positionThreshold)
-            {
-                for (int i = 0; i < bodies.Count; i++)
-                {
-                    if (i == mainBody.bodyData.index) { continue; }
-
-                    bodies[i].bodyData.position = (Vector3d)(bodies[i].rigidbody.position - relitivePosition);
-                    bodies[i].rigidbody.MovePosition(bodies[i].rigidbody.position - relitivePosition);
-                }
-
-                positionFrame += (Vector3d)relitivePosition;
-                mainBody.bodyData.position = Vector3d.zero;
-                mainBody.rigidbody.MovePosition(Vector3.zero);
-            }
-        }
-
-        private (Vector3d position, Vector3d velocity, Vector3d acceleration) Integrate(int index, List<BodyData> bodyData, float deltaTime)
-        {
-            Vector3d NextAcceleration(Vector3d position)
-            {
-                Vector3d gravityAcceleration = Vector3d.zero;
-                for (int i = 0; i < bodyData.Count; i++)
-                {
-                    if (i == index) { continue; }
-                    Vector3d r1 = bodyData[i].position - position;
-
-                    if (r1.magnitude == 0) { continue; }
-                    if (bodyData[i].mass < 1e9) { continue; }
-                    gravityAcceleration += r1.normalized * Constant.G * bodyData[i].mass / r1.sqrMagnitude;
-                }
-                return gravityAcceleration;
-            }
-
             Vector3d Velocity(Vector3d position, float deltaTime)
             {
-                return bodyData[index].velocity + (NextAcceleration(position) * deltaTime);
+                return _bodyData[index].velocity + (Acceleration(index, position) * deltaTime);
             }
 
-            Vector3d Acceleration(Vector3d acceleration, Vector3d velocity, float deltaTime)
+            Vector3d NextAcceleration(Vector3d acceleration, Vector3d velocity, float deltaTime)
             {
-                return acceleration + (NextAcceleration(bodyData[index].position + (velocity * deltaTime)) * deltaTime);
+                return acceleration + (Acceleration(index, _bodyData[index].position + (velocity * deltaTime)) * deltaTime);
             }
 
-            Vector3d k1, k2, k3, k4, position, velocity, acceleration;
+            Vector3d k1, k2, k3, k4, position, velocity;
             {
-                acceleration = NextAcceleration(bodyData[index].position);
-                k1 = Acceleration(acceleration, bodyData[index].velocity, 0);
-                k2 = Acceleration(acceleration, bodyData[index].velocity + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
-                k3 = Acceleration(acceleration, bodyData[index].velocity + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
-                k4 = Acceleration(acceleration, bodyData[index].velocity + (deltaTime * -k3), deltaTime);
+                k1 = NextAcceleration(acceleration, _bodyData[index].velocity, 0);
+                k2 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
+                k3 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
+                k4 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * -k3), deltaTime);
                 velocity = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
-                k1 = Velocity(bodyData[index].position, 0);
-                k2 = Velocity(bodyData[index].position + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
-                k3 = Velocity(bodyData[index].position + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
-                k4 = Velocity(bodyData[index].position + (deltaTime * -k3), deltaTime);
+                k1 = Velocity(_bodyData[index].position, 0);
+                k2 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
+                k3 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
+                k4 = Velocity(_bodyData[index].position + (deltaTime * -k3), deltaTime);
                 position = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
-                return (position, velocity, acceleration);
+                return (position, velocity);
             }
         }
 
@@ -228,33 +180,21 @@ namespace Decel
             return quaternion;
         }
 
-        // public static double MassOfSphere(float surfaceGravity, float radius)
-        // {
-        //     return surfaceGravity * (radius * radius) / Constant.G;
-        // }
+        private void FindBodies()
+        {
+            _bodies = FindObjectsOfType<Body>().ToList();
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                _bodies[i].bodyData.index = i;
+                _bodyData.Add(_bodies[i].bodyData);
+            }
+        }
 
-        // public static Bounds LocalBounds(Transform transform)
-        // {
-        //     Transform parent = transform.Find("Visuals");
-        //     Bounds bounds = new Bounds(parent.position, Vector3.zero);
-        //     Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
-        //     foreach (Renderer renderer in renderers)
-        //     {
-        //         if (renderer.gameObject.activeSelf == false) { continue; }
-        //         Bounds nextBounds = renderer.bounds;
-        //         Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
-        //         Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
-        //         bounds.Encapsulate(parent.InverseTransformPoint(min));
-        //         bounds.Encapsulate(parent.InverseTransformPoint(max));
-        //     }
-        //     return bounds;
-        // }
-
-        public static Body ClosestBody(Body currentBody)
+        public Body ClosestBody(Body currentBody)
         {
             Body bestTarget = null;
             double closestDistanceSqr = Mathf.Infinity;
-            foreach (Body body in Bodies)
+            foreach (Body body in bodies)
             {
                 if (currentBody == body) { continue; }
                 Vector3d currentPosition = currentBody.bodyData.position;
@@ -269,7 +209,7 @@ namespace Decel
             return bestTarget;
         }
 
-        public static double RaycastDistance(Body currentBody, Body closestBody)
+        public double RaycastDistance(Body currentBody, Body closestBody)
         {
             if (closestBody == null) { return Mathf.Infinity; }
             Vector3 currentPosition = (Vector3)currentBody.bodyData.position;
@@ -282,22 +222,6 @@ namespace Decel
             return Mathf.Infinity;
         }
 
-        public void AddBody(Body body, Vector3d position, Vector3d velocity)
-        {
-            body.bodyData.position = position;
-
-            if (body.highPhysics == false)
-            {
-                body.rigidbody.velocity = (Vector3)velocity;
-            }
-            else
-            {
-                body.bodyData.velocity = velocity;
-            }
-            bodies.Add(body);
-            bodyData.Add(body.bodyData);
-        }
-
         public void RemoveBody(Body body, bool destroyObject)
         {
             if (destroyObject)
@@ -308,60 +232,50 @@ namespace Decel
                 }
                 Destroy(body.gameObject);
             }
-            bodyData.Remove(body.bodyData);
+            _bodyData.Remove(body.bodyData);
             bodies.Remove(body);
         }
 
-        public void FindBodies()
+        public void AddBody(Body body, Vector3d position, Vector3d velocity)
         {
-            bodies = FindObjectsOfType<Body>().ToList();
-            for (int i = 0; i < bodies.Count; i++)
+            body.bodyData.position = position;
+
+            if (body.isKinematic)
             {
-                bodies[i].bodyData.index = i;
-                bodyData.Add(bodies[i].bodyData);
+                body.bodyData.velocity = velocity;
             }
+            else
+            {
+                body.rigidbody.velocity = (Vector3)velocity;
+            }
+            bodies.Add(body);
+            _bodyData.Add(body.bodyData);
         }
 
-        public static Body MainBody
+        public static Body mainBody
         {
-            get { return Instance.mainBody ? Instance.mainBody : null; }
-            set { Instance.mainBody = value; }
+            get { return Instance._mainBody; }
+            set { Instance._mainBody = value; }
         }
 
-        public static List<Body> Bodies
+        public static List<Body> bodies
         {
-            get { return Instance.bodies; }
+            get { return Instance._bodies; }
         }
 
-        public static List<BodyData> BodyData
+        public static List<BodyData> bodyData
         {
-            get { return Instance.bodyData; }
+            get { return Instance._bodyData; }
         }
 
-        public static double CurrentTime
+        public static double universeTime
         {
-            get { return Instance.currentTime; }
+            get { return Instance._universeTime; }
         }
 
-        public static float DeltaTime
+        public static float deltaTime
         {
-            get { return Instance.deltaTime; }
-        }
-
-        public static int TimeScale
-        {
-            get { return Instance.timeScale; }
-            set { Instance.timeScale = value; }
-        }
-
-        public static Vector3d PositionFrame
-        {
-            get { return Instance.positionFrame; }
-        }
-
-        public static Vector3d VelocityFrame
-        {
-            get { return Instance.velocityFrame; }
+            get { return Instance._deltaTime; }
         }
     }
 }
