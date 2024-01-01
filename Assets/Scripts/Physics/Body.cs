@@ -9,11 +9,22 @@ namespace Decel
         public bool celestial;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
+        [SerializeField] private Body parentBody;
+        [SerializeField] private BodyData.Keplerian keplerian;
         private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
         public bool isKinematic => rigidbody.isKinematic;
+
+        private void OnDrawGizmos()
+        {
+            if (inEditor && parentBody && celestial)
+            {
+                Gizmos.color = new Color(1, 1, 1, 0.05f);
+                Gizmos.DrawSphere(scaledTransform.position, (float)keplerian.sphereOfInfluence * Constant.INVERSE_SCALE);
+            }
+        }
 
         private void OnEnable()
         {
@@ -78,6 +89,11 @@ namespace Decel
                     transform.position = (Vector3)bodyData.position;
                     if (scaledTransform == null) { return; }
                     scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
+                }
+
+                if (parentBody)
+                {
+                    keplerian.CartesianToKeplerian(bodyData, parentBody.bodyData);
                 }
             }
 

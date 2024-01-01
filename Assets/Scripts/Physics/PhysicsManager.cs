@@ -16,19 +16,24 @@ namespace Decel
         [SerializeField] private int physicsRange = 1000;
         private int tightTimeScale;
         private float looseTimeScale;
+        private bool hasInitalized;
 
         private void Awake()
         {
             Instance = this;
             Time.fixedDeltaTime = _deltaTime;
             FindBodies();
-
-            VelociyShift();
-            PositionShift();
         }
 
         private void FixedUpdate()
         {
+            if (!hasInitalized)
+            {
+                VelociyShift();
+                PositionShift();
+                hasInitalized = true;
+            }
+
             timeScale = Mathf.Clamp(timeScale, 1, 100);
 
             tightTimeScale = (int)timeScale;
