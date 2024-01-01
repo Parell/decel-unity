@@ -17,29 +17,15 @@ namespace Decel
         private Vector3 lastScaledTransfromPostion;
         public bool isKinematic => rigidbody.isKinematic;
 
-        private void OnDrawGizmos()
-        {
-            if (inEditor && parentBody && celestial)
-            {
-                Gizmos.color = new Color(1, 1, 1, 0.05f);
-                Gizmos.DrawSphere(scaledTransform.position, (float)keplerian.sphereOfInfluence * Constant.INVERSE_SCALE);
-            }
-        }
-
         private void OnEnable()
         {
             inEditor = Application.isEditor && !Application.isPlaying ? true : false;
             if (inEditor)
             {
-                rigidbody = GetComponent<Rigidbody>();
                 if (scaledTransform && !scaledTransform.gameObject.activeSelf)
                 {
                     scaledTransform.gameObject.SetActive(true);
                 }
-            }
-            else
-            {
-                Collision(true);
             }
         }
 
@@ -96,11 +82,6 @@ namespace Decel
                     keplerian.CartesianToKeplerian(bodyData, parentBody.bodyData);
                 }
             }
-
-            if (Input.GetKeyDown(KeyCode.Space))
-            {
-                Collision(isKinematic ? !isKinematic : true);
-            }
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -110,20 +91,17 @@ namespace Decel
 
         private void OnCollisionStay(Collision collision)
         {
-            ResolveCollision(collision.impulse);
-            PhysicsManager.Instance.VelociyShift();
+            ResolveCollision(collision.impulse, true, true);
         }
 
         private void OnCollisionExit(Collision collision)
         {
-            PhysicsManager.Instance.VelociyShift();
-            PhysicsManager.Instance.PositionShift();
+            ResolveCollision(collision.impulse, true, true);
         }
 
-        private void ResolveCollision(Vector3 impulse)
+        private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {
             if (this != PhysicsManager.mainBody) { return; }
-
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
                 if (PhysicsManager.bodies[i].isKinematic)
@@ -134,6 +112,16 @@ namespace Decel
                 {
                     PhysicsManager.bodies[i].rigidbody.velocity -= impulse / rigidbody.mass;
                 }
+            }
+
+            if (velocityShift)
+            {
+                PhysicsManager.Instance.VelociyShift();
+            }
+
+            if (positionShift)
+            {
+                PhysicsManager.Instance.PositionShift();
             }
         }
 
@@ -163,7 +151,7 @@ namespace Decel
             }
         }
 
-        // private void OnCollisionStay(Collision collision)
+        // private void OnCollisionStay(Collision collision) // planet landing
         // {
         //     if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
         //     {
@@ -207,21 +195,17 @@ namespace Decel
             }
 
             rigidbody.mass = (float)bodyData.mass;
+            rigidbody.angularVelocity = bodyData.angularVelocity;
+            rigidbody.velocity = (Vector3)bodyData.velocity;
+            rigidbody.position = (Vector3)bodyData.position;
+
             if (state)
             {
-                rigidbody.angularVelocity = bodyData.angularVelocity;
-                rigidbody.velocity = (Vector3)bodyData.velocity;
-                rigidbody.position = (Vector3)bodyData.position;
-
                 rigidbody.isKinematic = false;
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
             else
             {
-                bodyData.angularVelocity = rigidbody.angularVelocity;
-                bodyData.velocity = (Vector3d)rigidbody.velocity;
-                bodyData.position = (Vector3d)rigidbody.position;
-
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rigidbody.isKinematic = true;
             }

@@ -1,29 +1,24 @@
 # Plot
-- Scene 1
-    Fade out from menu into a fade in. Dialogue text reads "2499" in small text "Child Soilder Day 3000" "Some where near planet"
-    While this happens the camera pans towards the catwalk between your ship and the enemy's ship. "Comms: Move to engineering, their attempting to over heat there engine, use wasd to move to the airlock, and quickly".
+Act 1 - Tutorial, War child, damaged goods, Student. "MC wishes for freedom, young enough for war, to young to choose"
+    - Learning the controls
+        - Introduced to a energetic comms / engineer guy "Mr.Comms" he's about the adventure and has a hard time with the controls.
+        - After hailing a ship with a destress call about an injured crew member insisting "they dont have enough thrust gravity to help stop their crew members bleeding" a deceleration quick deceleration later and were there. "Mr.Comms" will run you through movement controls of the ship disguised as a mantainance check on new controls.
+        - You will then be tasked with bring the two ships near each other. "Mr.Comms" suit you time to give some medical assistance.
+        - You approach the door way form the catwalk.
+    - Learn the reserved nature of the MC
+        - MC reactions are robotic in nature theirs a lack of fear.
+        - Gun fire opens up at the airlock as the ship accelerates at about 6g's, the player is directed to the CIC by "Mr.Comms" he's worried about an over heat hazard. You gun and staggers your walk into a CIC a deck up. Your shot as the ships drive cook and cause a propellant tank to burst, causing the ships to spin.
+        - "Mr.Comms" crashes into the side of the cargo section. You EVA back to your ship and find "Mr.Comms dead," you interact with radio to put out a destress call.
+Act 2 - Meet cast and show off the station "and MC's fitness?" Meet the principal and learn your mission
+Act 3 - Deal with a benign minor antagonist, what makes the player special? "Prowess, Bravery, Calm"
+Act 4 - The world burns / terrorist plot, loss of life and freedom of choice.
+Act 5 - Find and kill the right snitch "Good or Bad ending"
 
-    Shoot one floor down to engineering movement is slowed by the acceleration.
-
-    Hand gets burned shutting down reactor. Zoom out to ship.
-    Engine shutsdown, thrown into a spin.
-
-    Fade black
-    
-    "In a world that burns what are your actions"
-    "Time passes"
-
-    Fade to station docking sequence, slowest pace as possible.
-
-    Player steps off ship, and into station scene.
 - Scene 2
     "Player: Someone is supposed to meet you at the dock, they said they would have a sign".
     Whats your Name prompt.
     "Emma: Hi im Emilia, call me Emma, I'm here to show you around, If you don't mind, where did you come from?"
     "Player: "
-    
-
-
 - Welcome the students
     - Introduce station locations
     - Introduce dorm building
