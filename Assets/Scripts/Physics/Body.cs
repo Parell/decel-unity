@@ -64,20 +64,20 @@ namespace Decel
                     lastTransformPostion = transform.position;
                     bodyData.position = (Vector3d)transform.position;
                     if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.SCALE;
+                    scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
                 else if (scaledTransform != null && scaledTransform.position != lastScaledTransfromPostion)
                 {
                     lastScaledTransfromPostion = scaledTransform.position;
-                    bodyData.position = (Vector3d)scaledTransform.position / Constant.SCALE;
-                    transform.position = scaledTransform.position / Constant.SCALE;
+                    bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
+                    transform.position = scaledTransform.position * Constant.SCALE;
                 }
                 else if (bodyData.position != lastBodyDataPostion)
                 {
                     lastBodyDataPostion = bodyData.position;
                     transform.position = (Vector3)bodyData.position;
                     if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.SCALE;
+                    scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
             }
 
@@ -89,37 +89,22 @@ namespace Decel
 
         private void OnCollisionEnter(Collision collision)
         {
-            ResolveCollision(collision);
+            ResolveCollision(collision.impulse);
         }
 
         private void OnCollisionStay(Collision collision)
         {
-            ResolveCollision(collision);
-            VelociyShift();
+            ResolveCollision(collision.impulse);
+            PhysicsManager.Instance.VelociyShift();
         }
 
         private void OnCollisionExit(Collision collision)
         {
-            VelociyShift();
-
-            var relitivePosition = PhysicsManager.mainBody.rigidbody.position;
-
-            if (relitivePosition.magnitude > 0)
-            {
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (i == PhysicsManager.mainBody.bodyData.index) { continue; }
-
-                    PhysicsManager.bodies[i].bodyData.position = (Vector3d)(PhysicsManager.bodies[i].rigidbody.position - relitivePosition);
-                    PhysicsManager.bodies[i].rigidbody.MovePosition(PhysicsManager.bodies[i].rigidbody.position - relitivePosition);
-                }
-
-                PhysicsManager.mainBody.bodyData.position = Vector3d.zero;
-                PhysicsManager.mainBody.rigidbody.MovePosition(Vector3.zero);
-            }
+            PhysicsManager.Instance.VelociyShift();
+            PhysicsManager.Instance.PositionShift();
         }
 
-        private void ResolveCollision(Collision collision)
+        private void ResolveCollision(Vector3 impulse)
         {
             if (this != PhysicsManager.mainBody) { return; }
 
@@ -127,36 +112,12 @@ namespace Decel
             {
                 if (PhysicsManager.bodies[i].isKinematic)
                 {
-                    PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)collision.impulse / bodyData.mass;
+                    PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
                 }
                 else
                 {
-                    PhysicsManager.bodies[i].rigidbody.velocity -= collision.impulse / rigidbody.mass;
+                    PhysicsManager.bodies[i].rigidbody.velocity -= impulse / rigidbody.mass;
                 }
-            }
-        }
-
-        private void VelociyShift()
-        {
-            var relitiveVelocity = PhysicsManager.mainBody.isKinematic ? PhysicsManager.mainBody.bodyData.velocity : (Vector3d)PhysicsManager.mainBody.rigidbody.velocity;
-
-            if (relitiveVelocity.magnitude > 0)
-            {
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (i == PhysicsManager.mainBody.bodyData.index) { continue; }
-                    if (PhysicsManager.bodies[i].isKinematic)
-                    {
-                        PhysicsManager.bodies[i].bodyData.velocity -= relitiveVelocity;
-                    }
-                    else
-                    {
-                        PhysicsManager.bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
-                    }
-                }
-
-                PhysicsManager.mainBody.rigidbody.velocity = Vector3.zero;
-                PhysicsManager.mainBody.bodyData.velocity = Vector3d.zero;
             }
         }
 
@@ -224,7 +185,7 @@ namespace Decel
         {
             if (celestial)
             {
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 rigidbody.isKinematic = true;
                 return;
             }
@@ -250,6 +211,7 @@ namespace Decel
             }
         }
 
+        [ContextMenu("Create Scaled")]
         public void CreateScaled()
         {
             DeleteScaled();
@@ -262,6 +224,7 @@ namespace Decel
             scaledTransform.localRotation = transform.localRotation;
         }
 
+        [ContextMenu("Delete Scaled")]
         public void DeleteScaled()
         {
             if (scaledTransform != null)

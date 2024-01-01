@@ -14,7 +14,7 @@ namespace Decel
             scaledCamera = GetComponent<Camera>();
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             transform.SetPositionAndRotation(farCamera.transform.position * Constant.INVERSE_SCALE, farCamera.transform.rotation);
 

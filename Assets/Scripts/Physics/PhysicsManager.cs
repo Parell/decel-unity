@@ -22,6 +22,9 @@ namespace Decel
             Instance = this;
             Time.fixedDeltaTime = _deltaTime;
             FindBodies();
+
+            VelociyShift();
+            PositionShift();
         }
 
         private void FixedUpdate()
@@ -117,6 +120,11 @@ namespace Decel
                         _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
                         _bodies[j].rigidbody.MoveRotation(IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, deltaTime));
                     }
+
+                    if (bodies[j].scaledTransform)
+                    {
+                        bodies[j].scaledTransform.SetPositionAndRotation(bodies[j].rigidbody.position * Constant.INVERSE_SCALE, bodies[j].rigidbody.rotation);
+                    }
                 }
                 _mainBody.bodyData.acceleration = Vector3d.zero;
             }
@@ -178,6 +186,49 @@ namespace Decel
             quaternion *= rotation;
             quaternion.Normalize();
             return quaternion;
+        }
+
+        public void VelociyShift()
+        {
+            var relitiveVelocity = mainBody.isKinematic ? mainBody.bodyData.velocity : (Vector3d)mainBody.rigidbody.velocity;
+
+            if (relitiveVelocity.magnitude > 0)
+            {
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    if (i == mainBody.bodyData.index) { continue; }
+                    if (bodies[i].isKinematic)
+                    {
+                        bodies[i].bodyData.velocity -= relitiveVelocity;
+                    }
+                    else
+                    {
+                        bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
+                    }
+                }
+
+                mainBody.rigidbody.velocity = Vector3.zero;
+                mainBody.bodyData.velocity = Vector3d.zero;
+            }
+        }
+
+        public void PositionShift()
+        {
+            var relitivePosition = mainBody.rigidbody.position;
+
+            if (relitivePosition.magnitude > 0)
+            {
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    if (i == mainBody.bodyData.index) { continue; }
+
+                    bodies[i].bodyData.position = (Vector3d)(bodies[i].rigidbody.position - relitivePosition);
+                    bodies[i].rigidbody.MovePosition(bodies[i].rigidbody.position - relitivePosition);
+                }
+
+                mainBody.bodyData.position = Vector3d.zero;
+                mainBody.rigidbody.MovePosition(Vector3.zero);
+            }
         }
 
         private void FindBodies()

@@ -1,6 +1,6 @@
 {
     "resolution": 12,
-    "framerate": 60,
+    "framerate": 10000,
     "fullscreen": true,
     "vsync": true,
     "musicVolume": 1.0,
