@@ -20,8 +20,6 @@ namespace Decel
 
         public static System.Action<IndicatorTarget, bool> TargetStateChanged;
 
-
-
         void OnEnable()
         {
             mainCamera = Camera.main;

@@ -26,7 +26,7 @@ namespace Decel
         [ContextMenu("Create Visual")]
         private void CreateVisual()
         {
-            DestroyImmediate(localMesh);
+            DeleteVisual();
 
             if (localMesh == null)
             {
@@ -43,6 +43,7 @@ namespace Decel
                     var meshFilter = localMesh.AddComponent<MeshFilter>();
                     var meshRenderer = localMesh.AddComponent<MeshRenderer>();
                     var meshCollider = localMesh.AddComponent<MeshCollider>();
+                    meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
 
                     meshFilter.sharedMesh = mesh;
                     meshRenderer.sharedMaterial = material;

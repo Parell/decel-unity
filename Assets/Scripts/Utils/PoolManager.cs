@@ -84,7 +84,7 @@ namespace Decel
             {
                 var go = Object.Instantiate(this.pooledPrefab);
                 disabled.Enqueue(go);
-                go.transform.parent = parent.transform;
+                go.transform.SetParent(parent.transform, false);
                 go.SetActive(false);
                 PoolManager.poolByGameObject.Add(go, this);
             }

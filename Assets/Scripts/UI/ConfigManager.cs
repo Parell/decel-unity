@@ -99,7 +99,7 @@ namespace Decel
 
             ConfigData configData;
             configData.resolution = resolutionIndex;
-            configData.framerate = 10000;
+            configData.framerate = 60;
             configData.fullscreen = true;
             configData.vsync = true;
             configData.musicVolume = 1;
@@ -137,7 +137,7 @@ namespace Decel
         {
             ConfigData configData;
             configData.resolution = resolutionDropdown.value;
-            configData.framerate = 10000;
+            configData.framerate = 60;
             configData.fullscreen = fullscreenToggle.isOn;
             configData.vsync = vsyncToggle.isOn;
             configData.musicVolume = musicSlider.value;

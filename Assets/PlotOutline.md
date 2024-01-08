@@ -10,6 +10,7 @@ Act 1 - Tutorial, War child, damaged goods, Student. "MC wishes for freedom, you
         - Gun fire opens up at the airlock as the ship accelerates at about 6g's, the player is directed to the CIC by "Mr.Comms" he's worried about an over heat hazard. You gun and staggers your walk into a CIC a deck up. Your shot as the ships drive cook and cause a propellant tank to burst, causing the ships to spin.
         - "Mr.Comms" crashes into the side of the cargo section. You EVA back to your ship and find "Mr.Comms dead," you interact with radio to put out a destress call.
 Act 2 - Meet cast and show off the station "and MC's fitness?" Meet the principal and learn your mission
+    - Here news report of what happen to your ship
 Act 3 - Deal with a benign minor antagonist, what makes the player special? "Prowess, Bravery, Calm"
 Act 4 - The world burns / terrorist plot, loss of life and freedom of choice.
 Act 5 - Find and kill the right snitch "Good or Bad ending"

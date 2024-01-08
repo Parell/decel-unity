@@ -6,15 +6,18 @@ namespace Decel
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
-        public bool celestial;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
-        [SerializeField] private Body parentBody;
+        public bool celestial;
         [SerializeField] private BodyData.Keplerian keplerian;
+        public Body parentBody;
+        public bool landed;
+        public Vector3 coordinates;
         private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
+
         public bool isKinematic => rigidbody.isKinematic;
 
         private void OnEnable()
@@ -92,6 +95,14 @@ namespace Decel
         private void OnCollisionStay(Collision collision)
         {
             ResolveCollision(collision.impulse, true, true);
+
+            // if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
+            // {
+            //     landed = true;
+            //     parentBody = body;
+            //     coordinates = parentBody.transform.InverseTransformPoint(transform.position);
+            //   working position saving parentBody.transform.TransformPoint(coordinates);
+            // }
         }
 
         private void OnCollisionExit(Collision collision)
@@ -104,24 +115,18 @@ namespace Decel
             if (this != PhysicsManager.mainBody) { return; }
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
-                if (PhysicsManager.bodies[i].isKinematic)
-                {
-                    PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
-                }
-                else
-                {
-                    PhysicsManager.bodies[i].rigidbody.velocity -= impulse / rigidbody.mass;
-                }
+                PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
+                PhysicsManager.bodies[i].rigidbody.AddForce(-impulse / rigidbody.mass, ForceMode.VelocityChange);
             }
 
             if (velocityShift)
             {
-                PhysicsManager.Instance.VelociyShift();
+                PhysicsManager.Instance.FloatingVelocity();
             }
 
             if (positionShift)
             {
-                PhysicsManager.Instance.PositionShift();
+                PhysicsManager.Instance.FloatingPosition();
             }
         }
 
@@ -146,44 +151,10 @@ namespace Decel
                 }
                 else
                 {
-                    rigidbody.velocity += transform.TransformVector(force).normalized * (force.magnitude / rigidbody.mass * deltaTime);
+                    rigidbody.AddForce(force, ForceMode.Force);
                 }
             }
         }
-
-        // private void OnCollisionStay(Collision collision) // planet landing
-        // {
-        //     if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
-        //     {
-        //         // Dosen't take into account an acceleration of rotation
-        //         // https://dspace.mit.edu/bitstream/handle/1721.1/60691/16-07-fall-2004/contents/lecture-notes/d12.pdf
-
-        //         var contactPoint = collision.GetContact(0).point;
-        //         var relitivePosition = body.bodyData.position - (Vector3d)contactPoint;
-        //         var velocity = Vector3d.Cross(relitivePosition, (Vector3d)body.bodyData.angularVelocity);
-
-        //         Ray ray = new Ray((Vector3)bodyData.position, (Vector3)relitivePosition);
-        //         RaycastHit hit;
-        //         collision.collider.Raycast(ray, out hit, (float)relitivePosition.magnitude);
-
-        //         var surfacePoint = body.bodyData.position - (Vector3d)hit.point;
-        //         var surfaceVelocity = Vector3d.Cross(surfacePoint, (Vector3d)body.bodyData.angularVelocity);
-
-        //         //Debug.DrawLine(contactPoint, hit.point, Color.white, 2);
-        //         //Debug.Log((surfaceVelocity - velocity).magnitude);
-
-        //         if ((surfaceVelocity - velocity).magnitude < 0.05f && bodyData.angularVelocity.magnitude < 0.1f)
-        //         {
-        //             bodyData.referenceBody = body;
-        //             bodyData.canLand = true;
-        //         }
-        //     }
-        // }
-
-        // private void OnCollisionExit(Collision collision)
-        // {
-        //     bodyData.canLand = false;
-        // }
 
         public void Collision(bool state)
         {
@@ -220,7 +191,7 @@ namespace Decel
             scaledTransform.parent = GameObject.Find("Scaled").transform;
             scaledTransform.gameObject.layer = 3;
             scaledTransform.localScale = Vector3.one;
-            scaledTransform.localPosition = (Vector3)(bodyData.position * Constant.SCALE);
+            scaledTransform.localPosition = (Vector3)bodyData.position * Constant.INVERSE_SCALE;
             scaledTransform.localRotation = transform.localRotation;
         }
 
@@ -243,11 +214,6 @@ namespace Decel
 
         public Vector3d RelitiveVelocity(Body referenceBody)
         {
-            // if (rotatingFrame)
-            // {
-            //     return Vector3d.Cross((Vector3d)referenceBody.bodyData.angularVelocity, referenceBody.bodyData.position - bodyData.position);
-            // }
-
             if (referenceBody)
             {
                 return bodyData.velocity - referenceBody.bodyData.velocity;
