@@ -14,11 +14,10 @@ namespace Decel
         [SerializeField] private Slider voiceSlider;
 
         private Resolution[] resolutions;
-        private string path;
+        private string path => $"{Application.dataPath}/Data/Config.json";
 
         private void Awake()
         {
-            path = $"{Application.dataPath}/Data/config.json";
             ResetResolutionDropdown();
             fullscreenToggle.onValueChanged.AddListener(Fullscreen);
             resolutionDropdown.onValueChanged.AddListener(Resolution);
@@ -102,9 +101,9 @@ namespace Decel
             configData.framerate = 60;
             configData.fullscreen = true;
             configData.vsync = true;
-            configData.musicVolume = 1;
-            configData.effectVolume = 1;
-            configData.voiceVolume = 1;
+            configData.musicVolume = 20;
+            configData.effectVolume = 20;
+            configData.voiceVolume = 20;
             FileManager.Save(path, configData);
         }
 

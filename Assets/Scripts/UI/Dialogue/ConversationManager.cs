@@ -68,21 +68,21 @@ namespace Decel.Dialogue
         {
             if (line.hasSpeaker)
             {
-                dialogueManager.ShowSpeakerName(line.speaker);
+                dialogueManager.ShowSpeakerName(line.speakerData.displayName);
             }
             else
             {
                 dialogueManager.HideSpeakerName();
             }
 
-            yield return BuildLineSegments(line.dialogue);
+            yield return BuildLineSegments(line.dialogueData);
 
             yield return WaitForInput();
         }
 
         private IEnumerator RunCommandsLine(DialogueLine line)
         {
-            Debug.Log(line.commands);
+            Debug.Log(line.commandsData);
             yield return null;
         }
 
@@ -93,6 +93,7 @@ namespace Decel.Dialogue
             else
                 textArchitect.Append(line);
 
+            // Wait for completion
             while (textArchitect.isBuilding)
             {
                 if (promptNext)

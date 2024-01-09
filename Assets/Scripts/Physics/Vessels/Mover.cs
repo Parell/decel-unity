@@ -18,7 +18,7 @@ namespace Decel
 
         private Thruster[] thrusters;
         private Body body;
-        private new Rigidbody rigidbody;
+        private Rigidbody rb;
 
         private Vector3 previousVelocity;
         private Vector3 previousAngularVelocity;
@@ -26,7 +26,7 @@ namespace Decel
         private void Start()
         {
             body = GetComponent<Body>();
-            rigidbody = body.rigidbody;
+            rb = body.rb;
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
 
@@ -68,10 +68,10 @@ namespace Decel
         private void FixedUpdate()
         {
             force = Vector3.zero;
-            rotation = rigidbody.rotation;
+            rotation = rb.rotation;
 
             Vector3 velocity = (Vector3)body.bodyData.velocity;
-            Vector3 angularVelocity = rigidbody.angularVelocity;
+            Vector3 angularVelocity = rb.angularVelocity;
 
             acceleration = (previousVelocity - velocity) / Time.fixedDeltaTime;
             angularAcceleration = (previousAngularVelocity - angularVelocity) / Time.fixedDeltaTime;
@@ -81,7 +81,7 @@ namespace Decel
 
             UpdateRotation();
 
-            rigidbody.AddTorque(torque);
+            rb.AddTorque(torque);
 
             force += translation * controlThruster.force;
             if (mainEngine == true)
@@ -109,10 +109,10 @@ namespace Decel
             rotationDirection.Normalize();
             rotationDirection *= Mathf.Deg2Rad;
 
-            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rigidbody.angularVelocity);
-            Quaternion inertiaWorldRotation = rigidbody.inertiaTensorRotation * rotation;
+            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rb.angularVelocity);
+            Quaternion inertiaWorldRotation = rb.inertiaTensorRotation * rotation;
             torque = Quaternion.Inverse(inertiaWorldRotation) * torque;
-            torque.Scale(rigidbody.inertiaTensor);
+            torque.Scale(rb.inertiaTensor);
             torque = inertiaWorldRotation * torque;
         }
 

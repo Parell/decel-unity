@@ -5,7 +5,7 @@ namespace Decel
     [RequireComponent(typeof(Body))]
     public class Celestial : MonoBehaviour
     {
-        [SerializeField] private float surfaceGravity = 9.81f;
+        [SerializeField] private float surfaceGravity = Constant.G0;
         [SerializeField] private float radius = 1;
         [SerializeField] private Mesh mesh;
         [SerializeField] private Material material;

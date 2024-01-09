@@ -14,24 +14,25 @@ namespace Decel.Dialogue
 
         private void StartConversation()
         {
-            List<string> lines = FileManager.ReadTextAsset(file, true);
+            List<string> lines = FileManager.ReadTextAsset(file);
 
-            // foreach (var line in lines)
-            // {
-            //     if (string.IsNullOrEmpty(line))
-            //     {
-            //         continue;
-            //     }
+            foreach (var line in lines)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                {
+                    continue;
+                }
 
-            //     Debug.Log($"Segment line: {line}");
-            //     DialogueLine dialogueLine = DialogueParser.Parse(line);
+                DialogueLine dl = DialogueParser.Parse(line);
 
-            //     int i = 0;
-            //     foreach (DialogueData.DialogueSegment segment in dialogueLine.dialogue.segments)
-            //     {
-            //         Debug.Log($"Segment : [{i++}] = {segment.dialogue} [signal = {segment.startSignal}{(segment.signalDelay > 0 ? $" {segment.signalDelay}" : $"")}]");
-            //     }
-            // }
+                Debug.Log(dl.commandsData);
+
+                for (int i = 0; i < dl.commandsData.commands.Count; i++)
+                {
+                    CommandData.Command command = dl.commandsData.commands[i];
+                    Debug.Log($"Command [{i}] = '{command.name}' has arguments [{string.Join(", ", command.arguments)}]");
+                }
+            }
 
             DialogueManager.Instance.Say(lines);
         }
@@ -45,3 +46,37 @@ namespace Decel.Dialogue
         }
     }
 }
+
+// for (int i = 0; i < lines.Count; i++)
+// {
+//     string line = lines[i];
+
+//     if (string.IsNullOrWhiteSpace(line)) { continue; }
+
+//     DialogueLine dl = DialogueParser.Parse(line);
+
+//     Debug.Log($"{dl.speaker.name} as [{(dl.speaker.castName != string.Empty ? dl.speaker.castName : dl.speaker.name)}] at {dl.speaker.castPosition}");
+
+//     List<(int l, string ex)> expr = dl.speaker.castExpressions;
+//     for (int j = 0; j < expr.Count; j++)
+//     {
+//         Debug.Log($"[Layer[{expr[j].l}] = '{expr[j].ex}']");
+//     }
+// }
+
+// foreach (var line in lines)
+// {
+//     if (string.IsNullOrEmpty(line))
+//     {
+//         continue;
+//     }
+
+//     Debug.Log($"Segment line: {line}");
+//     DialogueLine dialogueLine = DialogueParser.Parse(line);
+
+//     int i = 0;
+//     foreach (DialogueData.DialogueSegment segment in dialogueLine.dialogue.segments)
+//     {
+//         Debug.Log($"Segment : [{i++}] = {segment.dialogue} [signal = {segment.startSignal}{(segment.signalDelay > 0 ? $" {segment.signalDelay}" : $"")}]");
+//     }
+// }

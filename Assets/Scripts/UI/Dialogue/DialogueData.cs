@@ -9,8 +9,6 @@ namespace Decel.Dialogue
         private const string segmentIdentifierPattern = @"\{[ca]\}|\{w[ca]\s\d*\.?\d*\}";
         public List<DialogueSegment> segments;
 
-        public bool hasDialogue => segments.Count > 0;
-
         public DialogueData(string rawDialogue)
         {
             segments = RipSegments(rawDialogue);

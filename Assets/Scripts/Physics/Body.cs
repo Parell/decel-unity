@@ -6,19 +6,15 @@ namespace Decel
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
-        [HideInInspector] public Transform scaledTransform;
-        [HideInInspector] public new Rigidbody rigidbody;
         public bool celestial;
-        [SerializeField] private BodyData.Keplerian keplerian;
-        public Body parentBody;
         public bool landed;
-        public Vector3 coordinates;
+        [HideInInspector] public Transform scaledTransform;
+        [HideInInspector] public Rigidbody rb;
+        [SerializeField] private BodyData.Keplerian keplerian;
         private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
-
-        public bool isKinematic => rigidbody.isKinematic;
 
         private void OnEnable()
         {
@@ -80,9 +76,9 @@ namespace Decel
                     scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
 
-                if (parentBody)
+                if (bodyData.parentBody)
                 {
-                    keplerian.CartesianToKeplerian(bodyData, parentBody.bodyData);
+                    keplerian.CartesianToKeplerian(bodyData, bodyData.parentBody.bodyData);
                 }
             }
         }
@@ -98,9 +94,9 @@ namespace Decel
 
             // if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
             // {
-            //     landed = true;
-            //     parentBody = body;
-            //     coordinates = parentBody.transform.InverseTransformPoint(transform.position);
+            //     bodyData.landed = true;
+            //     bodyData.parentBody = body;
+            //     bodyData.coordinates = parentBody.transform.InverseTransformPoint(transform.position);
             //   working position saving parentBody.transform.TransformPoint(coordinates);
             // }
         }
@@ -116,7 +112,7 @@ namespace Decel
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
                 PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
-                PhysicsManager.bodies[i].rigidbody.AddForce(-impulse / rigidbody.mass, ForceMode.VelocityChange);
+                PhysicsManager.bodies[i].rb.AddForce(-impulse / rb.mass, ForceMode.VelocityChange);
             }
 
             if (velocityShift)
@@ -132,7 +128,7 @@ namespace Decel
 
         public void AddForce(Vector3 force, float deltaTime)
         {
-            if (isKinematic || celestial)
+            if (rb.isKinematic || celestial)
             {
                 if (this == PhysicsManager.mainBody)
                 {
@@ -151,7 +147,7 @@ namespace Decel
                 }
                 else
                 {
-                    rigidbody.AddForce(force, ForceMode.Force);
+                    rb.AddForce(force, ForceMode.Force);
                 }
             }
         }
@@ -160,25 +156,25 @@ namespace Decel
         {
             if (celestial)
             {
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rigidbody.isKinematic = true;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                rb.isKinematic = true;
                 return;
             }
 
-            rigidbody.mass = (float)bodyData.mass;
-            rigidbody.angularVelocity = bodyData.angularVelocity;
-            rigidbody.velocity = (Vector3)bodyData.velocity;
-            rigidbody.position = (Vector3)bodyData.position;
+            rb.mass = (float)bodyData.mass;
+            rb.angularVelocity = bodyData.angularVelocity;
+            rb.velocity = (Vector3)bodyData.velocity;
+            rb.position = (Vector3)bodyData.position;
 
             if (state)
             {
-                rigidbody.isKinematic = false;
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rb.isKinematic = false;
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
             else
             {
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                rigidbody.isKinematic = true;
+                rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rb.isKinematic = true;
             }
         }
 

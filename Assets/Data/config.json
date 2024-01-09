@@ -3,7 +3,7 @@
     "framerate": 60,
     "fullscreen": true,
     "vsync": true,
-    "musicVolume": 1.0,
-    "effectVolume": 1.0,
-    "voiceVolume": 1.0
+    "musicVolume": 20.0,
+    "effectVolume": 20.0,
+    "voiceVolume": 20.0
 }

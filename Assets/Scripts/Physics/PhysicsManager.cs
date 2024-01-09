@@ -56,12 +56,12 @@ namespace Decel
                         var acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
                         _bodyData[j].acceleration = acceleration;
 
-                        if (!_bodies[j].isKinematic)
+                        if (!_bodies[j].rb.isKinematic)
                         {
-                            _bodies[j].rigidbody.AddForce((Vector3)acceleration, ForceMode.Acceleration);
-                            _bodyData[j].position = (Vector3d)_bodies[j].rigidbody.position;
-                            _bodyData[j].velocity = (Vector3d)_bodies[j].rigidbody.velocity;
-                            _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
+                            _bodies[j].rb.AddForce((Vector3)acceleration, ForceMode.Acceleration);
+                            _bodyData[j].position = (Vector3d)_bodies[j].rb.position;
+                            _bodyData[j].velocity = (Vector3d)_bodies[j].rb.velocity;
+                            _bodyData[j].angularVelocity = _bodies[j].rb.angularVelocity;
                         }
                         else
                         {
@@ -69,23 +69,23 @@ namespace Decel
                             _bodyData[j].position += next.position;
                             _bodyData[j].velocity += next.velocity;
 
-                            _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
-                            _bodies[j].rigidbody.MoveRotation(IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, deltaTime));
+                            _bodies[j].rb.MovePosition((Vector3)_bodyData[j].position);
+                            _bodies[j].rb.MoveRotation(IntegrateRotatation(_bodies[j].rb.rotation, _bodyData[j].angularVelocity, deltaTime));
                         }
                     }
                     else
                     {
-                        if (!_bodies[j].isKinematic)
+                        if (!_bodies[j].rb.isKinematic)
                         {
-                            _bodyData[j].position = (Vector3d)_bodies[j].rigidbody.position;
-                            _bodyData[j].velocity = (Vector3d)_bodies[j].rigidbody.velocity;
-                            _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
+                            _bodyData[j].position = (Vector3d)_bodies[j].rb.position;
+                            _bodyData[j].velocity = (Vector3d)_bodies[j].rb.velocity;
+                            _bodyData[j].angularVelocity = _bodies[j].rb.angularVelocity;
                         }
                     }
 
                     if (_bodies[j].scaledTransform)
                     {
-                        _bodies[j].scaledTransform.SetPositionAndRotation(_bodies[j].rigidbody.position * Constant.INVERSE_SCALE, _bodies[j].rigidbody.rotation);
+                        _bodies[j].scaledTransform.SetPositionAndRotation(_bodies[j].rb.position * Constant.INVERSE_SCALE, _bodies[j].rb.rotation);
                     }
                 }
                 _mainBody.bodyData.acceleration = Vector3d.zero;
@@ -100,14 +100,14 @@ namespace Decel
             {
                 if ((_mainBody.bodyData.position - _bodies[index].bodyData.position).magnitude < physicsRange)
                 {
-                    if (_bodies[index].isKinematic)
+                    if (_bodies[index].rb.isKinematic)
                     {
                         _bodies[index].Collision(true);
                     }
                 }
                 else
                 {
-                    if (!_bodies[index].isKinematic)
+                    if (!_bodies[index].rb.isKinematic)
                     {
                         _bodies[index].Collision(false);
                     }
@@ -115,7 +115,7 @@ namespace Decel
             }
             else
             {
-                if (!_bodies[index].isKinematic)
+                if (!_bodies[index].rb.isKinematic)
                 {
                     _bodies[index].Collision(false);
                 }
@@ -185,39 +185,39 @@ namespace Decel
             _bodies = FindObjectsOfType<Body>().ToList();
             for (int i = 0; i < _bodies.Count; i++)
             {
-                _bodies[i].rigidbody = _bodies[i].GetComponent<Rigidbody>();
+                _bodies[i].rb = _bodies[i].GetComponent<Rigidbody>();
                 _bodies[i].bodyData.index = i;
                 _bodyData.Add(_bodies[i].bodyData);
                 _bodies[i].Collision(false);
             }
 
-            _mainBody.rigidbody.solverVelocityIterations = 128;
+            _mainBody.rb.solverVelocityIterations = 128;
         }
 
         public void FloatingVelocity()
         {
-            var relitiveVelocity = _mainBody.isKinematic ? _mainBody.bodyData.velocity : (Vector3d)_mainBody.rigidbody.velocity;
+            var relitiveVelocity = _mainBody.rb.isKinematic ? _mainBody.bodyData.velocity : (Vector3d)_mainBody.rb.velocity;
 
             if (relitiveVelocity.magnitude > 0)
             {
                 for (int i = 0; i < _bodies.Count; i++)
                 {
                     _bodies[i].bodyData.velocity -= relitiveVelocity;
-                    _bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
+                    _bodies[i].rb.velocity -= (Vector3)relitiveVelocity;
                 }
             }
         }
 
         public void FloatingPosition()
         {
-            var relitivePosition = _mainBody.rigidbody.position;
+            var relitivePosition = _mainBody.rb.position;
 
             if (relitivePosition.magnitude > 0)
             {
                 for (int i = 0; i < _bodies.Count; i++)
                 {
-                    _bodies[i].bodyData.position = (Vector3d)(_bodies[i].rigidbody.position - relitivePosition);
-                    _bodies[i].rigidbody.position = _bodies[i].rigidbody.position - relitivePosition;
+                    _bodies[i].bodyData.position = (Vector3d)(_bodies[i].rb.position - relitivePosition);
+                    _bodies[i].rb.position = _bodies[i].rb.position - relitivePosition;
                 }
             }
         }
@@ -230,7 +230,7 @@ namespace Decel
 
         public void AddBody(Body body)
         {
-            body.rigidbody = body.GetComponent<Rigidbody>();
+            body.rb = body.GetComponent<Rigidbody>();
             _bodies.Add(body);
             _bodyData.Add(body.bodyData);
             body.Collision(false);

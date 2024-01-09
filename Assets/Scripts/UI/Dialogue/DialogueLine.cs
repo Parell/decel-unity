@@ -2,19 +2,19 @@ namespace Decel.Dialogue
 {
     public class DialogueLine
     {
-        public string speaker;
-        public DialogueData dialogue;
-        public string commands;
+        public SpeakerData speakerData;
+        public DialogueData dialogueData;
+        public CommandData commandsData;
 
-        public bool hasSpeaker => speaker != string.Empty;
-        public bool hasDialogue => dialogue.hasDialogue;
-        public bool hasCommands => commands != string.Empty;
+        public bool hasSpeaker => speakerData != null;
+        public bool hasDialogue => dialogueData != null;
+        public bool hasCommands => commandsData != null;
 
         public DialogueLine(string speaker, string dialogue, string commands)
         {
-            this.speaker = speaker;
-            this.dialogue = new DialogueData(dialogue);
-            this.commands = commands;
+            speakerData = string.IsNullOrWhiteSpace(speaker) ? null : new SpeakerData(speaker);
+            dialogueData = string.IsNullOrWhiteSpace(dialogue) ? null : new DialogueData(dialogue);
+            commandsData = string.IsNullOrWhiteSpace(commands) ? null : new CommandData(commands);
         }
     }
 }

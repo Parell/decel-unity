@@ -11,6 +11,8 @@ namespace Decel
         public Vector3d velocity;
         public Vector3d acceleration;
         public Vector3 angularVelocity;
+        public Vector3 coordinates;
+        public Body parentBody;
 
         public BodyData() { }
 

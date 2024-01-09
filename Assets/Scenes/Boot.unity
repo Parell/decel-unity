@@ -454,8 +454,8 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 2055857388}
-  m_Father: {fileID: 1038691225}
-  m_RootOrder: 3
+  m_Father: {fileID: 1101595819}
+  m_RootOrder: 6
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
@@ -4606,15 +4606,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Value
-      value: 1
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
@@ -10708,7 +10708,6 @@ RectTransform:
   - {fileID: 991555919}
   - {fileID: 1718941843}
   - {fileID: 1804601779}
-  - {fileID: 78353452}
   m_Father: {fileID: 1101595819}
   m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -11283,6 +11282,7 @@ RectTransform:
   - {fileID: 1038691225}
   - {fileID: 1249684581}
   - {fileID: 865494040}
+  - {fileID: 78353452}
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -12532,15 +12532,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Value
-      value: 1
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
@@ -13986,15 +13986,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Value
-      value: 1
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
