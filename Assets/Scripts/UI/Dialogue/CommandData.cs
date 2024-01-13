@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Decel
+namespace Decel.Dialogue
 {
     public class CommandData
     {
@@ -9,11 +9,13 @@ namespace Decel
 
         private const char COMMANDSPLITTER = ',';
         private const char ARGUMENTSCONTAINER = '(';
+        private const string WAITCOMMAND = "[wait]";
 
         public struct Command
         {
             public string name;
             public string[] arguments;
+            public bool waitForCompletion;
         }
 
         public CommandData(string rawCommands)
@@ -31,6 +33,17 @@ namespace Decel
                 Command command = new Command();
                 int index = cmd.IndexOf(ARGUMENTSCONTAINER);
                 command.name = cmd.Substring(0, index).Trim();
+
+                if (command.name.ToLower().StartsWith(WAITCOMMAND))
+                {
+                    command.name = command.name.Substring(WAITCOMMAND.Length);
+                    command.waitForCompletion = true;
+                }
+                else
+                {
+                    command.waitForCompletion = false;
+                }
+
                 command.arguments = GetArgs(cmd.Substring(index + 1, cmd.Length - index - 2));
                 result.Add(command);
             }

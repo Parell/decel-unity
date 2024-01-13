@@ -35,7 +35,7 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
-                    GaneMenu(!gameMenu.activeSelf);
+                    GameMenu(!gameMenu.activeSelf);
                 }
             }
         }
@@ -56,7 +56,7 @@ namespace Decel
             }
         }
 
-        public void GaneMenu(bool state)
+        public void GameMenu(bool state)
         {
             if (!configMenu.activeSelf && !savesMenu.activeSelf)
             {

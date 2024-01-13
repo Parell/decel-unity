@@ -81,9 +81,6 @@ namespace Decel.Dialogue
                 case BuildMethod.Typewriter:
                     yield return BuildTypewriter();
                     break;
-                case BuildMethod.Fade:
-                    yield return BuildFade();
-                    break;
             }
         }
 
@@ -102,9 +99,6 @@ namespace Decel.Dialogue
                     break;
                 case BuildMethod.Typewriter:
                     PrepareTypewriter();
-                    break;
-                case BuildMethod.Fade:
-                    PrepareFade();
                     break;
             }
         }
@@ -154,10 +148,8 @@ namespace Decel.Dialogue
             switch (buildMethod)
             {
                 case BuildMethod.Typewriter:
-                    //
                     break;
                 case BuildMethod.Fade:
-                    //
                     break;
             }
 
@@ -165,17 +157,7 @@ namespace Decel.Dialogue
             OnComplete();
         }
 
-        private void PrepareFade()
-        {
-
-        }
-
         private IEnumerator BuildTypewriter()
-        {
-            yield return null;
-        }
-
-        private IEnumerator BuildFade()
         {
             yield return null;
         }

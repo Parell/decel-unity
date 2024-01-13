@@ -72,17 +72,17 @@ namespace Decel
 
         public void VoicesVolume(float volume)
         {
-            //audioMixer.SetFloat("VoiceVolume", Mathf.Log10(volume) * 20);
+            //audioMixer.SetFloat("VoiceVolume", Mathf.Log10(volume) * 10);
         }
 
         public void MusicVolume(float volume)
         {
-            //audioMixer.SetFloat("MusicVolume", Mathf.Log10(volume) * 20);
+            //audioMixer.SetFloat("MusicVolume", Mathf.Log10(volume) * 10);
         }
 
         public void EffectsVolume(float volume)
         {
-            //audioMixer.SetFloat("EffectsVolume", Mathf.Log10(volume) * 20);
+            //audioMixer.SetFloat("EffectsVolume", Mathf.Log10(volume) * 10);
         }
 
         public void ResetConfig()
@@ -101,9 +101,9 @@ namespace Decel
             configData.framerate = 60;
             configData.fullscreen = true;
             configData.vsync = true;
-            configData.musicVolume = 20;
-            configData.effectVolume = 20;
-            configData.voiceVolume = 20;
+            configData.musicVolume = 10;
+            configData.effectVolume = 10;
+            configData.voiceVolume = 10;
             FileManager.Save(path, configData);
         }
 

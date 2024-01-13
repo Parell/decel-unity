@@ -1,19 +1,14 @@
 using System.Text.RegularExpressions;
-using UnityEngine;
 
 namespace Decel.Dialogue
 {
     public class DialogueParser
     {
-        private const string commandRegexPattern = @"\w*[^\s]\(";
+        private const string commandRegexPattern = @"[\w\[\]]*[^\s]\(";
 
         public static DialogueLine Parse(string rawLine)
         {
-            Debug.Log($"Parsing line: {rawLine}");
-
             (string speaker, string dialogue, string commands) = RipContent(rawLine);
-
-            Debug.Log($"Speaker = {speaker}\nDialoge = {dialogue}\nCommands = {commands}");
 
             return new DialogueLine(speaker, dialogue, commands);
         }
@@ -51,18 +46,23 @@ namespace Decel.Dialogue
                 }
             }
 
-            //Identify command
+            // Identify command pattern
             Regex commandRegex = new Regex(commandRegexPattern);
-            Match match = commandRegex.Match(rawLine);
+            MatchCollection matches = commandRegex.Matches(rawLine);
             int commandStart = -1;
-            if (match.Success)
-            {
-                commandStart = match.Index;
 
-                if (dialogueStart == -1 && dialogueEnd == -1)
+            foreach (Match match in matches)
+            {
+                if (match.Index < dialogueStart || match.Index > dialogueEnd)
                 {
-                    return ("", "", rawLine.Trim());
+                    commandStart = match.Index;
+                    break;
                 }
+            }
+
+            if (commandStart != -1 && dialogueStart == -1 && dialogueEnd == -1)
+            {
+                return ("", "", rawLine.Trim());
             }
 
             if (dialogueStart != -1 && dialogueEnd != -1 && (commandStart == -1 || commandStart > dialogueEnd))
@@ -80,7 +80,7 @@ namespace Decel.Dialogue
             }
             else
             {
-                speaker = rawLine;
+                dialogue = rawLine;
             }
 
             return (speaker, dialogue, commands);

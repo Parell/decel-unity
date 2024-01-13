@@ -6,11 +6,14 @@ namespace Decel
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
+        public Vector3 localPosition;
+        public Body localBody;
         public bool celestial;
         public bool landed;
-        [HideInInspector] public Transform scaledTransform;
-        [HideInInspector] public Rigidbody rb;
         [SerializeField] private BodyData.Keplerian keplerian;
+        [HideInInspector] public Transform scaledTransform;
+        [HideInInspector] public Rigidbody rigidBody;
+
         private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
@@ -76,9 +79,9 @@ namespace Decel
                     scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
 
-                if (bodyData.parentBody)
+                if (localBody)
                 {
-                    keplerian.CartesianToKeplerian(bodyData, bodyData.parentBody.bodyData);
+                    keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
                 }
             }
         }
@@ -112,7 +115,7 @@ namespace Decel
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
                 PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
-                PhysicsManager.bodies[i].rb.AddForce(-impulse / rb.mass, ForceMode.VelocityChange);
+                PhysicsManager.bodies[i].rigidBody.AddForce(-impulse / rigidBody.mass, ForceMode.VelocityChange);
             }
 
             if (velocityShift)
@@ -128,53 +131,52 @@ namespace Decel
 
         public void AddForce(Vector3 force, float deltaTime)
         {
-            if (rb.isKinematic || celestial)
-            {
-                if (this == PhysicsManager.mainBody)
-                {
-                    bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
-                }
-                else
-                {
-                    bodyData.velocity += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
-                }
-            }
-            else
-            {
-                if (this == PhysicsManager.mainBody)
-                {
-                    bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
-                }
-                else
-                {
-                    rb.AddForce(force, ForceMode.Force);
-                }
-            }
+            // if (rigidBody.isKinematic || celestial)
+            // {
+            //     if (this == PhysicsManager.mainBody)
+            //     {
+            //         bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
+            //     }
+            //     else
+            //     {
+            //         bodyData.velocity += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
+            //     }
+            // }
+            // else
+            // {
+            // if (this == PhysicsManager.mainBody)
+            // {
+            // bodyData.acceleration += (Vector3)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
+            // }
+            // else
+            // {
+            bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
+            // }
         }
 
         public void Collision(bool state)
         {
             if (celestial)
             {
-                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rb.isKinematic = true;
+                rigidBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                rigidBody.isKinematic = true;
                 return;
             }
 
-            rb.mass = (float)bodyData.mass;
-            rb.angularVelocity = bodyData.angularVelocity;
-            rb.velocity = (Vector3)bodyData.velocity;
-            rb.position = (Vector3)bodyData.position;
+            rigidBody.mass = (float)bodyData.mass;
+            rigidBody.angularVelocity = bodyData.angularVelocity;
+            rigidBody.velocity = (Vector3)bodyData.velocity;
+            rigidBody.position = (Vector3)bodyData.position;
 
             if (state)
             {
-                rb.isKinematic = false;
-                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rigidBody.isKinematic = false;
+                rigidBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
             else
             {
-                rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                rb.isKinematic = true;
+                rigidBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidBody.isKinematic = true;
             }
         }
 

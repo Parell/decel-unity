@@ -441,7 +441,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &78353452
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2002,6 +2002,10 @@ PrefabInstance:
     - target: {fileID: 2169704802960691998, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_AnchorMax.y
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
+      propertyPath: m_MaxValue
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_Colors.m_NormalColor.b
@@ -4610,7 +4614,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 20
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers
@@ -11071,6 +11075,7 @@ GameObject:
   - component: {fileID: 1101595813}
   - component: {fileID: 1101595808}
   - component: {fileID: 1101595807}
+  - component: {fileID: 1101595810}
   - component: {fileID: 1101595809}
   m_Layer: 0
   m_Name: Managers
@@ -11163,12 +11168,24 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1101595804}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 220e82cda831bc84d828698c492555a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   file: {fileID: 4900000, guid: 3ee963bbbb0b6784b95116c628362fc5, type: 3}
+--- !u!114 &1101595810
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1101595804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cbe0bec3fd4815478798ede3c1ba216, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!114 &1101595812
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12536,7 +12553,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 20
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers
@@ -13990,7 +14007,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_MaxValue
-      value: 20
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 2169704803055213180, guid: 1cfced41da45e74459d376551a4e7370, type: 3}
       propertyPath: m_WholeNumbers

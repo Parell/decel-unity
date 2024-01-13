@@ -1,3 +1,5 @@
-John as ??? at 1:0 [0:Angle, 1:Happy] "... {a} windy today... {c} is it not?" playSound("Funk" -v 1 -p 1)
-Adam "Guess so... {a} John" playSound("Funk" -v 1 -p 1)
-John "Guess so..." playSound("Funk" -v 1 -p 1), playSound("Tree" -v 1 -p 1)
+Elen "(Thoughts... <color=#FF0000>Hello everyone</color>)"
+Rshshshhdhd lksd;jf;sdlkaj
+Elen "1Thoughts..."
+Elen "(2Thoughts...)" comm(ddd)
+command("4Thoughts...")

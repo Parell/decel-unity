@@ -43,20 +43,20 @@ namespace Decel.Dialogue
                 Match match = matches[i];
                 segment = new DialogueSegment();
 
-                //Get start signal for segment
-                string signalMatch = match.Value; //{A}
+                // Get start signal for segment
+                string signalMatch = match.Value;
                 signalMatch = signalMatch.Substring(1, match.Length - 2);
                 string[] signalSplit = signalMatch.Split(' ');
 
                 segment.startSignal = (DialogueSegment.StartSignal)Enum.Parse(typeof(DialogueSegment.StartSignal), signalSplit[0].ToUpper());
 
-                //Get the signal delay
+                // Get the signal delay
                 if (signalSplit.Length > 1)
                 {
                     float.TryParse(signalSplit[1], out segment.signalDelay);
                 }
 
-                //Get the dialogue segement start and end
+                // Get the dialogue segement start and end
                 int nextIndex = i + 1 < matches.Count ? matches[i + 1].Index : rawDialogue.Length;
                 segment.dialogue = rawDialogue.Substring(lastIndex + match.Length, nextIndex - (lastIndex + match.Length));
                 lastIndex = nextIndex;

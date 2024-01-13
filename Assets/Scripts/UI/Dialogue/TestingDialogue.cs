@@ -16,24 +16,6 @@ namespace Decel.Dialogue
         {
             List<string> lines = FileManager.ReadTextAsset(file);
 
-            foreach (var line in lines)
-            {
-                if (string.IsNullOrWhiteSpace(line))
-                {
-                    continue;
-                }
-
-                DialogueLine dl = DialogueParser.Parse(line);
-
-                Debug.Log(dl.commandsData);
-
-                for (int i = 0; i < dl.commandsData.commands.Count; i++)
-                {
-                    CommandData.Command command = dl.commandsData.commands[i];
-                    Debug.Log($"Command [{i}] = '{command.name}' has arguments [{string.Join(", ", command.arguments)}]");
-                }
-            }
-
             DialogueManager.Instance.Say(lines);
         }
 
@@ -79,4 +61,37 @@ namespace Decel.Dialogue
 //     {
 //         Debug.Log($"Segment : [{i++}] = {segment.dialogue} [signal = {segment.startSignal}{(segment.signalDelay > 0 ? $" {segment.signalDelay}" : $"")}]");
 //     }
+// }
+
+// foreach (var line in lines)
+// {
+//     if (string.IsNullOrWhiteSpace(line))
+//     {
+//         continue;
+//     }
+
+//     DialogueLine dl = DialogueParser.Parse(line);
+
+//     Debug.Log(dl.commandsData);
+
+//     for (int i = 0; i < dl.commandsData.commands.Count; i++)
+//     {
+//         CommandData.Command command = dl.commandsData.commands[i];
+//         Debug.Log($"Command [{i}] = '{command.name}' has arguments [{string.Join(", ", command.arguments)}]");
+//     }
+// }
+
+// private IEnumerator Runn()
+// {
+//     yield return CommandManager.Instance.Execute("print");
+//     yield return CommandManager.Instance.Execute("print_1p", "cool message");
+//     yield return CommandManager.Instance.Execute("print_2p", "line 1", "line 2", "line 3");
+
+//     yield return CommandManager.Instance.Execute("lambda");
+//     yield return CommandManager.Instance.Execute("lambda_1p", "cool message");
+//     yield return CommandManager.Instance.Execute("lambda_2p", "line 1", "line 2", "line 3");
+
+//     yield return CommandManager.Instance.Execute("process");
+//     yield return CommandManager.Instance.Execute("process_1p", "cool message");
+//     yield return CommandManager.Instance.Execute("process_mp", "line 1", "line 2", "line 3");
 // }

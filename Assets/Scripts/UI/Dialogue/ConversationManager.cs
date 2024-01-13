@@ -61,6 +61,11 @@ namespace Decel.Dialogue
                 {
                     yield return RunCommandsLine(line);
                 }
+
+                if (line.hasDialogue)
+                {
+                    yield return WaitForInput();
+                }
             }
         }
 
@@ -76,13 +81,24 @@ namespace Decel.Dialogue
             }
 
             yield return BuildLineSegments(line.dialogueData);
-
-            yield return WaitForInput();
         }
 
         private IEnumerator RunCommandsLine(DialogueLine line)
         {
-            Debug.Log(line.commandsData);
+            List<CommandData.Command> commands = line.commandsData.commands;
+
+            foreach (var command in commands)
+            {
+                if (command.waitForCompletion)
+                {
+                    yield return CommandManager.Instance.Execute(command.name, command.arguments);
+                }
+                else
+                {
+                    CommandManager.Instance.Execute(command.name, command.arguments);
+                }
+            }
+
             yield return null;
         }
 
@@ -120,7 +136,6 @@ namespace Decel.Dialogue
                 DialogueData.DialogueSegment segment = line.segments[i];
 
                 yield return WaitForDialogueSegmentSignalTrigger(segment);
-                //segment.startSignal == DialogueData.DialogueSegment.StartSignal.A || segment.startSignal == DialogueData.DialogueSegment.StartSignal.WA
                 yield return BuildDialogue(segment.dialogue, segment.append);
             }
 

@@ -22,11 +22,11 @@ namespace Decel.Dialogue
         }
 
         private bool initalized;
+
         private void Initalize()
         {
             if (initalized) { return; }
 
-            //
             dialogueContainer.nameContainer.Hide();
             dialogueContainer.dialogueText.text = "";
 

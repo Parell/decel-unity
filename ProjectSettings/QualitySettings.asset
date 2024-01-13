@@ -10,7 +10,7 @@ QualitySettings:
     name: Normal
     pixelLightCount: 2
     shadows: 1
-    shadowResolution: 1
+    shadowResolution: 0
     shadowProjection: 0
     shadowCascades: 1
     shadowDistance: 1000
