@@ -2,17 +2,17 @@ using UnityEngine;
 
 namespace Decel
 {
-    [ExecuteAlways, RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(Rigidbody)), ExecuteAlways]
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
-        public Vector3 localPosition;
-        public Body localBody;
         public bool celestial;
         public bool landed;
-        [SerializeField] private BodyData.Keplerian keplerian;
+        // public Vector3 localPosition;
+        // public Body localBody;
+        // [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
-        [HideInInspector] public Rigidbody rigidBody;
+        [HideInInspector] public new Rigidbody rigidbody;
 
         private bool inEditor;
         private Vector3 lastTransformPostion;
@@ -79,10 +79,10 @@ namespace Decel
                     scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
 
-                if (localBody)
-                {
-                    keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
-                }
+                // if (localBody)
+                // {
+                //     keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
+                // }
             }
         }
 
@@ -112,10 +112,20 @@ namespace Decel
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {
             if (this != PhysicsManager.mainBody) { return; }
+
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
-                PhysicsManager.bodies[i].bodyData.velocity -= (Vector3d)impulse / bodyData.mass;
-                PhysicsManager.bodies[i].rigidBody.AddForce(-impulse / rigidBody.mass, ForceMode.VelocityChange);
+                var acceleration = -(Vector3d)impulse / bodyData.mass;
+                Debug.Log(acceleration.magnitude);
+
+                if (PhysicsManager.bodies[i].rigidbody.isKinematic)
+                {
+                    PhysicsManager.bodyData[i].velocity += acceleration;
+                }
+                else
+                {
+                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)acceleration, ForceMode.VelocityChange);
+                }
             }
 
             if (velocityShift)
@@ -129,54 +139,58 @@ namespace Decel
             }
         }
 
-        public void AddForce(Vector3 force, float deltaTime)
+        public void AddForce(Vector3 force)
         {
-            // if (rigidBody.isKinematic || celestial)
-            // {
-            //     if (this == PhysicsManager.mainBody)
-            //     {
-            //         bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
-            //     }
-            //     else
-            //     {
-            //         bodyData.velocity += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
-            //     }
-            // }
-            // else
-            // {
-            // if (this == PhysicsManager.mainBody)
-            // {
-            // bodyData.acceleration += (Vector3)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass);
-            // }
-            // else
-            // {
-            bodyData.acceleration += (Vector3d)transform.TransformVector(force).normalized * (force.magnitude / bodyData.mass * deltaTime);
-            // }
+            /* 100m/s^2 acceleration on interaction with surface, seems correct but still something wrong with 
+            collisons with kinimatics*/
+
+            if (this == PhysicsManager.mainBody)
+            {
+                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+                {
+                    if (PhysicsManager.bodies[i] == PhysicsManager.mainBody) { continue; }
+
+                    var acceleration = (Vector3d)PhysicsManager.mainBody.transform.TransformVector((Vector3)(-(Vector3d)force / bodyData.mass * Time.fixedDeltaTime)).normalized * (-(Vector3d)force / bodyData.mass * Time.fixedDeltaTime).magnitude;
+
+                    if (PhysicsManager.bodies[i].rigidbody.isKinematic)
+                    {
+                        PhysicsManager.bodyData[i].velocity += acceleration;
+                    }
+                    else
+                    {
+                        PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)acceleration, ForceMode.VelocityChange);
+                    }
+                }
+            }
+            else
+            {
+                rigidbody.AddForce(force, ForceMode.Force);
+            }
         }
 
         public void Collision(bool state)
         {
             if (celestial)
             {
-                rigidBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rigidBody.isKinematic = true;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                rigidbody.isKinematic = true;
                 return;
             }
 
-            rigidBody.mass = (float)bodyData.mass;
-            rigidBody.angularVelocity = bodyData.angularVelocity;
-            rigidBody.velocity = (Vector3)bodyData.velocity;
-            rigidBody.position = (Vector3)bodyData.position;
+            rigidbody.mass = (float)bodyData.mass;
+            rigidbody.angularVelocity = bodyData.angularVelocity;
+            rigidbody.velocity = (Vector3)bodyData.velocity;
+            rigidbody.position = (Vector3)bodyData.position;
 
             if (state)
             {
-                rigidBody.isKinematic = false;
-                rigidBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rigidbody.isKinematic = false;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             }
             else
             {
-                rigidBody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                rigidBody.isKinematic = true;
+                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidbody.isKinematic = true;
             }
         }
 
@@ -207,18 +221,6 @@ namespace Decel
                     Destroy(scaledTransform.gameObject);
                 }
                 scaledTransform = null;
-            }
-        }
-
-        public Vector3d RelitiveVelocity(Body referenceBody)
-        {
-            if (referenceBody)
-            {
-                return bodyData.velocity - referenceBody.bodyData.velocity;
-            }
-            else
-            {
-                return Vector3d.zero;
             }
         }
     }

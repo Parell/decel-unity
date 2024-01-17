@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,223 +6,166 @@ namespace Decel
 {
     public class IndicatorManager : MonoBehaviour
     {
-        [Range(0.5f, 0.9f)]
-        [Tooltip("Distance offset of the indicators from the centre of the screen")]
+        [Range(0.5f, 1)]
         [SerializeField] private float screenBoundOffset = 0.9f;
-        [Tooltip("Assign the box prefab.")]
         public Indicator boxPooledObject;
         public Indicator arrowPooledObject;
+        public static Action<IndicatorTarget, bool> indicatorTargetStateChanged;
 
+        private List<IndicatorTarget> indicatorTargets = new List<IndicatorTarget>();
         private Camera mainCamera;
-        private Vector3 screenCentre;
+        private Vector3 screenCenter;
         private Vector3 screenBounds;
 
-        private List<IndicatorTarget> targets = new List<IndicatorTarget>();
-
-        public static System.Action<IndicatorTarget, bool> TargetStateChanged;
-
-        void OnEnable()
+        private void OnEnable()
         {
             mainCamera = Camera.main;
-            screenCentre = new Vector3(Screen.width, Screen.height, 0) / 2;
-            screenBounds = screenCentre * screenBoundOffset;
-            TargetStateChanged += HandleTargetStateChanged;
+            screenCenter = new Vector3(Screen.width, Screen.height, 0) / 2;
+            screenBounds = screenCenter * screenBoundOffset;
+
+            indicatorTargetStateChanged += IndicatorTargetStateChanged;
         }
 
-        // private void OnDisable()
-        // {
-        //     TargetStateChanged -= HandleTargetStateChanged;
-        // }
-
-        void LateUpdate()
+        private void OnDestroy()
         {
-            DrawIndicators();
+            indicatorTargetStateChanged -= IndicatorTargetStateChanged;
         }
 
-        /// <summary>
-        /// Draw the indicators on the screen and set thier position and rotation and other properties.
-        /// </summary>
-        void DrawIndicators()
+        private void LateUpdate()
         {
-            foreach (IndicatorTarget target in targets)
+            if (Time.frameCount % 2 == 0)
             {
-                Vector3 screenPosition = GetScreenPosition(mainCamera, target.transform.position);
-                bool isTargetVisible = IsTargetVisible(screenPosition);
-                float distanceFromCamera = target.NeedDistanceText ? target.GetDistanceFromBody((Vector3)PhysicsManager.mainBody.bodyData.position) : float.MinValue;// Gets the target distance from the camera.
-                float relitiveVelocity = target.NeedVelocityText ? /*(float)PhysicsManager.MainBody.RelitiveVelocity(target.body, false).magnitude*/ 0 : float.MinValue;// Gets the target distance from the camera.
+                DrawIndicators();
+            }
+        }
+
+        private void DrawIndicators()
+        {
+            foreach (var target in indicatorTargets)
+            {
                 Indicator indicator = null;
 
-                if (target.NeedBoxIndicator && isTargetVisible)
+                var screenPosition = WorldToScreenPoint(mainCamera, target.transform.position);
+                var targetVisible = TargetVisible(screenPosition);
+
+                var distance = target.needDistanceText ?
+                (target.transform.position - PhysicsManager.mainBody.transform.position).magnitude : float.MinValue;
+
+                var velocity = target.needVelocityText ? 0 : float.MinValue;
+
+                if (targetVisible && target.needBoxIndicator)
                 {
                     screenPosition.z = 0;
-                    indicator = GetIndicator(ref target.indicator, IndicatorType.BOX); // Gets the box indicator from the pool.
+                    indicator = GetIndicator(ref target.indicator, IndicatorType.Box);
                 }
-                else if (target.NeedArrowIndicator && !isTargetVisible)
+                else if (!targetVisible && target.needArrowIndicator)
                 {
-                    float angle = float.MinValue;
-                    GetArrowIndicatorPositionAndAngle(ref screenPosition, ref angle, screenCentre, screenBounds);
-                    indicator = GetIndicator(ref target.indicator, IndicatorType.ARROW); // Gets the arrow indicator from the pool.
-                    indicator.transform.rotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg); // Sets the rotation for the arrow indicator.
+                    var angle = 0f;
+                    PositionAndAngleToCenter(ref screenPosition, ref angle, screenCenter, screenBounds);
+                    indicator = GetIndicator(ref target.indicator, IndicatorType.Arrow);
+
+                    indicator.transform.rotation = Quaternion.Euler(0, 0, angle * Mathf.Rad2Deg);
                 }
                 else
                 {
                     target.indicator?.Activate(false);
                     target.indicator = null;
                 }
-                if (indicator)
-                {
-                    if (Time.frameCount % 10 == 0)
-                    {
-                        indicator.SetImageColor(target.TargetColor);// Sets the image color of the indicator.
-                        indicator.SetText(distanceFromCamera, relitiveVelocity);
-                    }
 
-                    indicator.transform.position = screenPosition; //Sets the position of the indicator on the screen.
-                    indicator.SetTextRotation(Quaternion.identity); // Sets the rotation of the distance text of the indicator.
+                if (indicator != null)
+                {
+                    indicator.SetImageColor(target.targetColor);
+                    indicator.SetText(distance, velocity);
+
+                    indicator.transform.position = screenPosition;
+                    indicator.SetTextRotation(Quaternion.identity);
                 }
             }
         }
 
-        /// <summary>
-        /// 1. Add the target to targets list if <paramref name="active"/> is true.
-        /// 2. If <paramref name="active"/> is false deactivate the targets indicator, 
-        ///     set its reference null and remove it from the targets list.
-        /// </summary>
-        /// <param name="target"></param>
-        /// <param name="active"></param>
-        private void HandleTargetStateChanged(IndicatorTarget target, bool active)
-        {
-            if (active)
-            {
-                targets.Add(target);
-            }
-            else
-            {
-                target.indicator?.Activate(false);
-                target.indicator = null;
-                targets.Remove(target);
-            }
-        }
-
-        /// <summary>
-        /// Get the indicator for the target.
-        /// 1. If its not null and of the same required <paramref name="type"/> 
-        ///     then return the same indicator;
-        /// 2. If its not null but is of different type from <paramref name="type"/> 
-        ///     then deactivate the old reference so that it returns to the pool 
-        ///     and request one of another type from pool.
-        /// 3. If its null then request one from the pool of <paramref name="type"/>.
-        /// </summary>
-        /// <param name="indicator"></param>
-        /// <param name="type"></param>
-        /// <returns></returns>
         private Indicator GetIndicator(ref Indicator indicator, IndicatorType type)
         {
-            if (indicator != null)
+            var pooledObject = type == IndicatorType.Box ? boxPooledObject.gameObject : arrowPooledObject.gameObject;
+
+            if (indicator == null)
             {
-                if (indicator.Type != type)
-                {
-                    indicator.Activate(false);
-                    indicator = type == IndicatorType.BOX
-                    ? PoolManager.Allocate(boxPooledObject.gameObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>()
-                    : PoolManager.Allocate(arrowPooledObject.gameObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
-                    indicator.transform.SetParent(transform, false);
-                    indicator.Activate(true); // Sets the indicator as active.
-                }
+                indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
+
+                indicator.transform.SetParent(transform, false);
+                indicator.Activate(true);
             }
             else
             {
-                indicator = type == IndicatorType.BOX
-                ? PoolManager.Allocate(boxPooledObject.gameObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>()
-                : PoolManager.Allocate(arrowPooledObject.gameObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
-                indicator.transform.SetParent(transform, false);
-                indicator.Activate(true); // Sets the indicator as active.
+                if (indicator.type != type)
+                {
+                    indicator.Activate(false);
+
+                    indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
+
+                    indicator.transform.SetParent(transform, false);
+                    indicator.Activate(true);
+                }
             }
             return indicator;
         }
 
-        private void OnDestroy()
+        private void IndicatorTargetStateChanged(IndicatorTarget indicatorTarget, bool active)
         {
-            TargetStateChanged -= HandleTargetStateChanged;
+            if (active)
+            {
+                indicatorTargets.Add(indicatorTarget);
+            }
+            else
+            {
+                if (indicatorTarget.indicator != null)
+                {
+                    indicatorTarget.indicator.Activate(false);
+                }
+                indicatorTarget.indicator = null;
+                indicatorTargets.Remove(indicatorTarget);
+            }
         }
 
-        /// <summary>
-        /// Gets the position of the target mapped to screen cordinates.
-        /// </summary>
-        /// <param name="mainCamera">Refrence to the main camera</param>
-        /// <param name="targetPosition">Target position</param>
-        /// <returns></returns>
-        public static Vector3 GetScreenPosition(Camera mainCamera, Vector3 targetPosition)
+        public static bool TargetVisible(Vector3 screenPosition)
         {
-            Vector3 screenPosition = mainCamera.WorldToScreenPoint(targetPosition);
-            return screenPosition;
+            return screenPosition.z > 0 && screenPosition.x > 0 && screenPosition.x < Screen.width && screenPosition.y > 0 && screenPosition.y < Screen.height;
         }
 
-        /// <summary>
-        /// Gets if the target is within the view frustrum.
-        /// </summary>
-        /// <param name="screenPosition">Position of the target mapped to screen cordinates</param>
-        /// <returns></returns>
-        public static bool IsTargetVisible(Vector3 screenPosition)
+        public static Vector3 WorldToScreenPoint(Camera mainCamera, Vector3 targetPosition)
         {
-            bool isTargetVisible = screenPosition.z > 0 && screenPosition.x > 0 && screenPosition.x < Screen.width && screenPosition.y > 0 && screenPosition.y < Screen.height;
-            return isTargetVisible;
+            return mainCamera.WorldToScreenPoint(targetPosition);
         }
 
-        /// <summary>
-        /// Gets the screen position and angle for the arrow indicator. 
-        /// </summary>
-        /// <param name="screenPosition">Position of the target mapped to screen cordinates</param>
-        /// <param name="angle">Angle of the arrow</param>
-        /// <param name="screenCentre">The screen  centre</param>
-        /// <param name="screenBounds">The screen bounds</param>
-        public static void GetArrowIndicatorPositionAndAngle(ref Vector3 screenPosition, ref float angle, Vector3 screenCentre, Vector3 screenBounds)
+        public static void PositionAndAngleToCenter(ref Vector3 screenPosition, ref float angle, Vector3 screenCenter, Vector3 screenBounds)
         {
-            // Our screenPosition's origin is screen's bottom-left corner.
-            // But we have to get the arrow's screenPosition and rotation with respect to screenCentre.
-            screenPosition -= screenCentre;
+            screenPosition -= screenCenter;
 
-            // When the targets are behind the camera their projections on the screen (WorldToScreenPoint) are inverted,
-            // so just invert them.
             if (screenPosition.z < 0)
             {
                 screenPosition *= -1;
             }
 
-            // Angle between the x-axis (bottom of screen) and a vector starting at zero(bottom-left corner of screen) and terminating at screenPosition.
             angle = Mathf.Atan2(screenPosition.y, screenPosition.x);
-            // Slope of the line starting from zero and terminating at screenPosition.
-            float slope = Mathf.Tan(angle);
+            var slope = Mathf.Tan(angle);
 
-            // Two point's line's form is (y2 - y1) = m (x2 - x1) + c, 
-            // starting point (x1, y1) is screen botton-left (0, 0),
-            // ending point (x2, y2) is one of the screenBounds,
-            // m is the slope
-            // c is y intercept which will be 0, as line is passing through origin.
-            // Final equation will be y = mx.
             if (screenPosition.x > 0)
             {
-                // Keep the x screen position to the maximum x bounds and
-                // find the y screen position using y = mx.
                 screenPosition = new Vector3(screenBounds.x, screenBounds.x * slope, 0);
             }
             else
             {
                 screenPosition = new Vector3(-screenBounds.x, -screenBounds.x * slope, 0);
             }
-            // Incase the y ScreenPosition exceeds the y screenBounds 
+
             if (screenPosition.y > screenBounds.y)
             {
-                // Keep the y screen position to the maximum y bounds and
-                // find the x screen position using x = y/m.
                 screenPosition = new Vector3(screenBounds.y / slope, screenBounds.y, 0);
             }
             else if (screenPosition.y < -screenBounds.y)
             {
                 screenPosition = new Vector3(-screenBounds.y / slope, -screenBounds.y, 0);
             }
-            // Bring the ScreenPosition back to its original reference.
-            screenPosition += screenCentre;
+            screenPosition += screenCenter;
         }
     }
 }

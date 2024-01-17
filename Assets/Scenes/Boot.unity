@@ -441,7 +441,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &78353452
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11168,7 +11168,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1101595804}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 220e82cda831bc84d828698c492555a0, type: 3}
   m_Name: 
@@ -14467,8 +14467,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   screenBoundOffset: 0.9
-  boxPooledObject: {fileID: 8408452530704334855, guid: 7a93c9de7ce66584ab69a9ae5cc609ed, type: 3}
-  arrowPooledObject: {fileID: 8059653858887259243, guid: 3224ac859deea104888a693db217da77, type: 3}
+  updatePerEveryFrame: 2
+  boxPooledObject: {fileID: 979857399623339746, guid: 61d6bf6f496992e4cbe94b1cbbefc023, type: 3}
+  arrowPooledObject: {fileID: 7109401085362072748, guid: 1533b3d9fec39e647b2d400b8c2538f1, type: 3}
 --- !u!1 &1724832928
 GameObject:
   m_ObjectHideFlags: 0

@@ -4,113 +4,57 @@ namespace Decel
 {
     public class IndicatorTarget : MonoBehaviour
     {
-        [Tooltip("Change this color to change the indicators color for this target")]
-        [SerializeField] private Color targetColor = Color.white;
-
-        [Tooltip("Select if box indicator is required for this target")]
-        [SerializeField] private bool needBoxIndicator = true;
-
-        [Tooltip("Select if arrow indicator is required for this target")]
-        [SerializeField] private bool needArrowIndicator = true;
-
-        [Tooltip("Select if distance text is required for this target")]
-        [SerializeField] private bool needDistanceText = true;
-        [SerializeField] private bool needVelocityText = true;
-
-        public Body body;
-
-        /// <summary>
-        /// Please do not assign its value yourself without understanding its use.
-        /// A reference to the target's indicator, 
-        /// its value is assigned at runtime by the offscreen indicator script.
-        /// </summary>
+        [SerializeField] private Color _targetColor = Color.white;
+        [SerializeField] private bool _needBoxIndicator = true;
+        [SerializeField] private bool _needArrowIndicator = true;
+        [SerializeField] private bool _needDistanceText = true;
+        [SerializeField] private bool _needVelocityText = true;
         [HideInInspector] public Indicator indicator;
+        [HideInInspector] public Body body;
 
-        /// <summary>
-        /// Gets the color for the target indicator.
-        /// </summary>
-        public Color TargetColor
-        {
-            get
-            {
-                return targetColor;
-            }
-        }
-
-        /// <summary>
-        /// Gets if box indicator is required for the target.
-        /// </summary>
-        public bool NeedBoxIndicator
-        {
-            get
-            {
-                return needBoxIndicator;
-            }
-        }
-
-        /// <summary>
-        /// Gets if arrow indicator is required for the target.
-        /// </summary>
-        public bool NeedArrowIndicator
-        {
-            get
-            {
-                return needArrowIndicator;
-            }
-        }
-
-        /// <summary>
-        /// Gets if the distance text is required for the target.
-        /// </summary>
-        public bool NeedDistanceText
-        {
-            get
-            {
-                return needDistanceText;
-            }
-        }
-
-        public bool NeedVelocityText
-        {
-            get
-            {
-                return needVelocityText;
-            }
-        }
-
-        /// <summary>
-        /// On enable add this target object to the targets list.
-        /// </summary>
         private void OnEnable()
         {
-            if (IndicatorManager.TargetStateChanged != null)
-            {
-                IndicatorManager.TargetStateChanged.Invoke(this, true);
-            }
-
             body = GetComponent<Body>();
+
+            // Add to list of targets
+            if (IndicatorManager.indicatorTargetStateChanged != null)
+            {
+                IndicatorManager.indicatorTargetStateChanged.Invoke(this, true);
+            }
         }
 
-        /// <summary>
-        /// On disable remove this target object from the targets list.
-        /// </summary>
         private void OnDisable()
         {
-            if (IndicatorManager.TargetStateChanged != null)
+            // Remove from list of targets
+            if (IndicatorManager.indicatorTargetStateChanged != null)
             {
-                IndicatorManager.TargetStateChanged.Invoke(this, false);
+                IndicatorManager.indicatorTargetStateChanged.Invoke(this, false);
             }
         }
 
-        /// <summary>
-        /// Gets the distance between the camera and the target.
-        /// </summary>
-        /// <param name="cameraPosition">Camera position</param>
-        /// <returns></returns>
-        public float GetDistanceFromBody(Vector3 bodyPosition)
+        public Color targetColor
         {
-            float distanceFromCamera = Vector3.Distance(bodyPosition, transform.position);
-            return distanceFromCamera;
+            get { return _targetColor; }
+        }
+
+        public bool needBoxIndicator
+        {
+            get { return _needBoxIndicator; }
+        }
+
+        public bool needArrowIndicator
+        {
+            get { return _needArrowIndicator; }
+        }
+
+        public bool needDistanceText
+        {
+            get { return _needDistanceText; }
+        }
+
+        public bool needVelocityText
+        {
+            get { return _needVelocityText; }
         }
     }
 }
