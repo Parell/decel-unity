@@ -116,7 +116,7 @@ namespace Decel
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
                 var acceleration = -(Vector3d)impulse / bodyData.mass;
-                Debug.Log(acceleration.magnitude);
+                // Debug.Log(acceleration.magnitude);
 
                 if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                 {
@@ -141,9 +141,6 @@ namespace Decel
 
         public void AddForce(Vector3 force)
         {
-            /* 100m/s^2 acceleration on interaction with surface, seems correct but still something wrong with 
-            collisons with kinimatics*/
-
             if (this == PhysicsManager.mainBody)
             {
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)

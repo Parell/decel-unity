@@ -43,7 +43,7 @@ namespace Decel
                     var meshFilter = localMesh.AddComponent<MeshFilter>();
                     var meshRenderer = localMesh.AddComponent<MeshRenderer>();
                     var meshCollider = localMesh.AddComponent<MeshCollider>();
-                    meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
+                    //meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
 
                     meshFilter.sharedMesh = mesh;
                     meshRenderer.sharedMaterial = material;

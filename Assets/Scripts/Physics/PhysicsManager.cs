@@ -66,10 +66,7 @@ namespace Decel
             _deltaTime = Time.fixedDeltaTime * _timeScale;
             _universeTime += _deltaTime;
 
-            for (int i = 0; i < tightTimeScale; i++)
-            {
-                Simulate(Time.fixedDeltaTime);
-            }
+            Simulate(Time.fixedDeltaTime);
         }
 
         // private void SimulationState(int index)
@@ -122,41 +119,45 @@ namespace Decel
             //     }
             // }
 
-            _mainBody.bodyData.acceleration = Acceleration(_mainBody.bodyData.index, _mainBody.bodyData.position);
-
-            if (_mainBody.rigidbody.isKinematic)
+            for (int k = 0; k < tightTimeScale; k++)
             {
-            }
-            else
-            {
-                _mainBody.bodyData.position = (Vector3d)(_mainBody.rigidbody.position + _mainBody.rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_mainBody.bodyData.acceleration * (fixedDeltaTime * fixedDeltaTime)));
-                _mainBody.bodyData.velocity = (Vector3d)(_mainBody.rigidbody.velocity + (0.5f * (Vector3)_mainBody.bodyData.acceleration * (fixedDeltaTime * fixedDeltaTime)));
-                _mainBody.bodyData.angularVelocity = _mainBody.rigidbody.angularVelocity;
-            }
+                _mainBody.bodyData.acceleration = Acceleration(_mainBody.bodyData.index, _mainBody.bodyData.position);
 
-            for (int j = 0; j < _bodies.Count; j++)
-            {
-                if (_bodies[j] == _mainBody) { continue; }
-
-                _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
-
-                if (_bodies[j].rigidbody.isKinematic)
+                if (_mainBody.rigidbody.isKinematic)
                 {
-                    _bodyData[j].velocity += _bodyData[j].acceleration * fixedDeltaTime;
-                    _bodyData[j].position += _bodyData[j].velocity * fixedDeltaTime;
-                    _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
                 }
                 else
                 {
-                    _bodies[j].rigidbody.AddForce((Vector3)_bodyData[j].acceleration);
+                    _mainBody.bodyData.position = (Vector3d)(_mainBody.rigidbody.position + _mainBody.rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_mainBody.bodyData.acceleration * (fixedDeltaTime * fixedDeltaTime)));
+                    _mainBody.bodyData.velocity = (Vector3d)(_mainBody.rigidbody.velocity + (0.5f * (Vector3)_mainBody.bodyData.acceleration * (fixedDeltaTime * fixedDeltaTime)));
+                    _mainBody.bodyData.angularVelocity = _mainBody.rigidbody.angularVelocity;
+                }
 
-                    _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
-                    _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
-                    _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
+                for (int j = 0; j < _bodies.Count; j++)
+                {
+                    if (_bodies[j] == _mainBody) { continue; }
+
+                    _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
+
+                    if (_bodies[j].rigidbody.isKinematic)
+                    {
+                        _bodyData[j].velocity += _bodyData[j].acceleration * fixedDeltaTime;
+                        _bodyData[j].position += _bodyData[j].velocity * fixedDeltaTime;
+                        _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
+                    }
+                    else
+                    {
+                        _bodies[j].rigidbody.AddForce((Vector3)_bodyData[j].acceleration);
+
+                        _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
+                        _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
+                        _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
+                    }
                 }
             }
-
             //_mainBody.bodyData.acceleration = Vector3d.zero;
+
+            Physics.Simulate(fixedDeltaTime);
         }
 
         private Vector3d Acceleration(int index, Vector3d position)

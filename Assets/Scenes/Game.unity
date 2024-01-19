@@ -362,7 +362,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 244ab357d27bbcd4f8708bac7287b1bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  enabled: 0
+  enabled: 1
   immediatelyStart: 0
 --- !u!4 &711194313
 Transform:
@@ -636,7 +636,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _mainBody: {fileID: 1655363751}
   _universeTime: 0
-  _deltaTime: 0.1
+  _deltaTime: 0.02
   _timeScale: 1
   physicsRange: 1000
   _bodyData: []
@@ -729,6 +729,8 @@ GameObject:
   - component: {fileID: 1655363752}
   - component: {fileID: 1655363751}
   - component: {fileID: 1655363753}
+  - component: {fileID: 1655363755}
+  - component: {fileID: 1655363754}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -744,7 +746,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1655363749}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -20.3, z: 0}
+  m_LocalPosition: {x: 0, y: -64.88, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1594005558}
@@ -769,7 +771,7 @@ MonoBehaviour:
     mass: 1
     position:
       x: 0
-      y: -20.299999237060547
+      y: -64.87999725341797
       z: 0
     velocity:
       x: 0
@@ -813,9 +815,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   body: {fileID: 0}
-  on: 1
-  force: {x: 0, y: 100, z: 0}
+  on: 0
+  force: {x: 0, y: 20, z: 0}
   currentForce: {x: 0, y: 0, z: 0}
+--- !u!114 &1655363754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1655363749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  controlThruster:
+    isp: 100
+    acceleration: 20
+    massFlowRate: 0
+    force: 0
+  mainThruster:
+    isp: 1
+    acceleration: 0
+    massFlowRate: 0
+    force: 0
+  translation: {x: 0, y: 0, z: 0}
+  mainEngine: 0
+  rotationGains:
+    kp: 0
+    kd: 0
+    ki: 0
+    frequency: 1
+    damping: 1
+  rotation: {x: 0, y: 0, z: 0, w: 0}
+  targetRotation: {x: 0, y: 0, z: 0, w: 0}
+  force: {x: 0, y: 0, z: 0}
+  torque: {x: 0, y: 0, z: 0}
+  acceleration: {x: 0, y: 0, z: 0}
+  angularAcceleration: {x: 0, y: 0, z: 0}
+--- !u!114 &1655363755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1655363749}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec2d83be7c7f6fc48977fda514253f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  controlable: 1
+  retrograde: 0
+  tapSpeed: 0.3
+  body: {fileID: 0}
+  referenceBody: {fileID: 0}
 --- !u!1 &1657516949
 GameObject:
   m_ObjectHideFlags: 0
@@ -977,7 +1032,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1854405891}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 1.87, y: -20.3, z: 0}
+  m_LocalPosition: {x: 1.87, y: -18.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1782204874}
@@ -1018,7 +1073,7 @@ MonoBehaviour:
     mass: 1
     position:
       x: 1.8700000047683716
-      y: -20.299999237060547
+      y: -18.299999237060547
       z: 0
     velocity:
       x: 0
@@ -1377,7 +1432,7 @@ MeshCollider:
   m_Enabled: 1
   serializedVersion: 4
   m_Convex: 0
-  m_CookingOptions: 16
+  m_CookingOptions: -1
   m_Mesh: {fileID: -5291243266468308036, guid: 7648bb52d77fd874b987b4e807cdf572, type: 3}
 --- !u!23 &2107951043
 MeshRenderer:
