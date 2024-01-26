@@ -11,7 +11,7 @@ namespace Decel
         [SerializeField] private double _universeTime;
         [SerializeField] private float _deltaTime;
         [SerializeField] private float _timeScale;
-        [SerializeField] private float physicsRange;
+        [SerializeField] private float _physicsRange;
         private int tightTimeScale;
         private float looseTimeScale;
         private List<Body> _bodies;
@@ -69,55 +69,44 @@ namespace Decel
             Simulate(Time.fixedDeltaTime);
         }
 
-        // private void SimulationState(int index)
-        // {
-        //     if (_bodies[index].celestial) { return; }
-
-        //     if (_timeScale < 2)
-        //     {
-        //         if ((_mainBody.bodyData.position - _bodies[index].bodyData.position).magnitude < physicsRange)
-        //         {
-        //             if (_bodies[index].rigidBody.isKinematic)
-        //             {
-        //                 _bodies[index].Collision(true);
-        //             }
-        //         }
-        //         else
-        //         {
-        //             if (!_bodies[index].rigidBody.isKinematic)
-        //             {
-        //                 _bodies[index].Collision(false);
-        //             }
-        //         }
-        //     }
-        //     else
-        //     {
-        //         if (!_bodies[index].rigidBody.isKinematic)
-        //         {
-        //             _bodies[index].Collision(false);
-        //         }
-        //     }
-        // }
-
         private void Simulate(float fixedDeltaTime)
         {
-            // for (int i = 0; i < _bodies.Count; i++)
-            // {
-            //     if (_bodies[i] == _mainBody || _bodies[i].celestial) { continue; }
+            if (_timeScale == 1)
+            {
+                if (_mainBody.rigidbody.isKinematic)
+                {
+                    _mainBody.Collision(true);
+                }
+            }
+            else
+            {
+                if (!_mainBody.rigidbody.isKinematic)
+                {
+                    _mainBody.Collision(false);
+                }
+            }
 
-            //     // If bodies want to maneuver then low physics it 
-            //     if ((_mainBody.bodyData.position - _bodyData[i].position).magnitude < physicsRange)
-            //     {
-            //         // May become source of percision issues
-            //         if (_timeScale > 1.99f) { _timeScale = 1.99f; }
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                if (_bodies[i] == _mainBody || _bodies[i].celestial) { continue; }
 
-            //         _bodies[i].Collision(true);
-            //     }
-            //     else
-            //     {
-            //         _bodies[i].Collision(false);
-            //     }
-            // }
+                if ((_mainBody.bodyData.position - _bodyData[i].position).magnitude > _physicsRange)
+                {
+                    if (!_bodies[i].rigidbody.isKinematic)
+                    {
+                        _bodies[i].Collision(false);
+                    }
+                }
+                else
+                {
+                    if (_timeScale > 1) { _timeScale = 1; }
+
+                    if (_bodies[i].rigidbody.isKinematic)
+                    {
+                        _bodies[i].Collision(true);
+                    }
+                }
+            }
 
             for (int k = 0; k < tightTimeScale; k++)
             {
@@ -135,15 +124,27 @@ namespace Decel
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
+                    if (_bodies[j].scaledTransform)
+                    {
+                        _bodies[j].scaledTransform.SetPositionAndRotation((Vector3)_bodies[j].bodyData.position * Constant.INVERSE_SCALE, _bodies[j].scaledTransform.rotation);
+                    }
+
                     if (_bodies[j] == _mainBody) { continue; }
 
                     _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
 
                     if (_bodies[j].rigidbody.isKinematic)
                     {
-                        _bodyData[j].velocity += _bodyData[j].acceleration * fixedDeltaTime;
-                        _bodyData[j].position += _bodyData[j].velocity * fixedDeltaTime;
+                        var nextMotion = IntegrateMotion(j, _bodyData[j].acceleration, fixedDeltaTime);
+                        _bodyData[j].velocity += nextMotion.velocity;
+                        _bodyData[j].position += nextMotion.position;
+                        // Backwards Euler
+                        // _bodyData[j].velocity += _bodyData[j].acceleration * fixedDeltaTime;
+                        // _bodyData[j].position += _bodyData[j].velocity * fixedDeltaTime;
                         _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
+
+                        var nextRotation = IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, fixedDeltaTime);
+                        _bodies[j].rigidbody.MoveRotation(nextRotation);
                     }
                     else
                     {
@@ -153,9 +154,9 @@ namespace Decel
                         _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
                         _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
                     }
+
                 }
             }
-            //_mainBody.bodyData.acceleration = Vector3d.zero;
 
             Physics.Simulate(fixedDeltaTime);
         }
@@ -227,6 +228,7 @@ namespace Decel
 
         public void FindBodies()
         {
+            _bodyData.Clear();
             _bodies = FindObjectsOfType<Body>().ToList();
             for (int i = 0; i < _bodies.Count; i++)
             {
@@ -286,6 +288,14 @@ namespace Decel
             _bodyData.Add(body.bodyData);
             body.bodyData.index = _bodies.IndexOf(body);
             body.Collision(false);
+        }
+
+        [ContextMenu("Center")]
+        private void MainBodyToCenter()
+        {
+            FindBodies();
+            FloatingPosition();
+            _bodyData.Clear();
         }
     }
 }

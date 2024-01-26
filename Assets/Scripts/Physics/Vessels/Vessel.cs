@@ -60,8 +60,6 @@ namespace Decel
 
             if (Input.GetMouseButton(1))
             {
-                //GameStateManager.instance.InputHappened();
-
                 if (retrograde)
                 {
                     mover.targetRotation = Quaternion.LookRotation(cameraTransform.TransformDirection(Vector3.back), cameraTransform.up);
@@ -80,7 +78,6 @@ namespace Decel
                     retrograde = false;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
-                        //GameStateManager.instance.InputHappened();
                         mover.mainEngine = true;
                     }
                     lastTapTime = Time.time;
@@ -94,9 +91,8 @@ namespace Decel
                     mover.translation.z = -1;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
-                        //GameStateManager.instance.InputHappened();
                         retrograde = true;
-                        mover.targetRotation = Quaternion.LookRotation(/*-(Vector3)body.RelitiveVelocity(referenceBody)*/ -Vector3.zero, cameraTransform.up);
+                        mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.RelitiveVelocity(body.localBody.bodyData) - Vector3.zero, cameraTransform.up);
                     }
                     lastTapTime = Time.time;
                 }

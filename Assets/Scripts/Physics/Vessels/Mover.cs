@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
+    [RequireComponent(typeof(Body))]
     public class Mover : MonoBehaviour
     {
         public ThrusterParameters controlThruster;
@@ -14,14 +15,12 @@ namespace Decel
         [SerializeField] private Vector3 force;
         [SerializeField] private Vector3 torque;
         public Vector3 acceleration;
-        public Vector3 angularAcceleration;
+
+        private Vector3 lastVelocity;
 
         private Thruster[] thrusters;
         private Body body;
         private Rigidbody rb;
-
-        private Vector3 previousVelocity;
-        private Vector3 previousAngularVelocity;
 
         private void Start()
         {
@@ -70,14 +69,8 @@ namespace Decel
             force = Vector3.zero;
             rotation = rb.rotation;
 
-            Vector3 velocity = (Vector3)body.bodyData.velocity;
-            Vector3 angularVelocity = rb.angularVelocity;
-
-            acceleration = (previousVelocity - velocity) / Time.fixedDeltaTime;
-            angularAcceleration = (previousAngularVelocity - angularVelocity) / Time.fixedDeltaTime;
-
-            previousVelocity = velocity;
-            previousAngularVelocity = angularVelocity;
+            acceleration = (rb.velocity - lastVelocity) / Time.fixedDeltaTime;
+            lastVelocity = rb.velocity;
 
             UpdateRotation();
 

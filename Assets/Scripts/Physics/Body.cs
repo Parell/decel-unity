@@ -8,9 +8,9 @@ namespace Decel
         public BodyData bodyData = new BodyData();
         public bool celestial;
         public bool landed;
-        // public Vector3 localPosition;
-        // public Body localBody;
-        // [SerializeField] private BodyData.Keplerian keplerian;
+        public Vector3 localPosition;
+        public Body localBody;
+        [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
 
@@ -46,10 +46,7 @@ namespace Decel
         {
             if (inEditor)
             {
-                if (scaledTransform)
-                {
-                    DeleteScaled();
-                }
+                DeleteScaled();
             }
         }
 
@@ -79,10 +76,10 @@ namespace Decel
                     scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
                 }
 
-                // if (localBody)
-                // {
-                //     keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
-                // }
+                if (localBody)
+                {
+                    keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
+                }
             }
         }
 
@@ -95,18 +92,20 @@ namespace Decel
         {
             ResolveCollision(collision.impulse, true, true);
 
-            // if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
-            // {
-            //     bodyData.landed = true;
-            //     bodyData.parentBody = body;
-            //     bodyData.coordinates = parentBody.transform.InverseTransformPoint(transform.position);
-            //   working position saving parentBody.transform.TransformPoint(coordinates);
-            // }
+            if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
+            {
+                landed = true;
+                //parentBody = body;
+                //coordinates = parentBody.transform.InverseTransformPoint(transform.position);
+                //working position saving parentBody.transform.TransformPoint(coordinates);
+            }
         }
 
         private void OnCollisionExit(Collision collision)
         {
             ResolveCollision(collision.impulse, true, true);
+
+            landed = false;
         }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
@@ -116,7 +115,6 @@ namespace Decel
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
                 var acceleration = -(Vector3d)impulse / bodyData.mass;
-                // Debug.Log(acceleration.magnitude);
 
                 if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                 {
@@ -143,25 +141,26 @@ namespace Decel
         {
             if (this == PhysicsManager.mainBody)
             {
+                var acceleration = -force / (float)bodyData.mass * PhysicsManager.deltaTime;
+                var finalAcceleration = PhysicsManager.mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
                     if (PhysicsManager.bodies[i] == PhysicsManager.mainBody) { continue; }
 
-                    var acceleration = (Vector3d)PhysicsManager.mainBody.transform.TransformVector((Vector3)(-(Vector3d)force / bodyData.mass * Time.fixedDeltaTime)).normalized * (-(Vector3d)force / bodyData.mass * Time.fixedDeltaTime).magnitude;
-
                     if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                     {
-                        PhysicsManager.bodyData[i].velocity += acceleration;
+                        PhysicsManager.bodyData[i].velocity += (Vector3d)finalAcceleration;
                     }
                     else
                     {
-                        PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)acceleration, ForceMode.VelocityChange);
+                        PhysicsManager.bodies[i].rigidbody.AddForce(finalAcceleration, ForceMode.VelocityChange);
                     }
                 }
             }
             else
             {
-                rigidbody.AddForce(force, ForceMode.Force);
+                var finalForce = transform.TransformVector(force).normalized * force.magnitude;
+                rigidbody.AddForce(finalForce, ForceMode.Force);
             }
         }
 
@@ -189,6 +188,11 @@ namespace Decel
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rigidbody.isKinematic = true;
             }
+        }
+
+        public Vector3d RelitiveVelocity(BodyData otherBodyData)
+        {
+            return bodyData.velocity - otherBodyData.velocity;
         }
 
         [ContextMenu("Create Scaled")]

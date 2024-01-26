@@ -30,36 +30,34 @@ namespace Decel
 
             if (localMesh == null)
             {
+                localMesh = new GameObject("Visuals")
                 {
-                    localMesh = new GameObject("Visuals")
-                    {
-                        layer = 0
-                    };
-                    var localTransform = localMesh.transform;
-                    localTransform.parent = transform;
-                    localTransform.localScale = Vector3.one * radius;
-                    localTransform.localPosition = Vector3.zero;
+                    layer = 0
+                };
 
-                    var meshFilter = localMesh.AddComponent<MeshFilter>();
-                    var meshRenderer = localMesh.AddComponent<MeshRenderer>();
-                    var meshCollider = localMesh.AddComponent<MeshCollider>();
-                    //meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
+                var localTransform = localMesh.transform;
+                localTransform.parent = transform;
+                localTransform.localScale = Vector3.one * radius;
+                localTransform.localPosition = Vector3.zero;
 
-                    meshFilter.sharedMesh = mesh;
-                    meshRenderer.sharedMaterial = material;
-                    meshCollider.sharedMesh = mesh;
-                }
-                {
-                    body.CreateScaled();
-                    body.scaledTransform.localScale = Vector3.one * radius * Constant.INVERSE_SCALE;
+                var meshFilter = localMesh.AddComponent<MeshFilter>();
+                var meshRenderer = localMesh.AddComponent<MeshRenderer>();
+                var meshCollider = localMesh.AddComponent<MeshCollider>();
+                //meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
 
-                    var scaledBody = body.scaledTransform.gameObject;
-                    var meshFilter = scaledBody.AddComponent<MeshFilter>();
-                    var meshRenderer = scaledBody.AddComponent<MeshRenderer>();
+                meshFilter.sharedMesh = mesh;
+                meshRenderer.sharedMaterial = material;
+                meshCollider.sharedMesh = mesh;
 
-                    meshFilter.sharedMesh = mesh;
-                    meshRenderer.sharedMaterial = material;
-                }
+                body.CreateScaled();
+                body.scaledTransform.localScale = Vector3.one * radius * Constant.INVERSE_SCALE;
+
+                var scaledBody = body.scaledTransform.gameObject;
+                var scaledMeshFilter = scaledBody.AddComponent<MeshFilter>();
+                var scaledMeshRenderer = scaledBody.AddComponent<MeshRenderer>();
+
+                scaledMeshFilter.sharedMesh = mesh;
+                scaledMeshRenderer.sharedMaterial = material;
             }
         }
 

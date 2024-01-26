@@ -7,9 +7,9 @@ namespace Decel
 {
     public enum FadeDirection { In, Out }
     [DefaultExecutionOrder(-1)]
-    public class TransitionManager : MonoBehaviour
+    public class FadeManager : MonoBehaviour
     {
-        public static TransitionManager Instance { get; private set; }
+        public static FadeManager Instance { get; private set; }
         [SerializeField] private CanvasGroup loadingScreen;
         [SerializeField] private int previousScene;
         [SerializeField] private int currentScene;

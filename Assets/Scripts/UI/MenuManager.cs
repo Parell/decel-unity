@@ -31,7 +31,7 @@ namespace Decel
 
         private void Update()
         {
-            if (TransitionManager.CurrentScene != 1)
+            if (FadeManager.CurrentScene != 1)
             {
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
@@ -60,7 +60,7 @@ namespace Decel
         {
             if (!configMenu.activeSelf && !savesMenu.activeSelf)
             {
-                if (TransitionManager.CurrentScene != 1)
+                if (FadeManager.CurrentScene != 1)
                 {
                     if (state)
                     {
@@ -108,25 +108,25 @@ namespace Decel
 
         private IEnumerator TitleMenu()
         {
-            TransitionManager.LoadScene(1, LoadSceneMode.Single);
+            FadeManager.LoadScene(1, LoadSceneMode.Single);
             buttonGroup.alpha = 0f;
-            yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime * 2);
-            yield return TransitionManager.Fade(buttonGroup, FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime * 2);
+            yield return FadeManager.Fade(buttonGroup, FadeDirection.In, fadeTime);
         }
 
         private IEnumerator ConfigMenuEnumerator(bool state)
         {
             if (state)
             {
-                yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
                 configMenu.SetActive(true);
-                yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
             else
             {
-                yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
                 configMenu.SetActive(false);
-                yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
         }
 
@@ -134,15 +134,15 @@ namespace Decel
         {
             if (state)
             {
-                yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
                 savesMenu.SetActive(true);
-                yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
             else
             {
-                yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
                 savesMenu.SetActive(false);
-                yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
         }
 
@@ -159,26 +159,26 @@ namespace Decel
 
         public IEnumerator PlayEnumerator(int scene)
         {
-            yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
             titleMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(scene, 0);
             Hud(true);
-            yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
         }
 
         public IEnumerator QuitEnumerator()
         {
-            yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
             Application.Quit();
             if (Application.isEditor)
             {
-                yield return TransitionManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
             }
         }
 
         public IEnumerator ExitEnumerator()
         {
-            yield return TransitionManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
             Hud(false);
             gameMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, 0);
