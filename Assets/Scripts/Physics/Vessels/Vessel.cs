@@ -7,10 +7,10 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        //[SerializeField] private Transform spawnPoint;
-        //[SerializeField] private GameObject interceptMissilePrefab;
-        //[SerializeField] private GameObject missilePrefab;
-        //private int launchMode;
+        [SerializeField] private Transform spawnPoint;
+        [SerializeField] private GameObject interceptMissilePrefab;
+        [SerializeField] private GameObject missilePrefab;
+        private int launchMode;
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
@@ -30,27 +30,27 @@ namespace Decel
             {
                 MovementInputs();
 
-                // if (Input.GetKeyUp(KeyCode.Space))
-                // {
-                //     if (launchMode == 0)
-                //     {
-                //         //LaunchMissile(interceptMissilePrefab);
-                //     }
-                //     else if (launchMode == 1)
-                //     {
-                //         //LaunchMissile(missilePrefab);
-                //     }
-                // }
+                if (Input.GetKeyUp(KeyCode.Space))
+                {
+                    if (launchMode == 0)
+                    {
+                        LaunchMissile(interceptMissilePrefab);
+                    }
+                    else if (launchMode == 1)
+                    {
+                        LaunchMissile(missilePrefab);
+                    }
+                }
 
-                // if (Input.GetKeyUp(KeyCode.Alpha1))
-                // {
-                //     launchMode = 0;
-                // }
+                if (Input.GetKeyUp(KeyCode.Alpha1))
+                {
+                    launchMode = 0;
+                }
 
-                // if (Input.GetKeyUp(KeyCode.Alpha2))
-                // {
-                //     launchMode = 1;
-                // }
+                if (Input.GetKeyUp(KeyCode.Alpha2))
+                {
+                    launchMode = 1;
+                }
             }
         }
 
@@ -74,10 +74,11 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.W))
                 {
+                    mover.mainEngine = false;
                     mover.translation.z = 1;
-                    retrograde = false;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
+                        retrograde = false;
                         mover.mainEngine = true;
                     }
                     lastTapTime = Time.time;
@@ -85,14 +86,15 @@ namespace Decel
             }
             else if (Input.GetKey(KeyCode.S))
             {
-                mover.mainEngine = false;
                 if (Input.GetKeyDown(KeyCode.S))
                 {
+                    mover.mainEngine = false;
                     mover.translation.z = -1;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
                         retrograde = true;
-                        mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.RelitiveVelocity(body.localBody.bodyData) - Vector3.zero, cameraTransform.up);
+                        mover.mainEngine = true;
+                        //mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.RelitiveVelocity(body.localBody.bodyData) - Vector3.zero, cameraTransform.up);
                     }
                     lastTapTime = Time.time;
                 }
@@ -129,17 +131,18 @@ namespace Decel
             }
         }
 
-        // public void LaunchMissile(GameObject missilePrefab)
-        // {
-        //     var missileBody = Instantiate(missilePrefab).GetComponent<Body>();
-        //     var missileScript = missileBody.GetComponent<Missile>();
+        public void LaunchMissile(GameObject missilePrefab)
+        {
+            var missileBody = Instantiate(missilePrefab).GetComponent<Body>();
 
-        //     PhysicsManager.Instance.AddBody(missileBody, (Vector3d)transform.TransformPoint(spawnPoint.localPosition), body.bodyData.velocity);
-        //     missileBody.PhysicsMode(Body.PhysicsModes.Low);
+            PhysicsManager.Instance.AddBody(missileBody);
+            missileBody.bodyData.position = (Vector3d)transform.TransformPoint(spawnPoint.localPosition);
+            missileBody.bodyData.velocity = body.bodyData.velocity;
+            missileBody.Collision(true);
 
-        //     missileScript.launcherBody = body;
-
-        //     missileScript.FindTarget();
-        // }
+            var missileScript = missileBody.GetComponent<Missile>();
+            missileScript.launcherBody = body;
+            missileScript.FindTarget();
+        }
     }
 }

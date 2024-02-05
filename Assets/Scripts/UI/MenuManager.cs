@@ -7,14 +7,15 @@ namespace Decel
     public class MenuManager : MonoBehaviour
     {
         public static MenuManager Instance { get; private set; }
-        [SerializeField] private float fadeTime = 1f;
-        [Space]
         public GameObject titleMenu;
         [SerializeField] private CanvasGroup buttonGroup;
         [SerializeField] private GameObject configMenu;
         [SerializeField] private GameObject gameMenu;
         public GameObject savesMenu;
         [SerializeField] private GameObject hud;
+        [SerializeField] private GameObject openingText;
+
+        private float lastTimeScale;
 
         private void Start()
         {
@@ -64,11 +65,14 @@ namespace Decel
                 {
                     if (state)
                     {
+                        lastTimeScale = PhysicsManager.timeScale;
+                        PhysicsManager.timeScale = 0;
                         gameMenu.SetActive(true);
                         Hud(false);
                     }
                     else
                     {
+                        PhysicsManager.timeScale = lastTimeScale;
                         gameMenu.SetActive(false);
                         Hud(true);
                     }
@@ -110,23 +114,23 @@ namespace Decel
         {
             FadeManager.LoadScene(1, LoadSceneMode.Single);
             buttonGroup.alpha = 0f;
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime * 2);
-            yield return FadeManager.Fade(buttonGroup, FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
+            yield return FadeManager.Fade(buttonGroup, FadeDirection.In, FadeManager.fadeTime * 2);
         }
 
         private IEnumerator ConfigMenuEnumerator(bool state)
         {
             if (state)
             {
-                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 configMenu.SetActive(true);
-                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
             else
             {
-                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 configMenu.SetActive(false);
-                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
 
@@ -134,15 +138,15 @@ namespace Decel
         {
             if (state)
             {
-                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 savesMenu.SetActive(true);
-                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
             else
             {
-                yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 savesMenu.SetActive(false);
-                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
 
@@ -153,32 +157,79 @@ namespace Decel
                 characterName = "NONAME",
                 date = 1
             };
-            Play(3);
-            yield return null;
+            yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
+            // Play music
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            titleMenu.SetActive(false);
+            yield return SceneManager.LoadSceneAsync(2, 0);
+
+            var mainCamera = Camera.main.transform;
+            var localCamera = mainCamera.GetComponent<LocalCamera>();
+            var dollyCamera = mainCamera.GetComponent<DollyCamera>();
+
+            localCamera.enabled = false;
+            dollyCamera.enabled = true;
+
+            // Load state of world? Start ship engine effect
+
+            // PhysicsManager.Instance.Initalize(mainBody[7], List of object to spawn)
+
+            var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
+            playerVessel.controlable = false;
+            playerVessel.GetComponent<Mover>().mainEngine = true;
+
+            //openingText.SetActive(true);
+
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
+
+
+            bool DollyCameraComplete()
+            {
+                return dollyCamera.complete == true;
+            }
+
+            yield return new WaitUntil(DollyCameraComplete);
+
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
+
+            playerVessel.GetComponent<Mover>().mainEngine = false;
+            //openingText.SetActive(false);
+            dollyCamera.enabled = false;
+            localCamera.enabled = true;
+
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
+
+            playerVessel.controlable = true;
+            Hud(false);
+
+            //PhysicsManager.timeScale = 0;
+
+            //StartCoroutine(TutorialDialogue.BeginDialogue());
         }
 
         public IEnumerator PlayEnumerator(int scene)
         {
-            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             titleMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(scene, 0);
             Hud(true);
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
         }
 
         public IEnumerator QuitEnumerator()
         {
-            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 2);
             Application.Quit();
             if (Application.isEditor)
             {
-                yield return FadeManager.Instance.Fade(FadeDirection.Out, fadeTime);
+                yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
 
         public IEnumerator ExitEnumerator()
         {
-            yield return FadeManager.Instance.Fade(FadeDirection.In, fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             Hud(false);
             gameMenu.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, 0);

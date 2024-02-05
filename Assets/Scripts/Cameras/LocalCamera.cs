@@ -14,10 +14,16 @@ namespace Decel
         [SerializeField] private float maxScrollSpeed = 100000;
         [SerializeField] private float distanceMin = 10;
         [SerializeField] private float distanceMax = 1000;
+        [SerializeField] private Vector3 offset;
         private float wantedDistance;
         private float currentDistance;
         private float mouseScroll;
-        private Vector3 offset;
+
+        private void OnEnable()
+        {
+            wantedDistance = (target.position - transform.position).magnitude;
+            currentDistance = wantedDistance;
+        }
 
         private void Update()
         {
@@ -34,14 +40,14 @@ namespace Decel
                 lookInputs = new Vector3(
                 -Input.GetAxisRaw("Mouse Y") * sensitivity.y,
                 Input.GetAxisRaw("Mouse X") * sensitivity.x,
-                Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.deltaTime);
+                Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.unscaledDeltaTime);
                 mouseScroll = Input.GetAxis("Mouse ScrollWheel");
             }
 
             transform.Rotate(lookInputs);
             scrollSpeed = Mathf.Clamp((distanceMin * (currentDistance * 0.1f)) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
             wantedDistance = Mathf.Clamp(wantedDistance - (mouseScroll * scrollSpeed), distanceMin, distanceMax);
-            currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.deltaTime * scrollSpeed * 2f);
+            currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2f);
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
             Vector3 position = target.transform.position + target.transform.InverseTransformVector(offset) + (transform.rotation * negativeDistance);
             transform.position = position;

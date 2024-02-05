@@ -2,17 +2,19 @@ using UnityEngine;
 
 namespace Decel
 {
-    [RequireComponent(typeof(Rigidbody)), ExecuteAlways]
+    [ExecuteAlways]
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
-        public bool celestial;
+        public bool forceKinematic;
+        public bool lowQuality;
         public bool landed;
-        public Vector3 localPosition;
+        // public Vector3 localPosition;
         public Body localBody;
         [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
+        private Vector3d lastVelocity;
 
         private bool inEditor;
         private Vector3 lastTransformPostion;
@@ -67,6 +69,7 @@ namespace Decel
                     lastScaledTransfromPostion = scaledTransform.position;
                     bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
                     transform.position = scaledTransform.position * Constant.SCALE;
+                    scaledTransform.rotation = transform.rotation;
                 }
                 else if (bodyData.position != lastBodyDataPostion)
                 {
@@ -83,6 +86,12 @@ namespace Decel
             }
         }
 
+        private void FixedUpdate()
+        {
+            bodyData.lastAcceleration = bodyData.velocity - lastVelocity;
+            lastVelocity = bodyData.velocity;
+        }
+
         private void OnCollisionEnter(Collision collision)
         {
             ResolveCollision(collision.impulse);
@@ -92,12 +101,11 @@ namespace Decel
         {
             ResolveCollision(collision.impulse, true, true);
 
-            if (collision.gameObject.TryGetComponent(out Body body) && body.celestial)
+            if (collision.gameObject.TryGetComponent(out Body body) && body.forceKinematic)
             {
                 landed = true;
-                //parentBody = body;
-                //coordinates = parentBody.transform.InverseTransformPoint(transform.position);
-                //working position saving parentBody.transform.TransformPoint(coordinates);
+                // localBody = body;
+                // localPosition = localBody.transform.InverseTransformPoint(transform.position);
             }
         }
 
@@ -105,7 +113,11 @@ namespace Decel
         {
             ResolveCollision(collision.impulse, true, true);
 
-            landed = false;
+            if (!rigidbody.isKinematic)
+            {
+                landed = false;
+                // localPosition = Vector3.zero;
+            }
         }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
@@ -141,7 +153,7 @@ namespace Decel
         {
             if (this == PhysicsManager.mainBody)
             {
-                var acceleration = -force / (float)bodyData.mass * PhysicsManager.deltaTime;
+                var acceleration = -force / (float)bodyData.mass * Time.fixedDeltaTime;
                 var finalAcceleration = PhysicsManager.mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
@@ -166,7 +178,7 @@ namespace Decel
 
         public void Collision(bool state)
         {
-            if (celestial)
+            if (forceKinematic)
             {
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 rigidbody.isKinematic = true;

@@ -10,9 +10,15 @@ namespace Decel
     public class FadeManager : MonoBehaviour
     {
         public static FadeManager Instance { get; private set; }
+        public float _fadeTime = 0.2f;
         [SerializeField] private CanvasGroup loadingScreen;
         [SerializeField] private int previousScene;
         [SerializeField] private int currentScene;
+
+        public static float fadeTime
+        {
+            get { return Instance._fadeTime; }
+        }
 
         private void Start()
         {
@@ -37,7 +43,7 @@ namespace Decel
         private static void SetAlpha(CanvasGroup fade, ref float alpha, FadeDirection fadeDirection, float fadeTime)
         {
             fade.alpha = alpha;
-            alpha += Time.deltaTime * (1f / fadeTime) * ((fadeDirection == FadeDirection.Out) ? -1 : 1);
+            alpha += Time.unscaledDeltaTime * (1f / fadeTime) * ((fadeDirection == FadeDirection.Out) ? -1 : 1);
         }
 
         public IEnumerator Fade(FadeDirection fadeDirection, float fadeTime)

@@ -1,39 +1,26 @@
 ﻿using UnityEngine;
 using System.Collections.Generic;
 
-namespace GNB
+namespace Decel
 {
     public class Bullet : MonoBehaviour
     {
         [Header("Prefabs")]
-        [Tooltip("Effect played when the bullet impacts something.")]
         [SerializeField] private ParticleSystem ImpactFXPrefab = null;
-        [Tooltip("Effect played when the bullet explodes.")]
         [SerializeField] private ParticleSystem ExplodeFXPrefab = null;
-        [Tooltip("Any trails listed here will be cleaned up nicely on the bullet's destruction. " +
-            "Used to prevent unsightly deleted trails.")]
+
         [SerializeField] private List<TrailRenderer> ChildTrails = new List<TrailRenderer>();
 
         [Header("Motion")]
-        [Tooltip("Layers the bullet will normally hit")]
         public LayerMask RayHitLayers = -1;
-        [Tooltip("How long (seconds) the bullet lasts")]
         public float TimeToLive = 5f;
-        [Tooltip("Gravity applied to the bullet where 1 is normal gravity.")]
         public float GravityModifier = 0f;
-        [Tooltip("When true, the bullet automatically aligns itself to its velocity. Useful in arcing motions.")]
-        public bool AlignToVelocity = false;
-        [Tooltip("Length of bullet assuming the origin is the \"tail\" and a BulletLength's distance forwards is the \"head\".")]
+        //public bool AlignToVelocity = false;
         public float BulletLength = 1f;
-        [Tooltip("This should be set to true when using physics based projects.")]
-        [SerializeField] private bool MoveInFixedUpdate = true;
 
         [Header("Thick Bullets")]
-        [Tooltip("Use thick hit detection for the bullet. This is run in addition to normal hit detection.")]
         public bool IsThick = false;
-        [Tooltip("The layers the bullet will hit using thick hit detection.")]
         public LayerMask ThickHitLayers = 0;
-        [Tooltip("Used only when thick hit detection is enabled.")]
         public float BulletDiameter = 1f;
 
         [Header("Explosions")]
@@ -45,6 +32,8 @@ namespace GNB
         public bool ShowDebugVisuals = false;
 #endif
 
+        public Body body;
+
         private HashSet<Rigidbody> ignoredRigidbodies = new HashSet<Rigidbody>();
         private HashSet<Collider> ignoredColliders = new HashSet<Collider>();
 
@@ -54,28 +43,16 @@ namespace GNB
         public float SecondsSinceFired { get; private set; } = 0f;
         public bool IsFired { get; private set; } = false;
 
-        private void Update()
-        {
-            if (IsFired && !MoveInFixedUpdate)
-                UpdateBullet(Time.deltaTime);
-        }
-
         private void FixedUpdate()
         {
-            if (IsFired && MoveInFixedUpdate)
-                UpdateBullet(Time.fixedDeltaTime);
+            UpdateBullet(Time.fixedDeltaTime);
         }
 
-        /// <param name="position">Position the bullet will start at.</param>
-        /// <param name="rotation">Rotation the bullet will start at.</param>
-        /// <param name="inheritedVelocity">Any extra velocity to add to the bullet that it might
-        /// be inheriting from its firer.</param>
-        /// <param name="muzzleVelocity">Starting forward velocity of the bullet.</param>
-        /// <param name="deviation">Maximum random deviation in degrees to apply to the bullet.</param>
         public void Fire(Vector3 position, Quaternion rotation, Vector3 inheritedVelocity, float muzzleVelocity, float deviation)
         {
             // Start position.
-            transform.position = position;
+            // transform.position = position;
+            body.bodyData.position = (Vector3d)position;
 
             // Calculate a random deviation.
             Vector3 deviationAngle = Vector3.zero;
@@ -84,32 +61,22 @@ namespace GNB
             Quaternion deviationRotation = Quaternion.Euler(deviationAngle);
 
             // Rotate the bullet to the direction requested, plus some random deviation.
-            transform.rotation = rotation * deviationRotation;
+            body.rigidbody.rotation = rotation * deviationRotation;
 
-            Velocity = (transform.forward * muzzleVelocity) + inheritedVelocity;
+            // Velocity = (transform.forward * muzzleVelocity) + inheritedVelocity;
+            body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
+
             IsFired = true;
         }
 
-        /// <summary>
-        /// Calculates the motion of the bullet given the starting position and velocity.
-        /// Returns a tuple of the resulting position and velocity.
-        /// </summary>
-        /// <param name="deltaTime">The time to simulate forwards. The smaller this value, the more
-        /// accurate the result.</param>
-        public (Vector3 position, Vector3 velocity) CalculateBulletMotion(Vector3 position, Vector3 velocity, float deltaTime)
-        {
-            velocity += Physics.gravity * GravityModifier * deltaTime;
-            position += velocity * deltaTime;
+        // public (Vector3 position, Vector3 velocity) CalculateBulletMotion(Vector3 position, Vector3 velocity, float deltaTime)
+        // {
+        //     velocity += (Vector3)(PhysicsManager.Instance.Acceleration(10000, (Vector3d)position) - PhysicsManager.Instance.Acceleration(PhysicsManager.mainBody.bodyData.index, PhysicsManager.mainBody.bodyData.position)) * deltaTime;
+        //     position += velocity * deltaTime;
 
-            return (position, velocity);
-        }
+        //     return (position, velocity);
+        // }
 
-        /// <summary>
-        /// Runs hit detection by projecting if the bullet will hit something when it moves this frame.
-        /// </summary>
-        /// <param name="position">Position of the bullet right now</param>
-        /// <param name="velocity">Velocity of the bullet right now</param>
-        /// <param name="deltaTime">Expected frame time for the bullet to move in</param>
         public (bool hitSomething, RaycastHit hitInfo) RunHitDetection(Vector3 position, Vector3 velocity, float deltaTime)
         {
             return IsThick
@@ -117,57 +84,44 @@ namespace GNB
                 : RunRayHitDetection(position, velocity, deltaTime);
         }
 
-        /// <summary>
-        /// Prevents collision with any colliders owned by this Rigidbody. A common use for this is
-        /// to prevent a gun from shooting its owner. Prefer using this to ignore objects when possible.
-        /// </summary>
         public void AddIgnoredRigidbody(Rigidbody rigidbody)
         {
             if (rigidbody != null)
+            {
                 ignoredRigidbodies.Add(rigidbody);
+            }
         }
 
-        /// <summary>
-        /// Prevents collision with any colliders owned by the Rigidbodies in this list. A common use
-        /// for this is to prevent a gun from shooting its owner. Prefer using this to ignore objects
-        /// when possible.
-        /// </summary>
-        /// <param name="rigidbodies"></param>
         public void AddIgnoredRigidbodies(IEnumerable<Rigidbody> rigidbodies)
         {
             foreach (var rigidbody in rigidbodies)
+            {
                 ignoredRigidbodies.Add(rigidbody);
+            }
         }
 
-        /// <summary>
-        /// Prevents collision the given collider. Commonly used to prevent a gun from shooting its
-        /// owner. When possible, prefer <see cref="AddIgnoredRigidbody(Rigidbody)"/> rather than
-        /// naming individual colliders.
-        /// </summary>
         public void AddIgnoredCollider(Collider collider)
         {
             if (collider != null)
+            {
                 ignoredColliders.Add(collider);
+            }
         }
 
-        /// <summary>
-        /// Prevents collision the given colliders. Commonly used to prevent a gun from shooting its
-        /// owner. When possible, prefer <see cref="AddIgnoredRigidbody(Rigidbody)"/> rather than
-        /// naming individual colliders.
-        /// </summary>
         public void AddIgnoredColliders(IEnumerable<Collider> colliders)
         {
             foreach (var collider in colliders)
+            {
                 ignoredColliders.Add(collider);
+            }
         }
 
-        /// <summary>
-        /// Explodes the bullet. Typically used for air bursting explosive weapons.
-        /// </summary>
         public void ExplodeBullet(Vector3 explodePosition, Quaternion explodeRotation)
         {
             if (ExplodeFXPrefab != null)
+            {
                 Instantiate(ExplodeFXPrefab, explodePosition, explodeRotation).Play();
+            }
 
             HandleExplosionDamage(explodePosition);
 
@@ -175,21 +129,17 @@ namespace GNB
             Destroy(gameObject);
         }
 
-        /// <summary>
-        /// Destroys the bullet as if it hit something.
-        /// </summary>
         public void DestroyBulletFromImpact(Vector3 impactedPoint, Quaternion impactRotation)
         {
             if (ImpactFXPrefab != null)
+            {
                 Instantiate(ImpactFXPrefab, impactedPoint, impactRotation).Play();
+            }
 
             CleanUpTrails();
             Destroy(gameObject);
         }
 
-        /// <summary>
-        /// Destroys the bullet with no effect.
-        /// </summary>
         public void DestroyBulletSilently()
         {
             CleanUpTrails();
@@ -202,62 +152,76 @@ namespace GNB
             if (SecondsSinceFired > TimeToLive)
             {
                 if (ExplodeOnTimeout)
+                {
+                    PhysicsManager.Instance.RemoveBody(body);
                     ExplodeBullet(transform.position, transform.rotation);
+                }
                 else
+                {
+                    PhysicsManager.Instance.RemoveBody(body);
                     DestroyBulletSilently();
+                }
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection(transform.position, Velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.velocity, (Vector3)body.bodyData.velocity, deltaTime);
                 if (hitSomething)
                 {
+                    PhysicsManager.Instance.RemoveBody(body);
+
                     HandleImpactDamage(hitInfo);
                     HandleExplosionDamage(hitInfo.point);
 
                     if (ExplodeOnImpact)
+                    {
                         ExplodeBullet(hitInfo.point, transform.rotation);
+                    }
                     else
+                    {
                         DestroyBulletFromImpact(hitInfo.point, transform.rotation);
+                    }
                 }
                 else
                 {
                     // Bullet continues motion.
-                    var (position, velocity) = CalculateBulletMotion(transform.position, Velocity, deltaTime);
-                    transform.position = position;
-                    Velocity = velocity;
+                    // body.bodyData.acceleration = PhysicsManager.Instance.Acceleration(99999, body.bodyData.position);
 
-                    if (AlignToVelocity && velocity.sqrMagnitude > .01f)
-                        transform.rotation = Quaternion.LookRotation(velocity, transform.up);
+                    // body.bodyData.velocity += body.bodyData.acceleration * Time.fixedDeltaTime;
+                    // body.bodyData.position += body.bodyData.velocity * Time.fixedDeltaTime;
+
+                    // transform.position = (Vector3)body.bodyData.position;
+
+                    // if (AlignToVelocity && body.bodyData.velocity.sqrMagnitude > .01f)
+                    // {
+                    //     body.rigidbody.MoveRotation(Quaternion.LookRotation((Vector3)body.bodyData.velocity, transform.up));
+                    // }
                 }
             }
         }
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
-            // ==========================================================
-            // TODO: Bullet hit something, insert damage handling here!
-            // ==========================================================
+            // insert damage handling here
         }
 
         private void HandleExplosionDamage(Vector3 explodePos)
         {
-            // ==========================================================
-            // TODO: Bullet exploded, insert damage handling here!
-            // ==========================================================
+            // insert damage handling here
         }
 
-        /// <summary>
-        /// Checks the ignore list to see if this given hit is allowed.
-        /// </summary>
         private bool IsHitAllowed(RaycastHit hit)
         {
             bool isHitAllowed = true;
 
             var hitRigidbody = hit.rigidbody;
             if (hitRigidbody != null && ignoredRigidbodies.Contains(hitRigidbody))
+            {
                 isHitAllowed = false;
+            }
             else if (ignoredColliders.Contains(hit.collider))
+            {
                 isHitAllowed = false;
+            }
 
             return isHitAllowed;
         }
@@ -308,7 +272,9 @@ namespace GNB
         private (bool hitSomething, RaycastHit closestHit) GetClosestValidHit(RaycastHit[] listOfHits, int hitCount)
         {
             if (hitCount == 0)
+            {
                 return (false, new RaycastHit());
+            }
 
             RaycastHit closestHit = new RaycastHit();
             float closestDistance = float.MaxValue;
@@ -350,8 +316,7 @@ namespace GNB
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            if (!ShowDebugVisuals)
-                return;
+            if (!ShowDebugVisuals) { return; }
 
             Gizmos.matrix = transform.localToWorldMatrix;
 
@@ -367,7 +332,7 @@ namespace GNB
 
             if (IsThick)
             {
-                var velocity = MoveInFixedUpdate ? Velocity * Time.fixedDeltaTime : Velocity * Time.deltaTime;
+                var velocity = Velocity * Time.fixedDeltaTime;
 
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
@@ -379,7 +344,7 @@ namespace GNB
             }
             else
             {
-                var velocity = MoveInFixedUpdate ? Velocity * Time.fixedDeltaTime : Velocity * Time.deltaTime;
+                var velocity = Velocity * Time.fixedDeltaTime;
 
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
