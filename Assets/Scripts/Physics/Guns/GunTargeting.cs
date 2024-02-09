@@ -15,7 +15,7 @@ namespace Decel.Demo
             // needs line of sight
             var relitivePosition = (Vector3)(target.bodyData.position - body.bodyData.position);
             var relitiveVelocity = (Vector3)(body.bodyData.velocity - target.bodyData.velocity);
-            var relitiveAcceleration = (Vector3)(target.bodyData.lastAcceleration - body.bodyData.lastAcceleration);
+            var relitiveAcceleration = (Vector3)(target.bodyData.measureAcceleration - body.bodyData.measureAcceleration);
 
             // var timeToHit = ClosestTimeToCPA(relitivePosition, relitiveVelocity, relitiveAcceleration, 5);
             // //Debug.Log(timeToHit);

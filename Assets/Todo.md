@@ -1,22 +1,29 @@
 2d character controller
-2d ai pathfinding
-2d shooting
-2d ai shooting
-2d aim ui
-2d ammo reload ui
-2d health < same as ship health script
-2d interact
-2d animations
 2d character template
-2d sckeleton character in Dialogue
-2d gun aiming, might make it manual but still predicted
+2d shooting
+2d animations
+2d interact
 
-2d graphics added after tutorial section completion
+2d ai pathfinding
+2d ai shooting
+
+2d ammo reload ui
+2d aim ui
+2d health < same as ship health script
+Death screen
+
+2d skeleton character in Dialogue
+
+Shader graphics added after tutorial section completion
+2d turret aiming, might make it manual but still predicted
+Ship health
+
 Orbit predictions
 Orbit trajectories, manuvers and manuver handles
-Ship health
-Death screen
+
 Planet editing
+
+Dorm, School, Classroom, Train, Hanger, WelderJob, Stores, docked ship
 
 # Plot
 Act 1 - Tutorial, War child, damaged goods, Student. "MC wishes for freedom, young enough for war, to young to choose"

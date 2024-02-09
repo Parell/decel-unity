@@ -88,7 +88,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            bodyData.lastAcceleration = bodyData.velocity - lastVelocity;
+            bodyData.measureAcceleration = bodyData.velocity - lastVelocity;
             lastVelocity = bodyData.velocity;
         }
 

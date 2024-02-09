@@ -13,7 +13,6 @@ namespace Decel
         [SerializeField] private GameObject gameMenu;
         public GameObject savesMenu;
         [SerializeField] private GameObject hud;
-        [SerializeField] private GameObject openingText;
 
         private float lastTimeScale;
 

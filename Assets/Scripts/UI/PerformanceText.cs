@@ -19,8 +19,8 @@ namespace Decel
             timer -= Time.deltaTime;
             if (timer <= 0)
             {
-                text.text = string.Format("{0}      {1}ms",
-                Mathf.RoundToInt(1f / Time.deltaTime).ToString(), 0/*, UnityEngine.Mathd.Round(NetworkTime.rtt * 1000)*/);
+                text.text = string.Format("{0}",
+                Mathf.RoundToInt(1f / Time.deltaTime).ToString());
                 timer = refresh;
             }
         }

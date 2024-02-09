@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class Camera2D : MonoBehaviour
+    public class AstarPath : MonoBehaviour
     {
     }
 }

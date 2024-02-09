@@ -71,7 +71,7 @@ namespace Decel.UI
                 velocityText.text = velocity.ToString("###0.00m/s");
             }
 
-            targetNameText.text = targetSelectorDropdown.options[targetSelectorDropdown.value].text;
+            targetNameText.text = targetSelectorDropdown.options[targetSelectorDropdown.value].text.ToUpper();
         }
 
         private void UpdateTargetSelector()
@@ -104,7 +104,7 @@ namespace Decel.UI
 
             for (int i = 0; i < selectionData.Count; i++)
             {
-                options.Add(new Dropdown.OptionData(selectionData[i].text));
+                options.Add(new Dropdown.OptionData(selectionData[i].text.ToUpper()));
             }
 
             body.localBody = bodies[selectionData[targetSelectorDropdown.value].index];
