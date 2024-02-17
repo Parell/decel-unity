@@ -7,6 +7,7 @@ namespace Decel
     {
         [SerializeField] private Transform target;
         public bool lockInput;
+        //[SerializeField] private Vector2 lookLimits = new Vector2(60, 60);
         [SerializeField] private Vector3 sensitivity = new Vector3(1, 1, 60);
         [SerializeField] private Vector3 velocity;
         [SerializeField] private float scrollSpeed = 10;

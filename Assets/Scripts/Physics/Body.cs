@@ -14,12 +14,14 @@ namespace Decel
         [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
-        private Vector3d lastVelocity;
+        private Vector3d previousVelocity;
 
         private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
+
+        private Vector3d collisionAcceleration;
 
         private void OnEnable()
         {
@@ -88,8 +90,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            bodyData.measureAcceleration = bodyData.velocity - lastVelocity;
-            lastVelocity = bodyData.velocity;
+            bodyData.measureAcceleration = collisionAcceleration / Time.fixedDeltaTime;
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -126,15 +127,16 @@ namespace Decel
 
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
-                var acceleration = -(Vector3d)impulse / bodyData.mass;
+                collisionAcceleration = -(Vector3d)impulse / bodyData.mass;
+                PhysicsManager.bodies[i].collisionAcceleration = -(Vector3d)impulse / PhysicsManager.bodyData[i].mass;
 
                 if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                 {
-                    PhysicsManager.bodyData[i].velocity += acceleration;
+                    PhysicsManager.bodyData[i].velocity += collisionAcceleration;
                 }
                 else
                 {
-                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)acceleration, ForceMode.VelocityChange);
+                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)collisionAcceleration, ForceMode.VelocityChange);
                 }
             }
 

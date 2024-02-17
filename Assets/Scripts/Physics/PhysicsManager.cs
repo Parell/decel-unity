@@ -20,7 +20,12 @@ namespace Decel
         public static Body mainBody
         {
             get { return Instance._mainBody; }
-            set { Instance._mainBody = value; }
+            set
+            {
+                Instance._mainBody = value;
+                Instance.FloatingVelocity();
+                Instance.FloatingPosition();
+            }
         }
 
         public static List<Body> bodies

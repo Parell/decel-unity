@@ -172,7 +172,10 @@ namespace Decel
 
             // Load state of world? Start ship engine effect
 
-            // PhysicsManager.Instance.Initalize(mainBody[7], List of object to spawn)
+            //PhysicsManager.mainBody.bodyData.position = Vector3d.zero;
+            //PhysicsManager.mainBody.bodyData.velocity = Vector3d.zero;
+
+            //PhysicsManager.Instance.AddBody(List of object to spawn);
 
             var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
             playerVessel.controlable = false;
