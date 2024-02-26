@@ -22,7 +22,7 @@ namespace Decel
 
         private void OnEnable()
         {
-            wantedDistance = (target.position - transform.position).magnitude;
+            //wantedDistance = (target.position - transform.position).magnitude;
             currentDistance = wantedDistance;
         }
 

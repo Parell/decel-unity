@@ -52,7 +52,7 @@ namespace Decel
         public void LoadGame()
         {
             titleText.text = "LOAD";
-            MenuManager.Instance.SavesMenu(true);
+            MenuManager.Instance.SaveLoadScreen(true);
             InitalizeSlots();
             foreach (var slot in saveSlots)
             {
@@ -64,7 +64,7 @@ namespace Decel
         public void SaveGame()
         {
             titleText.text = "SAVE";
-            MenuManager.Instance.SavesMenu(true);
+            MenuManager.Instance.SaveLoadScreen(true);
             InitalizeSlots();
             foreach (var slot in saveSlots)
             {

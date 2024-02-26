@@ -1,29 +1,82 @@
-2d character controller
-2d character template
-2d shooting
-2d animations
-2d interact
+✓ Character controller
 
-2d ai pathfinding
-2d ai shooting
+Step up stairs, step height from collision, see if we can walk forward, (maxSnapUpHeight, minStepDepth) if place to move, then teleport up and move forwards, snap back down after teleport
 
-2d ammo reload ui
-2d aim ui
-2d health < same as ship health script
-Death screen
+If no collision transition to braced
 
-2d skeleton character in Dialogue
+active ragdoll getting up
 
-Shader graphics added after tutorial section completion
-2d turret aiming, might make it manual but still predicted
-Ship health
+Speed control
 
-Orbit predictions
-Orbit trajectories, manuvers and manuver handles
+character model
+
+character animations
+
+character Ik feet
+
+character arm find nearest surface in angle range and hold on with joint
+
+character rotate with parent
+
+Shooting
+
+AI pathfinding
+
+AI shooting
+
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+Dialouge sections: bg, character image 128x128 with expression layers, and text writer, linear... maybe branching choices.
+
+3d scenes in game world: Dorm, School, Classroom, Train, Hanger, WelderJob, Stores, docked ship
+
+Interact
+
+Get in ships controls
+
+camera look through mesh to see player
+
+do First dialouge section
+
+ship burn noise
+
+button click noise
+
+bg music
+
+rail gun particals
+
+rail gun sound
+
+-----------------------------------------------------------------------------------------------
+
+Orbit predictions, maneuvers and maneuver handles
 
 Planet editing
 
-Dorm, School, Classroom, Train, Hanger, WelderJob, Stores, docked ship
+--------------------------------------------------------------------------------------------------------------------------------------------
+
+Fix camera to face downward
+
+slow down solar system
+
+landing
+
+Automate local body selection
+
+----------------------------------------------------------------------------------------------------------
+
+Object health, death screen, back to main menu after wait
+
+Turret aiming
+
+Spawn enemy ship system
+
+boolian cut hole in ship
+
+deformation on ships
+
+slowly ships heal over time
 
 # Plot
 Act 1 - Tutorial, War child, damaged goods, Student. "MC wishes for freedom, young enough for war, to young to choose"

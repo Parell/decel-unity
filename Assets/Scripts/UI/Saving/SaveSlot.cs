@@ -46,14 +46,14 @@ namespace Decel
             if (isEmpty)
             {
                 FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SavesMenu(false);
+                MenuManager.Instance.SaveLoadScreen(false);
             }
             else
             {
                 Debug.Log("Override");
 
                 FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SavesMenu(false);
+                MenuManager.Instance.SaveLoadScreen(false);
             }
         }
 

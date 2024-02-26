@@ -4,47 +4,34 @@ namespace Decel
 {
     public class CharacterMover : MonoBehaviour
     {
-        // Corective action to opposite direction of acceleration on colision
-        // roll onto face before exiting tucked
-        // If no collision transition to braced
-
-        // step height from collision, see if we can walk forward, (maxSnapUpHeight, minStepDepth) 
-        // if place to move, then teleport up and move forwards, snap back down after teleport
-
-        // make vessel parent of physics
-
-        // when tucked move left hand IK target to nearest surface. Wait for click to lock joint to targets position and stop searching for new surface points
-        // can aim with hand.
-
-        // Movement speed depends on acceleration
-
-        // Astar path in 3d on floor and in open space
-
-        // find lateral gee force for max gee force?
-
-        [SerializeField] private float moveSpeed;
+        [SerializeField] private float smoothTime;
         [SerializeField] private Vector2 moveInput;
-        [SerializeField] private Vector3 acceleration;
-        [SerializeField] private Vector3 direction;
+        private Vector3 moveDirection;
+        [SerializeField] private float dragMultiplier;
+        [SerializeField] private float moveSpeed;
+        [SerializeField] private float weightRatio;
+        [SerializeField] private float maxAcceleration;
+        [SerializeField] private bool braced;
+
         [SerializeField] private bool grounded;
-        [SerializeField] private Body body;
-        [SerializeField] private Transform mainCamera;
-        [SerializeField] private Transform frontMarker;
-        [SerializeField] private Transform centerMarker;
-        [SerializeField] private Transform backMarker;
-        [SerializeField] private float bottomOffset;
-        [SerializeField] private float collisionRadius;
-        [SerializeField] private LayerMask collisionLayer;
-        [SerializeField] private Vector3 groundDirection;
+        [Range(0, 1)]
+        [SerializeField] private float surfaceAlignment;
+        [SerializeField] private float colliderSize;
+        [SerializeField] private Transform groundPoint;
+        [SerializeField] private LayerMask groundLayerMask;
+
+        private Body body;
+        private Transform mainCamera;
+        private RaycastHit groundHit;
+        private Vector3 rotationVelocity;
+        private Vector3 acceleration;
 
         private void Start()
         {
             body = GetComponent<Body>();
             mainCamera = Camera.main.transform;
 
-            // Testing
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            body.rigidbody.constraints = RigidbodyConstraints.FreezeRotation;
         }
 
         private void Update()
@@ -52,72 +39,56 @@ namespace Decel
             moveInput.x = Input.GetAxisRaw("Horizontal");
             moveInput.y = Input.GetAxisRaw("Vertical");
             moveInput = Vector2.ClampMagnitude(moveInput, 1);
+
+            moveDirection = mainCamera.forward * moveInput.y + mainCamera.right * moveInput.x;
+            moveDirection = Vector3.ProjectOnPlane(moveDirection, groundHit.normal).normalized;
         }
 
         private void FixedUpdate()
         {
-            acceleration = (Vector3)(body.bodyData.measureAcceleration - body.localBody.bodyData.measureAcceleration);
-
-            direction = mainCamera.forward * moveInput.y + mainCamera.right * moveInput.x;
-
-            var directionMagnitude = direction.magnitude;
-            direction.z = 0; // if up is on y then z = 0 and if z is up then y = 0
-            direction = direction.normalized * directionMagnitude;
-
-            var lookDirection = transform.forward;
-
-            if (direction != Vector3.zero)
-            {
-                lookDirection = direction;
-            }
+            CheckGround();
+            acceleration = (Vector3)(body.localBody.bodyData.measureAcceleration - body.bodyData.measureAcceleration);
 
             if (grounded)
             {
-                body.rigidbody.MovePosition(body.rigidbody.position + direction * moveSpeed * Time.fixedDeltaTime);
+                weightRatio = Mathf.Clamp(maxAcceleration / acceleration.magnitude, 0, 1);
+
+                var drag = (Vector3)(body.localBody.bodyData.velocity - body.bodyData.velocity) * Time.fixedDeltaTime * dragMultiplier;
+
+                var accelerationRotation = Quaternion.FromToRotation(transform.up, acceleration.normalized) * transform.rotation;
+                var surfaceRotation = Quaternion.FromToRotation(transform.up, groundHit.normal) * transform.rotation;
+                var groundRotation = Quaternion.Lerp(accelerationRotation, surfaceRotation, surfaceAlignment);
+
+                var lookRotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(transform.forward, groundHit.normal).normalized, groundRotation * Vector3.up); ;
+
+                if (moveDirection != Vector3.zero)
+                {
+                    lookRotation = Quaternion.LookRotation(moveDirection, groundRotation * Vector3.up);
+                }
+
+                body.rigidbody.MoveRotation(QuaternionExtensions.SmoothDamp(transform.rotation, lookRotation, ref rotationVelocity, smoothTime));
+
+                body.AddForce(transform.InverseTransformDirection(moveDirection * moveSpeed * weightRatio + drag) / Time.fixedDeltaTime * body.rigidbody.mass);
             }
-
-            var targetGroundDirection = CheckFloorAngle();
-            groundDirection = Vector3.Lerp(groundDirection, targetGroundDirection, Time.fixedDeltaTime * 10);
-            grounded = CheckIfGrounded(-groundDirection);
-
-            var rotateDown = Vector3.Lerp(transform.up, targetGroundDirection, Time.fixedDeltaTime * 10);
-            body.rigidbody.MoveRotation(Quaternion.FromToRotation(transform.up, rotateDown) * transform.rotation);
-
-            var rotateForward = Quaternion.LookRotation(lookDirection, transform.up);
-            body.rigidbody.MoveRotation(Quaternion.Slerp(transform.rotation, rotateForward, Time.fixedDeltaTime * 10));
+            else
+            {
+                //braced = true;
+            }
         }
 
-        private bool CheckIfGrounded(Vector3 direction)
+        private void CheckGround()
         {
-            var position = body.rigidbody.position + (direction * bottomOffset);
-            var hitColliders = Physics.OverlapSphere(position, collisionRadius, collisionLayer);
+            if (Physics.CheckSphere(groundPoint.position, colliderSize, groundLayerMask))
+            {
+                Physics.Raycast(groundPoint.position, -transform.up, out groundHit, 5f, groundLayerMask);
 
-            if (hitColliders.Length > 0) { return true; }
-            return false;
-        }
-
-        private Vector3 CheckFloorAngle()
-        {
-            RaycastHit hitFront, hitCenter, hitBack;
-
-            Physics.Raycast(frontMarker.position, -frontMarker.transform.up, out hitFront, 1, collisionLayer);
-            Physics.Raycast(centerMarker.position, -centerMarker.transform.up, out hitCenter, 1, collisionLayer);
-            Physics.Raycast(backMarker.position, -backMarker.transform.up, out hitBack, 1, collisionLayer);
-
-            var hitDirection = transform.up;
-
-            hitDirection += hitFront.normal + hitCenter.normal + hitBack.normal;
-
-            Debug.DrawLine(transform.position, transform.position + (hitDirection.normalized * 5), Color.red);
-
-            return hitDirection.normalized;
-        }
-
-        private void OnDrawGizmosSelected()
-        {
-            Gizmos.color = Color.yellow;
-            Vector3 Pos = transform.position + (-transform.up * bottomOffset);
-            Gizmos.DrawSphere(Pos, collisionRadius);
+                grounded = true;
+            }
+            else
+            {
+                groundHit.normal = -acceleration;
+                grounded = false;
+            }
         }
     }
 }

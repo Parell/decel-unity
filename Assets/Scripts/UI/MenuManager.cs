@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 namespace Decel
@@ -7,12 +8,12 @@ namespace Decel
     public class MenuManager : MonoBehaviour
     {
         public static MenuManager Instance { get; private set; }
-        public GameObject titleMenu;
+        public GameObject titleScreen;
         [SerializeField] private CanvasGroup buttonGroup;
-        [SerializeField] private GameObject configMenu;
-        [SerializeField] private GameObject gameMenu;
-        public GameObject savesMenu;
-        [SerializeField] private GameObject hud;
+        [SerializeField] private GameObject configScreen;
+        [SerializeField] private GameObject pauseScreen;
+        public GameObject saveLoadScreen;
+        [SerializeField] private GameObject hudScreen;
 
         private float lastTimeScale;
 
@@ -20,13 +21,13 @@ namespace Decel
         {
             Instance = this;
 
-            StartCoroutine(TitleMenu());
+            StartCoroutine(TitleScreen());
 
-            titleMenu.SetActive(true);
-            configMenu.SetActive(false);
-            gameMenu.SetActive(false);
-            savesMenu.SetActive(false);
-            hud.SetActive(false);
+            titleScreen.SetActive(true);
+            configScreen.SetActive(false);
+            pauseScreen.SetActive(false);
+            saveLoadScreen.SetActive(false);
+            hudScreen.SetActive(false);
         }
 
         private void Update()
@@ -35,30 +36,30 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.Escape))
                 {
-                    GameMenu(!gameMenu.activeSelf);
+                    PauseScreen(!pauseScreen.activeSelf);
                 }
             }
         }
 
-        public void Hud(bool state)
+        public void HudScreen(bool state)
         {
             if (state)
             {
-                hud.SetActive(true);
+                hudScreen.SetActive(true);
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
             }
             else
             {
-                hud.SetActive(false);
+                hudScreen.SetActive(false);
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
         }
 
-        public void GameMenu(bool state)
+        public void PauseScreen(bool state)
         {
-            if (!configMenu.activeSelf && !savesMenu.activeSelf)
+            if (!configScreen.activeSelf && !saveLoadScreen.activeSelf)
             {
                 if (FadeManager.CurrentScene != 1)
                 {
@@ -66,27 +67,29 @@ namespace Decel
                     {
                         lastTimeScale = PhysicsManager.timeScale;
                         PhysicsManager.timeScale = 0;
-                        gameMenu.SetActive(true);
-                        Hud(false);
+                        pauseScreen.SetActive(true);
+                        Camera.main.GetComponent<LocalCamera>().enabled = false;
+                        HudScreen(false);
                     }
                     else
                     {
                         PhysicsManager.timeScale = lastTimeScale;
-                        gameMenu.SetActive(false);
-                        Hud(true);
+                        pauseScreen.SetActive(false);
+                        Camera.main.GetComponent<LocalCamera>().enabled = true;
+                        HudScreen(true);
                     }
                 }
             }
         }
 
-        public void ConfigMenu(bool state)
+        public void ConfigScreen(bool state)
         {
-            StartCoroutine(ConfigMenuEnumerator(state));
+            StartCoroutine(ConfigEnumerator(state));
         }
 
-        public void SavesMenu(bool state)
+        public void SaveLoadScreen(bool state)
         {
-            StartCoroutine(SavesMenuEnumerator(state));
+            StartCoroutine(SaveLoadEnumerator(state));
         }
 
         public void NewGame()
@@ -109,42 +112,42 @@ namespace Decel
             StartCoroutine(ExitEnumerator());
         }
 
-        private IEnumerator TitleMenu()
+        private IEnumerator TitleScreen()
         {
             FadeManager.LoadScene(1, LoadSceneMode.Single);
             buttonGroup.alpha = 0f;
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
-            yield return FadeManager.Fade(buttonGroup, FadeDirection.In, FadeManager.fadeTime * 2);
+            yield return FadeManager.Fade(buttonGroup, FadeDirection.In, FadeManager.fadeTime);
         }
 
-        private IEnumerator ConfigMenuEnumerator(bool state)
+        private IEnumerator ConfigEnumerator(bool state)
         {
             if (state)
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-                configMenu.SetActive(true);
+                configScreen.SetActive(true);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
             else
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-                configMenu.SetActive(false);
+                configScreen.SetActive(false);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
 
-        private IEnumerator SavesMenuEnumerator(bool state)
+        private IEnumerator SaveLoadEnumerator(bool state)
         {
             if (state)
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-                savesMenu.SetActive(true);
+                saveLoadScreen.SetActive(true);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
             else
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-                savesMenu.SetActive(false);
+                saveLoadScreen.SetActive(false);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
@@ -160,7 +163,7 @@ namespace Decel
             // Play music
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            titleMenu.SetActive(false);
+            titleScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, 0);
 
             var mainCamera = Camera.main.transform;
@@ -203,7 +206,7 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
 
             playerVessel.controlable = true;
-            Hud(false);
+            HudScreen(false);
 
             //PhysicsManager.timeScale = 0;
 
@@ -213,9 +216,9 @@ namespace Decel
         public IEnumerator PlayEnumerator(int scene)
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-            titleMenu.SetActive(false);
+            titleScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(scene, 0);
-            Hud(true);
+            HudScreen(true);
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
         }
 
@@ -232,11 +235,11 @@ namespace Decel
         public IEnumerator ExitEnumerator()
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-            Hud(false);
-            gameMenu.SetActive(false);
+            HudScreen(false);
+            pauseScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, 0);
-            titleMenu.SetActive(true);
-            StartCoroutine(TitleMenu());
+            titleScreen.SetActive(true);
+            StartCoroutine(TitleScreen());
         }
     }
 }
