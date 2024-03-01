@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class CommandDatabaseExtensionExample : CommandDatabaseExtension
     {

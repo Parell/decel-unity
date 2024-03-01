@@ -28,7 +28,6 @@ namespace Decel
         {
             if (state)
             {
-                Debug.Log("Open");
                 // TrajectoryVisibility(true);
                 mapMenu.SetActive(true);
                 localCamera.gameObject.SetActive(false);
@@ -37,7 +36,6 @@ namespace Decel
             }
             else
             {
-                Debug.Log("Close");
                 // TrajectoryVisibility(true);
                 mapMenu.SetActive(false);
                 localCamera.gameObject.SetActive(true);

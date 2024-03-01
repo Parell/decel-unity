@@ -1,82 +1,51 @@
-✓ Character controller
-
-Step up stairs, step height from collision, see if we can walk forward, (maxSnapUpHeight, minStepDepth) if place to move, then teleport up and move forwards, snap back down after teleport
-
-If no collision transition to braced
-
-active ragdoll getting up
-
-Speed control
-
-character model
-
-character animations
-
-character Ik feet
-
-character arm find nearest surface in angle range and hold on with joint
-
-character rotate with parent
-
-Shooting
-
-AI pathfinding
-
-AI shooting
-
------------------------------------------------------------------------------------------------------------------------------------------------
-
 Dialouge sections: bg, character image 128x128 with expression layers, and text writer, linear... maybe branching choices.
-
-3d scenes in game world: Dorm, School, Classroom, Train, Hanger, WelderJob, Stores, docked ship
-
-Interact
-
-Get in ships controls
-
-camera look through mesh to see player
-
-do First dialouge section
-
-ship burn noise
-
-button click noise
-
-bg music
-
-rail gun particals
-
-rail gun sound
-
------------------------------------------------------------------------------------------------
 
 Orbit predictions, maneuvers and maneuver handles
 
-Planet editing
-
---------------------------------------------------------------------------------------------------------------------------------------------
-
-Fix camera to face downward
-
-slow down solar system
-
-landing
-
-Automate local body selection
-
-----------------------------------------------------------------------------------------------------------
-
-Object health, death screen, back to main menu after wait
-
 Turret aiming
+
+act end screen, continue, save, to title 
+
+Object health, 
+death screen, back to main menu after wait
 
 Spawn enemy ship system
 
-boolian cut hole in ship
+Interact
+Get in ships controls
 
-deformation on ships
+camera look through mesh to see player or first person?
+do First dialouge section, end section in stations hanger
 
-slowly ships heal over time
+ship burn noise
+button click noise
+rail gun particals
+rail gun sound
+bg music https://www.youtube.com/watch?v=bEhfy3IRP94&list=PLLkSJMIDxEt2GC_UcnWJqeUAPx9Z1s7NT&index=55
+
+Planet editing
+
+landing
+Automate local body selection
+
+Step up stairs, step height from collision, see if we can walk forward, (maxSnapUpHeight, minStepDepth) if place to move, then teleport up and move forwards, snap back down after teleport
+If no collision transition to braced
+active ragdoll getting up
+Speed control
+character model
+character animations
+character Ik feet
+character arm find nearest surface in angle range and hold on with joint
+character rotate with parent
+Shooting
+AI pathfinding
+AI shooting
+
+find camera bounds
+
+Ship selection editor weapons upgrades
+
+
 
 # Plot
 Act 1 - Tutorial, War child, damaged goods, Student. "MC wishes for freedom, young enough for war, to young to choose"

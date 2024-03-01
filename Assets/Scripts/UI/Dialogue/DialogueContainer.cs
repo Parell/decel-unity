@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     [System.Serializable]
     public class DialogueContainer

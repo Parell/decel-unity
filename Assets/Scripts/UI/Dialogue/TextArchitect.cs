@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class TextArchitect
     {

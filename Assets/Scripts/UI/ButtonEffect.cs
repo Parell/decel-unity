@@ -7,8 +7,8 @@ namespace Decel
 {
     public class ButtonEffect : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
+        private string originalText;
         private Text text;
-        [SerializeField] private string originalText;
 
         private void Awake()
         {

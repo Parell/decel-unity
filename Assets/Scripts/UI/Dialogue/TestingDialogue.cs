@@ -1,7 +1,8 @@
 using System.Collections.Generic;
+using Decel;
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class TestingDialogue : MonoBehaviour
     {

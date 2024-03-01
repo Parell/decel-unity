@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class CommandDatabase
     {

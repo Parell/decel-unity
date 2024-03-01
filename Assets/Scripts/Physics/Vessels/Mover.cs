@@ -12,13 +12,10 @@ namespace Decel
         [SerializeField] private Gains rotationGains;
         [SerializeField] private Quaternion rotation;
         public Quaternion targetRotation;
-        [SerializeField] private Vector3 force;
-        [SerializeField] private Vector3 torque;
+        public Vector3 force;
+        public Vector3 torque;
         public Vector3 acceleration;
-
         private Vector3 lastVelocity;
-
-        private Thruster[] thrusters;
         private Body body;
         private Rigidbody rb;
 
@@ -29,39 +26,8 @@ namespace Decel
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
 
-            // thrusters = GetComponentsInChildren<Thruster>();
-            // foreach (Thruster thruster in thrusters)
-            // {
-            //     thruster.forwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.forward));
-            //     thruster.backwardAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.forward));
-            //     thruster.leftAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.right));
-            //     thruster.thrusterRightAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.right));
-            //     thruster.thrusterDownAngle = Mathf.Abs(Vector3.Angle(transform.forward, -thruster.transform.up));
-            //     thruster.thrusterUpAngle = Mathf.Abs(Vector3.Angle(transform.forward, thruster.transform.up));
-            //     //thruster.Initalize();
-
-            //     //Physics formula Weight * distance = force.
-            //     //Do some direction checks and get a list of thrusters that points in the direction you want to go.
-            //     //Using that list:
-            //     //Max Thruster output* distance to centre = Thruster01Force
-            //     //Thruster01Force + thruster02Force + ....+Last = Total Thrust Force
-            //     //Thruster01Force / TotalThrustForce = thruster contribution %
-            //     //Thruster01.addforce(thrustercontribution % *speed)
-            //     //Pretty sure u might need use some cos or sin for thrusters that point diagonally.
-            //     //Then u need to zero out the velocities that is pointing in a different direction caused by the diagonal with other thrusters.
-            //     //But yea, I would agree with the other comments to fake it.
-            // }
-
             rotationGains.kp = 6f * rotationGains.frequency * (6f * rotationGains.frequency) * 0.25f;
             rotationGains.kd = 4.5f * rotationGains.frequency * rotationGains.damping;
-        }
-
-        private void Update()
-        {
-            // if (Time.frameCount % 2 == 0)
-            // {
-            //     UpdateThrusters();
-            // }
         }
 
         private void FixedUpdate()
@@ -107,69 +73,6 @@ namespace Decel
             torque = Quaternion.Inverse(inertiaWorldRotation) * torque;
             torque.Scale(rb.inertiaTensor);
             torque = inertiaWorldRotation * torque;
-        }
-
-        private void UpdateThrusters()
-        {
-            foreach (Thruster thruster in thrusters)
-            {
-                float minTargetAngle = 5;
-
-                if (mainEngine && thruster.mainDrive)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else
-                {
-                    thruster.StopThruster();
-                }
-
-                if (thruster.backwardAngle < minTargetAngle && translation.z > 0.1f && !thruster.mainDrive)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else if (thruster.forwardAngle < minTargetAngle && translation.z < -0.1f && !thruster.mainDrive)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else
-                {
-                    thruster.StopThruster();
-                }
-
-                if (thruster.leftAngle < minTargetAngle && translation.x > 0.1f)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else if (thruster.thrusterRightAngle < minTargetAngle && translation.x < -0.1f)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else
-                {
-                    thruster.StopThruster();
-                }
-
-                if (thruster.thrusterDownAngle < minTargetAngle && translation.y > 0.1f)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else if (thruster.thrusterUpAngle < minTargetAngle && translation.y < -0.1f)
-                {
-                    thruster.StartThruster();
-                    continue;
-                }
-                else
-                {
-                    thruster.StopThruster();
-                }
-            }
         }
     }
 

@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class SpeakerData
     {

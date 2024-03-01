@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class DialogueParser
     {

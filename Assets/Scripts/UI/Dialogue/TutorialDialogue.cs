@@ -1,5 +1,5 @@
 using UnityEngine;
-using Decel.Dialogue;
+using Dialogue;
 using UnityEngine.SceneManagement;
 using System.Collections;
 

@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class ConversationManager
     {

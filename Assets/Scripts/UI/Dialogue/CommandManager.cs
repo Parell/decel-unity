@@ -4,7 +4,7 @@ using System.Linq;
 using System;
 using System.Collections;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class CommandManager : MonoBehaviour
     {

@@ -1,4 +1,4 @@
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public abstract class CommandDatabaseExtension
     {

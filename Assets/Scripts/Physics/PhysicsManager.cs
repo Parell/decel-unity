@@ -257,6 +257,31 @@ namespace Decel
             _mainBody.rigidbody.solverVelocityIterations = 128;
         }
 
+        public static Bounds FindBounds(Transform bodyTransform)
+        {
+            //Transform parent = bodyTransform.Find("Visuals");
+            Transform parent = bodyTransform;
+
+            Bounds bounds = new Bounds(parent.position, Vector3.zero);
+            Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
+
+            foreach (var renderer in renderers)
+            {
+                if (renderer.gameObject.activeSelf == false)
+                {
+                    continue;
+                }
+
+                Bounds nextBounds = renderer.bounds;
+                Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
+                Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
+                bounds.Encapsulate(parent.InverseTransformPoint(min));
+                bounds.Encapsulate(parent.InverseTransformPoint(max));
+            }
+
+            return bounds;
+        }
+
         public void FloatingVelocity()
         {
             var relitiveVelocity = _mainBody.rigidbody.isKinematic ? _mainBody.bodyData.velocity : (Vector3d)_mainBody.rigidbody.velocity;

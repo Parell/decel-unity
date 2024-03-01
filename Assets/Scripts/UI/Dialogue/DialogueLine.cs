@@ -1,4 +1,4 @@
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public class DialogueLine
     {

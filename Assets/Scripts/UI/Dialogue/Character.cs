@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Decel.Dialogue
+namespace Dialogue
 {
     public abstract class Character
     {
