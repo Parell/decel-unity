@@ -6,7 +6,7 @@ namespace Decel
 {
     public static class PoolManager
     {
-        public static Dictionary<GameObject, Pool> poolByPrefab = new Dictionary<GameObject, Pool>();       //used to find which pool belongs to which prefab
+        public static Dictionary<GameObject, Pool> poolByPrefab = new Dictionary<GameObject, Pool>();   //used to find which pool belongs to which prefab
         public static Dictionary<GameObject, Pool> poolByGameObject = new Dictionary<GameObject, Pool>();   //used to find which pool a gameobject belongs to
 
         //Allocate (enable and init) a gameobject, if the pool doesnt exist, it will be created, if the pool is full, it will be extended

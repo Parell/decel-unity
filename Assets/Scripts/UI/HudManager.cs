@@ -13,10 +13,6 @@ namespace Decel.UI
 
         private Body body;
 
-        private void OnEnable()
-        {
-        }
-
         private void TargeterOverlay(bool state)
         {
             if (state)

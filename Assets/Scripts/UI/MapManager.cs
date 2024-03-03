@@ -1,12 +1,10 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Decel
 {
     public class MapManager : MonoBehaviour
     {
         [SerializeField] private GameObject mapMenu;
-
         [SerializeField] private LocalCamera localCamera;
         [SerializeField] private ScaledCamera scaledCamera;
 
@@ -16,7 +14,7 @@ namespace Decel
             scaledCamera = FindObjectOfType<ScaledCamera>();
         }
 
-        public void Update()
+        private void Update()
         {
             if (Input.GetKeyDown(KeyCode.M))
             {
@@ -24,7 +22,7 @@ namespace Decel
             }
         }
 
-        public void MapMenu(bool state)
+        private void MapMenu(bool state)
         {
             if (state)
             {

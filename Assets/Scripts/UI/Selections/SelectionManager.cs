@@ -5,7 +5,6 @@ namespace Decel
     public class SelectionManager : MonoBehaviour
     {
         public static SelectionManager Instance { get; private set; }
-
         public SelectionEditor selectionEditor;
         public SelectionData[] selectionData;
         private SelectionButton[] selectionButtons;
@@ -97,11 +96,6 @@ namespace Decel
             selectedDataPackage.selectedData[2].skin = 0;
 
             FileManager.Save(path, selectedDataPackage);
-        }
-
-        private void OnApplicationQuit()
-        {
-            //SaveSelected();
         }
 
         private struct SelectedDataPackage

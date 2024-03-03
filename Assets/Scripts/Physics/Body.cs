@@ -9,12 +9,10 @@ namespace Decel
         public bool forceKinematic;
         public bool lowQuality;
         public bool landed;
-        // public Vector3 localPosition;
         public Body localBody;
         [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
-        private Vector3d previousVelocity;
 
         private bool inEditor;
         private Vector3 lastTransformPostion;
@@ -52,6 +50,7 @@ namespace Decel
             }
         }
 
+#if UNITY_EDITOR
         private void Update()
         {
             inEditor = Application.isEditor && !Application.isPlaying ? true : false;
@@ -85,6 +84,7 @@ namespace Decel
                 }
             }
         }
+#endif
 
         public void AddForce(Vector3 force)
         {

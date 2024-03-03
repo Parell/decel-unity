@@ -43,7 +43,6 @@ namespace Decel
                 var meshFilter = localMesh.AddComponent<MeshFilter>();
                 var meshRenderer = localMesh.AddComponent<MeshRenderer>();
                 var meshCollider = localMesh.AddComponent<MeshCollider>();
-                //meshCollider.cookingOptions = MeshColliderCookingOptions.UseFastMidphase;
 
                 meshFilter.sharedMesh = mesh;
                 meshRenderer.sharedMaterial = material;
@@ -75,7 +74,7 @@ namespace Decel
             }
         }
 
-        public double MassOfSphere(float surfaceGravity, float radius)
+        private double MassOfSphere(float surfaceGravity, float radius)
         {
             return surfaceGravity * (radius * radius) / Constant.G;
         }

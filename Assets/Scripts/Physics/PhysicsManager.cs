@@ -69,8 +69,6 @@ namespace Decel
             tightTimeScale = _timeScale < 1 ? 1 : (int)_timeScale;
             looseTimeScale = _timeScale < 1 ? _timeScale : 1 + _timeScale - tightTimeScale;
             Time.timeScale = looseTimeScale;
-
-            // have fixed delta time change and not time Scale to fix time.deltaTime becomeing 0
         }
 
         private void FixedUpdate()
@@ -130,7 +128,6 @@ namespace Decel
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
-                    // Integrate
                     if (_bodies[j] != _mainBody)
                     {
                         _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position) - _mainBody.bodyData.acceleration;
@@ -159,7 +156,6 @@ namespace Decel
                         }
                     }
 
-                    // Sync
                     if (!_bodies[j].rigidbody.isKinematic)
                     {
                         _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
@@ -259,7 +255,6 @@ namespace Decel
 
         public static Bounds FindBounds(Transform bodyTransform)
         {
-            //Transform parent = bodyTransform.Find("Visuals");
             Transform parent = bodyTransform;
 
             Bounds bounds = new Bounds(parent.position, Vector3.zero);
@@ -318,7 +313,6 @@ namespace Decel
 
         public void RemoveBody(Body body)
         {
-            // body.rigidbody = null;
             _bodyData.Remove(body.bodyData);
             _bodies.Remove(body);
         }

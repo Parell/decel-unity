@@ -18,7 +18,6 @@ namespace Decel
         [SerializeField] private Text skinText;
         [SerializeField] private Button leftSkinButton;
         [SerializeField] private Button rightSkinButton;
-
         public SelectionButton selectedButton;
 
         private void Start()
@@ -42,11 +41,9 @@ namespace Decel
             colorText.text = selectionData[selectedData.vessel].colors[selectedData.color].colorName.ToUpper();
             skinText.text = selectionData[selectedData.vessel].skins[selectedData.skin].skinName.ToUpper();
 
-            //Update preview
             SelectionPreview.Instance.UpdatePreview(selectedData);
         }
 
-        #region UI
         private void NameChange(string value)
         {
             nameInputField.text = nameInputField.text.ToUpper();
@@ -96,6 +93,7 @@ namespace Decel
             {
                 selectedButton.selectedData.color--;
             }
+
             UpdateEditor();
         }
 
@@ -137,6 +135,5 @@ namespace Decel
             }
             UpdateEditor();
         }
-        #endregion
     }
 }

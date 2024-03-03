@@ -5,8 +5,6 @@ namespace Decel
     [DefaultExecutionOrder(1)]
     public class LocalCamera : MonoBehaviour
     {
-        // Fix camera to face downward
-
         [SerializeField] private Transform target;
         public bool lockInput;
         [SerializeField] private Vector3 sensitivity = new Vector3(1, 1, 60);

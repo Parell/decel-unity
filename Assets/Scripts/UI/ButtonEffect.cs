@@ -42,7 +42,6 @@ namespace Decel
             text.text = originalText;
         }
 
-
         private IEnumerator Off()
         {
             text.text = " " + originalText;

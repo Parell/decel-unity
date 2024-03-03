@@ -107,7 +107,6 @@ namespace Decel
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
 
-            //Todo: add pretty text to parameters
             string data = JsonUtility.ToJson(obj, true);
             File.WriteAllText(path, data);
 

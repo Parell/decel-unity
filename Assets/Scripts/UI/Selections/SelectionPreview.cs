@@ -80,7 +80,6 @@ namespace Decel
                 }
                 shipPreviews[i].SetActive(false);
             }
-
         }
     }
 }

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class TestLauncher : MonoBehaviour
+    public class Launcher : MonoBehaviour
     {
         [SerializeField] private Transform spawnPoint;
         [SerializeField] private GameObject missilePrefab;

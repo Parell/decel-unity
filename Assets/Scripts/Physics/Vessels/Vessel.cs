@@ -76,7 +76,6 @@ namespace Decel
                     {
                         retrograde = true;
                         mover.mainEngine = true;
-                        //mover.targetRotation = Quaternion.LookRotation(-(Vector3)body.RelitiveVelocity(body.localBody.bodyData) - Vector3.zero, cameraTransform.up);
                     }
                     lastTapTime = Time.time;
                 }

@@ -16,7 +16,6 @@ namespace Decel
         {
             body = GetComponent<Body>();
 
-            // Add to list of targets
             if (IndicatorManager.indicatorTargetStateChanged != null)
             {
                 IndicatorManager.indicatorTargetStateChanged.Invoke(this, true);
@@ -25,7 +24,6 @@ namespace Decel
 
         private void OnDisable()
         {
-            // Remove from list of targets
             if (IndicatorManager.indicatorTargetStateChanged != null)
             {
                 IndicatorManager.indicatorTargetStateChanged.Invoke(this, false);

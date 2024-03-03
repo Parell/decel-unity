@@ -6,11 +6,12 @@ using UnityEngine.SceneManagement;
 namespace Decel
 {
     public enum FadeDirection { In, Out }
+
     [DefaultExecutionOrder(-1)]
     public class FadeManager : MonoBehaviour
     {
         public static FadeManager Instance { get; private set; }
-        public float _fadeTime = 0.2f;
+        [SerializeField] private float _fadeTime = 0.2f;
         [SerializeField] private CanvasGroup loadingScreen;
         [SerializeField] private int previousScene;
         [SerializeField] private int currentScene;

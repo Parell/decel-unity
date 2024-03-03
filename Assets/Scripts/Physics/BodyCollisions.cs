@@ -19,24 +19,11 @@ namespace Decel
         private void OnCollisionStay(Collision collision)
         {
             ResolveCollision(collision.impulse, true, true);
-
-            // if (collision.gameObject.TryGetComponent(out Body body) && body.forceKinematic)
-            // {
-            //     landed = true;
-            //     // localBody = body;
-            //     // localPosition = localBody.transform.InverseTransformPoint(transform.position);
-            // }
         }
 
         private void OnCollisionExit(Collision collision)
         {
             ResolveCollision(collision.impulse, true, true);
-
-            // if (!rigidbody.isKinematic)
-            // {
-            //     landed = false;
-            //     // localPosition = Vector3.zero;
-            // }
         }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)

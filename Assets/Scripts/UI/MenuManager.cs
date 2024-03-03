@@ -147,7 +147,7 @@ namespace Decel
         private IEnumerator TitleScreen()
         {
             FadeManager.LoadScene(1, LoadSceneMode.Single);
-            buttonGroup.alpha = 0f;
+            buttonGroup.alpha = 0;
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
             yield return FadeManager.Fade(buttonGroup, FadeDirection.In, FadeManager.fadeTime);
         }
@@ -184,7 +184,7 @@ namespace Decel
             }
         }
 
-        public IEnumerator NewGameEnumerator()
+        private IEnumerator NewGameEnumerator()
         {
             SavesManager.Instance.saveData = new SaveData()
             {
@@ -192,60 +192,28 @@ namespace Decel
                 date = 1
             };
             yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
-            // Play music
+
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             titleScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
 
-            var mainCamera = Camera.main.transform;
-            var localCamera = mainCamera.GetComponent<LocalCamera>();
-            //var dollyCamera = mainCamera.GetComponent<DollyCamera>();
-
-            //localCamera.enabled = false;
-            //dollyCamera.enabled = true;
-
-            // Load state of world? Start ship engine effect
-
-            //PhysicsManager.mainBody.bodyData.position = Vector3d.zero;
-            //PhysicsManager.mainBody.bodyData.velocity = Vector3d.zero;
-
-            //PhysicsManager.Instance.AddBody(List of object to spawn);
-
             var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
             playerVessel.controlable = false;
             playerVessel.GetComponent<Mover>().mainEngine = true;
 
-            //openingText.SetActive(true);
-
             yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
-
-
-            // bool DollyCameraComplete()
-            // {
-            //     return dollyCamera.complete == true;
-            // }
-
-            //yield return new WaitUntil(DollyCameraComplete);
-
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
 
             playerVessel.GetComponent<Mover>().mainEngine = false;
-            //openingText.SetActive(false);
-            //dollyCamera.enabled = false;
-            //localCamera.enabled = true;
 
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
 
             playerVessel.controlable = true;
             HudScreen(false);
-
-            //PhysicsManager.timeScale = 0;
-
-            //StartCoroutine(TutorialDialogue.BeginDialogue());
         }
 
-        public IEnumerator PlayEnumerator(int scene)
+        private IEnumerator PlayEnumerator(int scene)
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             titleScreen.SetActive(false);
@@ -254,7 +222,7 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
         }
 
-        public IEnumerator QuitEnumerator()
+        private IEnumerator QuitEnumerator()
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 2);
             Application.Quit();
@@ -264,7 +232,7 @@ namespace Decel
             }
         }
 
-        public IEnumerator ExitEnumerator()
+        private IEnumerator ExitEnumerator()
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             HudScreen(false);
