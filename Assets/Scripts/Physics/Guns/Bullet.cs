@@ -164,7 +164,7 @@ namespace Decel
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.velocity, (Vector3)body.bodyData.velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.position, (Vector3)body.bodyData.velocity, deltaTime);
                 if (hitSomething)
                 {
                     PhysicsManager.Instance.RemoveBody(body);

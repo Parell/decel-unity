@@ -21,8 +21,6 @@ namespace Decel
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
 
-        private Vector3d collisionAcceleration;
-
         private void OnEnable()
         {
             inEditor = Application.isEditor && !Application.isPlaying ? true : false;
@@ -85,69 +83,6 @@ namespace Decel
                 {
                     keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
                 }
-            }
-        }
-
-        private void FixedUpdate()
-        {
-            bodyData.measureAcceleration = collisionAcceleration / Time.fixedDeltaTime;
-        }
-
-        private void OnCollisionEnter(Collision collision)
-        {
-            ResolveCollision(collision.impulse);
-        }
-
-        private void OnCollisionStay(Collision collision)
-        {
-            ResolveCollision(collision.impulse, true, true);
-
-            if (collision.gameObject.TryGetComponent(out Body body) && body.forceKinematic)
-            {
-                landed = true;
-                // localBody = body;
-                // localPosition = localBody.transform.InverseTransformPoint(transform.position);
-            }
-        }
-
-        private void OnCollisionExit(Collision collision)
-        {
-            ResolveCollision(collision.impulse, true, true);
-
-            if (!rigidbody.isKinematic)
-            {
-                landed = false;
-                // localPosition = Vector3.zero;
-            }
-        }
-
-        private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
-        {
-            if (this != PhysicsManager.mainBody) { return; }
-
-            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            {
-                collisionAcceleration = -(Vector3d)impulse / bodyData.mass;
-                PhysicsManager.bodies[i].collisionAcceleration = -(Vector3d)impulse / PhysicsManager.bodyData[i].mass;
-
-                if (PhysicsManager.bodies[i].rigidbody.isKinematic)
-                {
-                    PhysicsManager.bodyData[i].velocity += collisionAcceleration;
-                }
-                else
-                {
-                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)collisionAcceleration, ForceMode.VelocityChange);
-                }
-            }
-
-            if (velocityShift)
-            {
-                PhysicsManager.Instance.FloatingVelocity();
-            }
-
-            if (positionShift)
-            {
-                PhysicsManager.Instance.FloatingPosition();
             }
         }
 

@@ -7,15 +7,13 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
+        [SerializeField] private int ammo = 2;
         [SerializeField] private Transform spawnPoint;
-        [SerializeField] private GameObject interceptMissilePrefab;
         [SerializeField] private GameObject missilePrefab;
-        private int launchMode;
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
         [HideInInspector] public Body body;
-        [SerializeField] private Body referenceBody;
 
         private void Start()
         {
@@ -30,26 +28,10 @@ namespace Decel
             {
                 MovementInputs();
 
-                if (Input.GetKeyUp(KeyCode.Space))
+                if (Input.GetKeyUp(KeyCode.Space) && ammo > 0)
                 {
-                    if (launchMode == 0)
-                    {
-                        LaunchMissile(interceptMissilePrefab);
-                    }
-                    else if (launchMode == 1)
-                    {
-                        LaunchMissile(missilePrefab);
-                    }
-                }
-
-                if (Input.GetKeyUp(KeyCode.Alpha1))
-                {
-                    launchMode = 0;
-                }
-
-                if (Input.GetKeyUp(KeyCode.Alpha2))
-                {
-                    launchMode = 1;
+                    LaunchMissile(missilePrefab);
+                    ammo--;
                 }
             }
         }
@@ -137,11 +119,13 @@ namespace Decel
 
             PhysicsManager.Instance.AddBody(missileBody);
             missileBody.bodyData.position = (Vector3d)transform.TransformPoint(spawnPoint.localPosition);
+            missileBody.transform.rotation = spawnPoint.rotation;
             missileBody.bodyData.velocity = body.bodyData.velocity;
             missileBody.Collision(true);
 
             var missileScript = missileBody.GetComponent<Missile>();
             missileScript.launcherBody = body;
+            missileScript.interceptor = true;
             missileScript.FindTarget();
         }
     }

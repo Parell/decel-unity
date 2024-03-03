@@ -27,7 +27,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8989441658940858582}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -0.02}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 8989441660495196586}
@@ -68,7 +68,7 @@ MonoBehaviour:
     position:
       x: 0
       y: 0
-      z: 0
+      z: -0.019999999552965164
     velocity:
       x: 0
       y: 0
@@ -78,7 +78,7 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    lastAcceleration:
+    collisionForce:
       x: 0
       y: 0
       z: 0
@@ -117,13 +117,13 @@ MonoBehaviour:
   RayHitLayers:
     serializedVersion: 2
     m_Bits: 1
-  TimeToLive: 5
+  TimeToLive: 1
   GravityModifier: 0
   BulletLength: 2
   IsThick: 0
   ThickHitLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 1
   BulletDiameter: 1
   ExplodeOnImpact: 0
   ExplodeOnTimeout: 0

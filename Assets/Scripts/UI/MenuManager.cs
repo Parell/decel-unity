@@ -1,6 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 
 namespace Decel
@@ -14,6 +13,8 @@ namespace Decel
         [SerializeField] private GameObject pauseScreen;
         public GameObject saveLoadScreen;
         [SerializeField] private GameObject hudScreen;
+        [SerializeField] private GameObject mapScreen;
+        [SerializeField] private GameObject deathScreen;
 
         private float lastTimeScale;
 
@@ -28,6 +29,8 @@ namespace Decel
             pauseScreen.SetActive(false);
             saveLoadScreen.SetActive(false);
             hudScreen.SetActive(false);
+            mapScreen.SetActive(false);
+            deathScreen.SetActive(false);
         }
 
         private void Update()
@@ -92,6 +95,16 @@ namespace Decel
             StartCoroutine(SaveLoadEnumerator(state));
         }
 
+        public void MapScreen()
+        {
+
+        }
+
+        public void DeathScreen()
+        {
+            StartCoroutine(DeathEnumerator());
+        }
+
         public void NewGame()
         {
             StartCoroutine(NewGameEnumerator());
@@ -110,6 +123,25 @@ namespace Decel
         public void Exit()
         {
             StartCoroutine(ExitEnumerator());
+        }
+
+        private IEnumerator DeathEnumerator()
+        {
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 8);
+            deathScreen.SetActive(true);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
+
+            bool PressAnyKey()
+            {
+                return Input.anyKey;
+            }
+
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+
+            yield return new WaitUntil(PressAnyKey);
+            yield return ExitEnumerator();
+            deathScreen.SetActive(false);
         }
 
         private IEnumerator TitleScreen()
@@ -164,14 +196,14 @@ namespace Decel
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             titleScreen.SetActive(false);
-            yield return SceneManager.LoadSceneAsync(2, 0);
+            yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
 
             var mainCamera = Camera.main.transform;
             var localCamera = mainCamera.GetComponent<LocalCamera>();
-            var dollyCamera = mainCamera.GetComponent<DollyCamera>();
+            //var dollyCamera = mainCamera.GetComponent<DollyCamera>();
 
-            localCamera.enabled = false;
-            dollyCamera.enabled = true;
+            //localCamera.enabled = false;
+            //dollyCamera.enabled = true;
 
             // Load state of world? Start ship engine effect
 
@@ -189,19 +221,19 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
 
 
-            bool DollyCameraComplete()
-            {
-                return dollyCamera.complete == true;
-            }
+            // bool DollyCameraComplete()
+            // {
+            //     return dollyCamera.complete == true;
+            // }
 
-            yield return new WaitUntil(DollyCameraComplete);
+            //yield return new WaitUntil(DollyCameraComplete);
 
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
 
             playerVessel.GetComponent<Mover>().mainEngine = false;
             //openingText.SetActive(false);
-            dollyCamera.enabled = false;
-            localCamera.enabled = true;
+            //dollyCamera.enabled = false;
+            //localCamera.enabled = true;
 
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
 
@@ -217,7 +249,7 @@ namespace Decel
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             titleScreen.SetActive(false);
-            yield return SceneManager.LoadSceneAsync(scene, 0);
+            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             HudScreen(true);
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
         }
@@ -237,7 +269,7 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             HudScreen(false);
             pauseScreen.SetActive(false);
-            yield return SceneManager.LoadSceneAsync(1, 0);
+            yield return SceneManager.LoadSceneAsync(1, LoadSceneMode.Single);
             titleScreen.SetActive(true);
             StartCoroutine(TitleScreen());
         }

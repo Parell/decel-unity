@@ -13,9 +13,9 @@ namespace Decel.Demo
         private void Update()
         {
             // needs line of sight
-            var relitivePosition = (Vector3)(target.bodyData.position - body.bodyData.position);
-            var relitiveVelocity = (Vector3)(body.bodyData.velocity - target.bodyData.velocity);
-            var relitiveAcceleration = (Vector3)(target.bodyData.measureAcceleration - body.bodyData.measureAcceleration);
+            // var relitivePosition = (Vector3)(target.bodyData.position - body.bodyData.position);
+            // var relitiveVelocity = (Vector3)(body.bodyData.velocity - target.bodyData.velocity);
+            // var relitiveAcceleration = (Vector3)(target.bodyData.collisionForce - body.bodyData.collisionForce);
 
             // var timeToHit = ClosestTimeToCPA(relitivePosition, relitiveVelocity, relitiveAcceleration, 5);
             // //Debug.Log(timeToHit);
@@ -25,38 +25,38 @@ namespace Decel.Demo
             //var lead = (Vector3)target.bodyData.position + (-relitiveVelocity * timeToHit) + (0.5f * relitiveAcceleration * Mathf.Pow(timeToHit, 2));
             //interceptVector = lead - (Vector3)body.bodyData.position;
 
-            if (gunAims.Length == 0) { return; }
+            // if (gunAims.Length == 0) { return; }
 
-            for (int i = 0; i < gunAims.Length; i++)
-            {
-                if (target == null)
-                {
-                    gunAims[i].IsIdle = target == null;
-                }
-                else
-                {
-                    gunAims[i].AimPosition = -interceptVector;
-                }
+            // for (int i = 0; i < gunAims.Length; i++)
+            // {
+            //     if (target == null)
+            //     {
+            //         gunAims[i].IsIdle = target == null;
+            //     }
+            //     else
+            //     {
+            //         gunAims[i].AimPosition = -interceptVector;
+            //     }
 
-                // if (Input.GetMouseButtonDown(0))
-                // {
-                //     gunAims[i].IsIdle = !gunAims[i].IsIdle;
-                // }
-            }
+            //     // if (Input.GetMouseButtonDown(0))
+            //     // {
+            //     //     gunAims[i].IsIdle = !gunAims[i].IsIdle;
+            //     // }
+            // }
 
             if (Input.GetMouseButton(0) || Input.GetKey(KeyCode.Space))
             {
                 foreach (var gun in guns)
                 {
-                    if (target != null)
-                    {
-                        //gun.UseGimballedAiming = true;
-                        gun.GimbalTarget = target.transform.position;
-                    }
-                    else
-                    {
-                        gun.UseGimballedAiming = false;
-                    }
+                    // if (target != null)
+                    // {
+                    //     //gun.UseGimballedAiming = true;
+                    //     gun.GimbalTarget = target.transform.position;
+                    // }
+                    // else
+                    // {
+                    //     gun.UseGimballedAiming = false;
+                    // }
 
                     gun.FireSingleShot();
                 }

@@ -108,6 +108,7 @@ GameObject:
   - component: {fileID: 5391425665080809202}
   - component: {fileID: 5391425665080809203}
   - component: {fileID: 5391425665080809204}
+  - component: {fileID: -3549824016646951733}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Untagged
@@ -174,7 +175,7 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    lastAcceleration:
+    collisionForce:
       x: 0
       y: 0
       z: 0
@@ -223,7 +224,7 @@ MonoBehaviour:
     kp: 0
     kd: 0
     ki: 0
-    frequency: 1
+    frequency: 5
     damping: 1
   rotation: {x: 0, y: 0, z: 0, w: 0}
   targetRotation: {x: 0, y: 0, z: 0, w: 0}
@@ -260,3 +261,22 @@ MonoBehaviour:
   interceptor: 0
   selfDestruct: 0
   selfDestructTimer: 0
+--- !u!114 &-3549824016646951733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5391425665080809206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 478a95f459875de41bda5c2b96d1a886, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _targetColor: {r: 1, g: 1, b: 1, a: 1}
+  _needBoxIndicator: 1
+  _needArrowIndicator: 0
+  _needDistanceText: 0
+  _needVelocityText: 0
+  indicator: {fileID: 0}
+  body: {fileID: 0}

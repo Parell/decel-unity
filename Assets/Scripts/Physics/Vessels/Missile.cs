@@ -25,7 +25,7 @@ namespace Decel
         [SerializeField] private bool drift;
         [SerializeField] public float maxAcceleration;
         [SerializeField] private Vector3 rcs;
-        [SerializeField] private bool interceptor;
+        public bool interceptor;
         [SerializeField] private bool selfDestruct;
         [SerializeField] private float selfDestructTimer;
 
@@ -43,11 +43,10 @@ namespace Decel
 
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
-                    if (PhysicsManager.bodies[i].TryGetComponent<Missile>(out Missile missile))
+                    if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
                     {
                         if (missile == this) { continue; }
                         if (missile.launcherBody == launcherBody) { continue; }
-                        // is launched by friendly
 
                         tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.bodies[i].transform.position, missile));
                     }
@@ -70,10 +69,9 @@ namespace Decel
 
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
-                    if (PhysicsManager.bodies[i].TryGetComponent<Vessel>(out Vessel vessel))
+                    if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
                     {
                         if (vessel.body == launcherBody) { continue; }
-                        // is launched by friendly
 
                         tuples.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
                     }
@@ -100,28 +98,21 @@ namespace Decel
 
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
-                    if (PhysicsManager.bodies[i].TryGetComponent<Missile>(out Missile missile))
+                    if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
                     {
                         if (missile == this) { continue; }
                         if (missile.launcherBody == launcherBody) { continue; }
-                        // is launched by friendly
 
                         int amountIncoming = 0;
-                        for (int l = 0; l < PhysicsManager.bodies.Count; l++)
+                        for (int k = 0; k < PhysicsManager.bodies.Count; k++)
                         {
-                            if (PhysicsManager.bodies[l].TryGetComponent<Missile>(out Missile incomingMissile))
+                            if (PhysicsManager.bodies[k].TryGetComponent(out Missile incomingMissile))
                             {
-                                // optimize
                                 if (incomingMissile.target == missile.body)
                                 {
                                     amountIncoming++;
                                 }
                             }
-                        }
-
-                        if ((body.transform.position - PhysicsManager.bodies[i].rigidbody.position).magnitude < 1000)
-                        {
-                            amountIncoming = 0;
                         }
 
                         tuples.Add(new Tuple<Vector3, int, Missile>(PhysicsManager.bodies[i].transform.position, amountIncoming, missile));
@@ -145,16 +136,11 @@ namespace Decel
             }
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
-            if (target == null)
-            {
-                FindClosestTarget();
-            }
-
             if (selfDestruct == true)
             {
-                selfDestructTimer -= Time.deltaTime;
+                selfDestructTimer -= Time.fixedDeltaTime;
 
                 if (selfDestructTimer < 0)
                 {
@@ -162,12 +148,14 @@ namespace Decel
                     Destroy(gameObject);
                 }
             }
-        }
 
-        private void FixedUpdate()
-        {
-            if (target == null || targetMover == null)
+            if (target == null)
             {
+                if (Time.frameCount % 10 == 0)
+                {
+                    FindClosestTarget();
+                }
+
                 mover.mainEngine = false;
                 mover.translation = Vector3.zero;
                 return;
@@ -179,32 +167,32 @@ namespace Decel
             relVelMag = relVel.magnitude;
             maxAcceleration = mover.mainThruster.force / body.rigidbody.mass;
 
-            // if (interceptor == false)
-            // {
-            timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
-            lead = (-1f * relVelMag * timeToHit * relVelNrm) + (0.5f * Mathf.Pow(timeToHit, 2f) * (mover.acceleration - targetMover.acceleration));
-            interceptVector = target.rigidbody.position + lead - body.rigidbody.position;
-            // }
-            // else
-            // {
-            //     Vector3 acceleration = transform.forward * maxAcceleration;
-            //     Vector3 targetRelVel = target._rigidbody.velocity - body._rigidbody.velocity;
+            if (interceptor == false)
+            {
+                timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
+                lead = (-1f * relVelMag * timeToHit * relVelNrm) + (0.5f * Mathf.Pow(timeToHit, 2f) * (mover.acceleration - targetMover.acceleration));
+                interceptVector = target.rigidbody.position + lead - body.rigidbody.position;
+            }
+            else
+            {
+                Vector3 acceleration = transform.forward * maxAcceleration;
+                Vector3 targetRelVel = target.rigidbody.velocity - body.rigidbody.velocity;
 
-            //     timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - acceleration, 60);
-            //     interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - (acceleration * 0.5f), timeToHit);
-            //     interceptVector = interceptVector.normalized;
+                timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - acceleration, 60);
+                interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - (acceleration * 0.5f), timeToHit);
+                interceptVector = interceptVector.normalized;
 
-            //     if (Vector3.Dot(interceptVector, targetVector.normalized) < 0)
-            //     {
-            //         interceptVector = targetVector.normalized;
-            //     }
-            // }
+                if (Vector3.Dot(interceptVector, targetVector.normalized) < 0)
+                {
+                    interceptVector = targetVector.normalized;
+                }
+            }
             targetVectorNormal = interceptVector.normalized;
 
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
             drift = accuracy > 0.99f && (Vector3.Dot(relVel, targetVectorNormal) > 1000);
 
-            //rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * 1f;
+            rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * -1f;
 
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
