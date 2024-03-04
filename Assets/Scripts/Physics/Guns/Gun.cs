@@ -43,15 +43,15 @@ namespace Decel
     {
         [Header("Ballistics")]
         public float FireDelay = .2f;
-        public float MuzzleVelocity = 200f;
+        public float muzzleVelocity = 200f;
         public float Deviation = .1f;
         //public bool AutoInheritVelocity = true;
 
         [Header("Gimballing")]
-        public bool UseGimballedAiming = false;
+        public bool useGimballedAiming = false;
         public bool GimbalOnlyWhenInRange = false;
         [Range(0f, 180f)] public float GimbalRange = 10f;
-        public Vector3 GimbalTarget = Vector3.zero;
+        public Vector3 gimbalTarget = Vector3.zero;
 
         [Header("Fire Points")]
         public bool IsSequentialFiring = false;
@@ -65,7 +65,7 @@ namespace Decel
         [SerializeField] private List<Transform> RecoilingBarrels = new List<Transform>();
 
         [Header("Firing")]
-        public Bullet BulletPrefab = null;
+        public Bullet bulletPrefab = null;
         [SerializeField] private ParticleSystem MuzzleFlashPrefab = null;
         public bool IsFiring = false;
         public bool IgnoreOwnRigidbody = true;
@@ -83,7 +83,7 @@ namespace Decel
         private float lastShotTime = -float.MaxValue;
         private int firePointIndex = 0;
 
-        public Rigidbody Rigidbody { get; private set; } = null;
+        public new Rigidbody rigidbody { get; private set; } = null;
         //public bool HasRigidbody { get; private set; } = false;
 
         public Vector3 InheritedVelocity { get; set; } = Vector3.zero;
@@ -95,7 +95,7 @@ namespace Decel
 
         private void Awake()
         {
-            Rigidbody = GetComponentInParent<Rigidbody>();
+            rigidbody = GetComponentInParent<Rigidbody>();
             //HasRigidbody = Rigidbody != null;
 
             if (FirePoints.Count == 0)
@@ -142,7 +142,7 @@ namespace Decel
         {
             // if (HasRigidbody && AutoInheritVelocity)
             // {
-            InheritedVelocity = Rigidbody.velocity;
+            InheritedVelocity = rigidbody.velocity;
             // }
 
             if (IsFiring)
@@ -254,14 +254,14 @@ namespace Decel
 
         private void FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
         {
-            var bullet = Instantiate(BulletPrefab, firePoint.transform.position, firePoint.transform.rotation);
+            var bullet = Instantiate(bulletPrefab, firePoint.transform.position, firePoint.transform.rotation);
             var body = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(body);
 
             // && HasRigidbody
             if (IgnoreOwnRigidbody)
             {
-                bullet.AddIgnoredRigidbody(Rigidbody);
+                bullet.AddIgnoredRigidbody(rigidbody);
             }
 
             if (ignoredRigidbodies.Count > 0)
@@ -276,11 +276,11 @@ namespace Decel
 
             var bulletRotation = firePoint.transform.rotation;
 
-            var isGimballingAllowed = UseGimballedAiming;
+            var isGimballingAllowed = useGimballedAiming;
             if (isGimballingAllowed && GimbalOnlyWhenInRange)
             {
                 var angleToTarget = Vector3.Angle(
-                    from: GimbalTarget - firePoint.position,
+                    from: gimbalTarget - firePoint.position,
                     to: firePoint.forward);
 
                 isGimballingAllowed = angleToTarget < GimbalRange;
@@ -290,7 +290,7 @@ namespace Decel
             {
                 bulletRotation = Quaternion.RotateTowards(
                     from: bulletRotation,
-                    to: Quaternion.LookRotation(GimbalTarget - firePoint.position, firePoint.up),
+                    to: Quaternion.LookRotation(gimbalTarget - firePoint.position, firePoint.up),
                     maxDegreesDelta: GimbalRange);
             }
 
@@ -298,7 +298,7 @@ namespace Decel
                 position: firePoint.transform.position,
                 rotation: bulletRotation,
                 velocity,
-                MuzzleVelocity,
+                muzzleVelocity,
                 Deviation);
 
             if (barrelVisuals.Count > 0)

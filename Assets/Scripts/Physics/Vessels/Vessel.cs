@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using Decel.Demo;
+using UnityEngine;
 
 namespace Decel
 {
@@ -7,9 +8,13 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        [SerializeField] private int ammo = 2;
-        [SerializeField] private Transform spawnPoint;
+        [SerializeField] private int missileAmmo;
+        [SerializeField] private int totalMissileAmmo = 10;
+        [SerializeField] private Transform missileLauncher;
         [SerializeField] private GameObject missilePrefab;
+        [SerializeField] private GunTargeter gunTargeter;
+
+
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
@@ -20,6 +25,8 @@ namespace Decel
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<Body>();
+
+            missileAmmo = totalMissileAmmo;
         }
 
         private void Update()
@@ -28,10 +35,16 @@ namespace Decel
             {
                 MovementInputs();
 
-                if (Input.GetKeyUp(KeyCode.Space) && ammo > 0)
+                if (Input.GetKeyDown(KeyCode.Space) && missileAmmo > 0)
                 {
                     LaunchMissile(missilePrefab);
-                    ammo--;
+                    missileAmmo--;
+                }
+
+                if (Input.GetKey(KeyCode.Mouse0))
+                {
+                    gunTargeter.FireLinearGun();
+                    mover.targetRotation = Quaternion.LookRotation(gunTargeter.predictedPoint, cameraTransform.up);
                 }
             }
         }
@@ -40,7 +53,7 @@ namespace Decel
         {
             if (!controlable) { return; }
 
-            if (Input.GetMouseButton(1))
+            if (Input.GetKey(KeyCode.Mouse1))
             {
                 if (retrograde)
                 {
@@ -117,8 +130,8 @@ namespace Decel
             var missileBody = Instantiate(missilePrefab).GetComponent<Body>();
 
             PhysicsManager.Instance.AddBody(missileBody);
-            missileBody.bodyData.position = (Vector3d)transform.TransformPoint(spawnPoint.localPosition);
-            missileBody.transform.rotation = spawnPoint.rotation;
+            missileBody.bodyData.position = (Vector3d)transform.TransformPoint(missileLauncher.localPosition);
+            missileBody.transform.rotation = missileLauncher.rotation;
             missileBody.bodyData.velocity = body.bodyData.velocity;
             missileBody.Collision(true);
 

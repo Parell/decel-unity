@@ -1,8 +1,8 @@
 MVP
 
 Combat:
-Gun script aimbot
 Clean script
+Targeting systems, pd guns, missiles, linear guns
 
 Dialogue:
 Character images
@@ -19,6 +19,7 @@ Load system state
 Map screen
 Trajectory prodiction
 Maneuver handles controls ship
+Wait till facing correct direction
 
 Visuals:
 Diffrent indicator images

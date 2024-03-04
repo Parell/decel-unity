@@ -33,10 +33,7 @@ namespace Decel
 
         private void LateUpdate()
         {
-            if (Time.frameCount % 2 == 0)
-            {
-                DrawIndicators();
-            }
+            DrawIndicators();
         }
 
         private void DrawIndicators()

@@ -14,74 +14,65 @@ namespace Decel
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
 
-        private bool inEditor;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
 
+#if UNITY_EDITOR
         private void OnEnable()
         {
-            inEditor = Application.isEditor && !Application.isPlaying ? true : false;
-            if (inEditor)
+            if (scaledTransform && !scaledTransform.gameObject.activeSelf)
             {
-                if (scaledTransform && !scaledTransform.gameObject.activeSelf)
-                {
-                    scaledTransform.gameObject.SetActive(true);
-                }
+                scaledTransform.gameObject.SetActive(true);
             }
         }
+#endif
 
+#if UNITY_EDITOR
         private void OnDisable()
         {
-            if (inEditor)
+            if (scaledTransform && scaledTransform.gameObject.activeSelf)
             {
-                if (scaledTransform && scaledTransform.gameObject.activeSelf)
-                {
-                    scaledTransform.gameObject.SetActive(false);
-                }
+                scaledTransform.gameObject.SetActive(false);
             }
         }
+#endif
 
+#if UNITY_EDITOR
         private void OnDestroy()
         {
-            if (inEditor)
-            {
-                DeleteScaled();
-            }
+            DeleteScaled();
         }
+#endif
 
 #if UNITY_EDITOR
         private void Update()
         {
-            inEditor = Application.isEditor && !Application.isPlaying ? true : false;
-            if (inEditor)
+            if (transform.position != lastTransformPostion)
             {
-                if (transform.position != lastTransformPostion)
-                {
-                    lastTransformPostion = transform.position;
-                    bodyData.position = (Vector3d)transform.position;
-                    if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
-                }
-                else if (scaledTransform != null && scaledTransform.position != lastScaledTransfromPostion)
-                {
-                    lastScaledTransfromPostion = scaledTransform.position;
-                    bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
-                    transform.position = scaledTransform.position * Constant.SCALE;
-                    scaledTransform.rotation = transform.rotation;
-                }
-                else if (bodyData.position != lastBodyDataPostion)
-                {
-                    lastBodyDataPostion = bodyData.position;
-                    transform.position = (Vector3)bodyData.position;
-                    if (scaledTransform == null) { return; }
-                    scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
-                }
+                lastTransformPostion = transform.position;
+                bodyData.position = (Vector3d)transform.position;
+                if (scaledTransform == null) { return; }
+                scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
+            }
+            else if (scaledTransform != null && scaledTransform.position != lastScaledTransfromPostion)
+            {
+                lastScaledTransfromPostion = scaledTransform.position;
+                bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
+                transform.position = scaledTransform.position * Constant.SCALE;
+                scaledTransform.rotation = transform.rotation;
+            }
+            else if (bodyData.position != lastBodyDataPostion)
+            {
+                lastBodyDataPostion = bodyData.position;
+                transform.position = (Vector3)bodyData.position;
+                if (scaledTransform == null) { return; }
+                scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
+            }
 
-                if (localBody)
-                {
-                    keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
-                }
+            if (localBody)
+            {
+                keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
             }
         }
 #endif
@@ -162,7 +153,7 @@ namespace Decel
         {
             if (scaledTransform != null)
             {
-                if (inEditor)
+                if (Application.isEditor && !Application.isPlaying ? true : false)
                 {
                     DestroyImmediate(scaledTransform.gameObject);
                 }

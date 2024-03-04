@@ -28,7 +28,7 @@ namespace Decel
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {
-            if (this != PhysicsManager.mainBody) { return; }
+            if (body != PhysicsManager.mainBody) { return; }
 
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {

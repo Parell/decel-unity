@@ -18,7 +18,7 @@ namespace Decel
         [Range(0, 179)] public float RightLimit = 120f;
         [Header("Behavior")]
         public bool IsIdle = false;
-        public Vector3 AimPosition = Vector3.zero;
+        public Vector3 aimPosition = Vector3.zero;
         [SerializeField] private float aimedThreshold = 5f;
         private float limitedTraverseAngle = 0f;
         [Header("Debug")]
@@ -50,7 +50,7 @@ namespace Decel
             }
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
             if (IsIdle)
             {
@@ -62,14 +62,14 @@ namespace Decel
             }
             else
             {
-                RotateBaseToFaceTarget(AimPosition);
+                RotateBaseToFaceTarget(aimPosition);
 
                 if (hasBarrels)
                 {
-                    RotateBarrelsToFaceTarget(AimPosition);
+                    RotateBarrelsToFaceTarget(aimPosition);
                 }
 
-                angleToTarget = GetTurretAngleToTarget(AimPosition);
+                angleToTarget = GetTurretAngleToTarget(aimPosition);
 
                 isAimed = angleToTarget < aimedThreshold;
 

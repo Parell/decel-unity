@@ -13,9 +13,8 @@ namespace Decel
 
         [Header("Motion")]
         public LayerMask RayHitLayers = -1;
-        public float TimeToLive = 5f;
+        public float timeToLive = 5f;
         public float GravityModifier = 0f;
-        //public bool AlignToVelocity = false;
         public float BulletLength = 1f;
 
         [Header("Thick Bullets")]
@@ -39,8 +38,7 @@ namespace Decel
 
         private static RaycastHit[] raycastHits = new RaycastHit[32];
 
-        public Vector3 Velocity { get; private set; } = Vector3.zero;
-        public float SecondsSinceFired { get; private set; } = 0f;
+        public float secondsSinceFired { get; private set; } = 0f;
         public bool IsFired { get; private set; } = false;
 
         private void FixedUpdate()
@@ -50,8 +48,6 @@ namespace Decel
 
         public void Fire(Vector3 position, Quaternion rotation, Vector3 inheritedVelocity, float muzzleVelocity, float deviation)
         {
-            // Start position.
-            // transform.position = position;
             body.bodyData.position = (Vector3d)position;
 
             // Calculate a random deviation.
@@ -63,19 +59,10 @@ namespace Decel
             // Rotate the bullet to the direction requested, plus some random deviation.
             body.rigidbody.rotation = rotation * deviationRotation;
 
-            // Velocity = (transform.forward * muzzleVelocity) + inheritedVelocity;
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
 
             IsFired = true;
         }
-
-        // public (Vector3 position, Vector3 velocity) CalculateBulletMotion(Vector3 position, Vector3 velocity, float deltaTime)
-        // {
-        //     velocity += (Vector3)(PhysicsManager.Instance.Acceleration(10000, (Vector3d)position) - PhysicsManager.Instance.Acceleration(PhysicsManager.mainBody.bodyData.index, PhysicsManager.mainBody.bodyData.position)) * deltaTime;
-        //     position += velocity * deltaTime;
-
-        //     return (position, velocity);
-        // }
 
         public (bool hitSomething, RaycastHit hitInfo) RunHitDetection(Vector3 position, Vector3 velocity, float deltaTime)
         {
@@ -148,8 +135,9 @@ namespace Decel
 
         private void UpdateBullet(float deltaTime)
         {
-            SecondsSinceFired += deltaTime;
-            if (SecondsSinceFired > TimeToLive)
+            secondsSinceFired += deltaTime;
+
+            if (secondsSinceFired > timeToLive)
             {
                 if (ExplodeOnTimeout)
                 {
@@ -165,6 +153,7 @@ namespace Decel
             else
             {
                 var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.position, (Vector3)body.bodyData.velocity, deltaTime);
+
                 if (hitSomething)
                 {
                     PhysicsManager.Instance.RemoveBody(body);
@@ -181,32 +170,15 @@ namespace Decel
                         DestroyBulletFromImpact(hitInfo.point, transform.rotation);
                     }
                 }
-                else
-                {
-                    // Bullet continues motion.
-                    // body.bodyData.acceleration = PhysicsManager.Instance.Acceleration(99999, body.bodyData.position);
-
-                    // body.bodyData.velocity += body.bodyData.acceleration * Time.fixedDeltaTime;
-                    // body.bodyData.position += body.bodyData.velocity * Time.fixedDeltaTime;
-
-                    // transform.position = (Vector3)body.bodyData.position;
-
-                    // if (AlignToVelocity && body.bodyData.velocity.sqrMagnitude > .01f)
-                    // {
-                    //     body.rigidbody.MoveRotation(Quaternion.LookRotation((Vector3)body.bodyData.velocity, transform.up));
-                    // }
-                }
             }
         }
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
-            // insert damage handling here
         }
 
         private void HandleExplosionDamage(Vector3 explodePos)
         {
-            // insert damage handling here
         }
 
         private bool IsHitAllowed(RaycastHit hit)
@@ -330,9 +302,10 @@ namespace Decel
 
             Gizmos.matrix = Matrix4x4.identity;
 
+            var velocity = body.rigidbody.velocity * Time.fixedDeltaTime;
+
             if (IsThick)
             {
-                var velocity = Velocity * Time.fixedDeltaTime;
 
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
@@ -344,8 +317,6 @@ namespace Decel
             }
             else
             {
-                var velocity = Velocity * Time.fixedDeltaTime;
-
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
 
