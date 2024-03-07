@@ -7,8 +7,7 @@ namespace Decel.Demo
         [SerializeField] private Gun[] linearGuns;
         [SerializeField] private GunAim[] linearGunAims;
         [SerializeField] private Body target;
-        [SerializeField] private Transform predictedTransform;
-        public Vector3 predictedPoint;
+        public Vector3 predictedPosition;
         [SerializeField] private LayerMask layerMask;
 
         private Body body;
@@ -20,8 +19,8 @@ namespace Decel.Demo
 
         private void Update()
         {
-            predictedPoint = PredictMotion(0);
-            predictedTransform.position = predictedPoint;
+            predictedPosition = PredictMotion(0);
+            //predictedTransform.position = predictedPoint;
         }
 
         public void FireLinearGun()
@@ -32,7 +31,7 @@ namespace Decel.Demo
             {
                 for (int i = 0; i < linearGuns.Length; i++)
                 {
-                    linearGunAims[i].aimPosition = predictedPoint;
+                    linearGunAims[i].aimPosition = predictedPosition;
                     if (linearGunAims[i].IsAimed)
                     {
                         linearGuns[i].FireSingleShot();
@@ -57,6 +56,15 @@ namespace Decel.Demo
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
             return target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit;
+        }
+
+        private void FindAimGunTarget()
+        {
+        }
+
+        private void FindPDGunTarget()
+        {
+            // missiles then ships
         }
     }
 }

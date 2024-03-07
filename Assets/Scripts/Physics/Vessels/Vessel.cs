@@ -8,13 +8,15 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
+        [SerializeField] private float minThrusterAngle = 1f;
+        [SerializeField] private bool shouldMainThrust;
         [SerializeField] private int missileAmmo;
         [SerializeField] private int totalMissileAmmo = 10;
         [SerializeField] private Transform missileLauncher;
         [SerializeField] private GameObject missilePrefab;
         [SerializeField] private GunTargeter gunTargeter;
 
-
+        private Quaternion previousRotation;
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
@@ -25,6 +27,8 @@ namespace Decel
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<Body>();
+
+            mover.targetRotation = transform.rotation;
 
             missileAmmo = totalMissileAmmo;
         }
@@ -41,10 +45,19 @@ namespace Decel
                     missileAmmo--;
                 }
 
-                if (Input.GetKey(KeyCode.Mouse0))
+                if (Input.GetKeyDown(KeyCode.Mouse0))
                 {
+                    previousRotation = mover.targetRotation;
+                }
+
+                if (Input.GetKeyUp(KeyCode.Mouse0))
+                {
+                    mover.targetRotation = previousRotation;
+                }
+                else if (Input.GetKey(KeyCode.Mouse0))
+                {
+                    mover.targetRotation = Quaternion.LookRotation((gunTargeter.predictedPosition - body.rigidbody.position).normalized);
                     gunTargeter.FireLinearGun();
-                    mover.targetRotation = Quaternion.LookRotation(gunTargeter.predictedPoint, cameraTransform.up);
                 }
             }
         }
@@ -52,6 +65,15 @@ namespace Decel
         private void MovementInputs()
         {
             if (!controlable) { return; }
+
+            // if (Quaternion.Angle(body.rigidbody.rotation, mover.targetRotation) < minThrusterAngle && shouldMainThrust)
+            // {
+            //     mover.mainEngine = true;
+            // }
+            // else
+            // {
+            //     mover.mainEngine = false;
+            // }
 
             if (Input.GetKey(KeyCode.Mouse1))
             {
@@ -65,16 +87,35 @@ namespace Decel
                 }
             }
 
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            {
+                // if (Input.GetKeyDown(KeyCode.W))
+                // {
+                // mover.mainEngine = false;
+                // mover.translation.z = 1;
+                // if ((Time.time - lastTapTime) < tapSpeed)
+                // {
+                // retrograde = false;
+                mover.mainEngine = true;
+                // }
+                // lastTapTime = Time.time;
+                // }
+            }
+            else
+            {
+                mover.mainEngine = false;
+            }
+
             if (Input.GetKey(KeyCode.W))
             {
                 if (Input.GetKeyDown(KeyCode.W))
                 {
-                    mover.mainEngine = false;
+                    // mover.mainEngine = false;
                     mover.translation.z = 1;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
                         retrograde = false;
-                        mover.mainEngine = true;
+                        // mover.mainEngine = true;
                     }
                     lastTapTime = Time.time;
                 }
@@ -83,12 +124,12 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.S))
                 {
-                    mover.mainEngine = false;
+                    // mover.mainEngine = false;
                     mover.translation.z = -1;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
                         retrograde = true;
-                        mover.mainEngine = true;
+                        // mover.mainEngine = true;
                     }
                     lastTapTime = Time.time;
                 }

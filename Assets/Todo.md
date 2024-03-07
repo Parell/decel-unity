@@ -18,8 +18,10 @@ Enemy spawning
 Load system state
 Map screen
 Trajectory prodiction
+Reference frame manager
 Maneuver handles controls ship
 Wait till facing correct direction
+
 
 Visuals:
 Diffrent indicator images

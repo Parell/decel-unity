@@ -52,17 +52,32 @@ namespace Decel
 
             // Dont check alignment check if out come force is simular to wanted force
 
-            //aligned = Vector3.Dot(mover.force.normalized, force.normalized);
+            aligned = Vector3.Dot(mover.force.normalized, force.normalized);
             //torqueAliged = Vector3.Dot(campledTorque.normalized, torque.normalized);
 
-            // if (aligned > 0.7f)
-            // {
-            //     StartThruster();
-            // }
-            // else
-            // {
-            //     StopThruster();
-            // }
+            if (mainDrive == false)
+            {
+                if (aligned > 0.7f)
+                {
+                    StartThruster();
+                }
+                else
+                {
+                    StopThruster();
+                }
+            }
+            if (mainDrive == true)
+            {
+                if (mover.mainEngine == true)
+                {
+                    StartThruster();
+
+                }
+                else
+                {
+                    StopThruster();
+                }
+            }
 
             // if (torqueAliged > 0.7f || torqueAliged < -0.7f)
             // {
