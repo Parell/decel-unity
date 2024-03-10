@@ -38,12 +38,12 @@ namespace Decel
         }
 #endif
 
-#if UNITY_EDITOR
         private void OnDestroy()
         {
+#if UNITY_EDITOR
             DeleteScaled();
-        }
 #endif
+        }
 
 #if UNITY_EDITOR
         private void Update()
@@ -101,6 +101,8 @@ namespace Decel
             {
                 var finalForce = transform.TransformVector(force).normalized * force.magnitude;
                 rigidbody.AddForce(finalForce, ForceMode.Force);
+
+                bodyData.thrustAcceleration = finalForce / rigidbody.mass;
             }
         }
 

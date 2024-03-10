@@ -46,7 +46,7 @@ namespace Decel
             }
 
             transform.Rotate(lookInputs);
-            scrollSpeed = Mathf.Clamp((distanceMin * currentDistance) + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
+            scrollSpeed = Mathf.Clamp(currentDistance + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
             wantedDistance = Mathf.Clamp(wantedDistance - (mouseScroll * scrollSpeed), distanceMin, distanceMax);
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2f);
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);

@@ -179,8 +179,9 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 0
-  lowQuality: 0
+  lowQuality: 1
   landed: 0
   localBody: {fileID: 0}
   keplerian:
@@ -246,6 +247,7 @@ MonoBehaviour:
   launcherBody: {fileID: 0}
   target: {fileID: 0}
   targetMover: {fileID: 0}
+  body: {fileID: 0}
   targetVector: {x: 0, y: 0, z: 0}
   targetVectorNormal: {x: 0, y: 0, z: 0}
   relVel: {x: 0, y: 0, z: 0}
@@ -268,7 +270,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5391425665080809206}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 478a95f459875de41bda5c2b96d1a886, type: 3}
   m_Name: 
@@ -279,4 +281,3 @@ MonoBehaviour:
   _needDistanceText: 0
   _needVelocityText: 0
   indicator: {fileID: 0}
-  body: {fileID: 0}

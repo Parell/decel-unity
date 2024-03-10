@@ -16,6 +16,7 @@ namespace Decel
         private float looseTimeScale;
         private List<Body> _bodies;
         [SerializeField] private List<BodyData> _bodyData;
+        [SerializeField] private Body[] referenceFrames;
 
         public static Body mainBody
         {

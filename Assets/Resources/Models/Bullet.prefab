@@ -27,7 +27,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8989441658940858582}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.02}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 8989441660495196586}
@@ -68,7 +68,7 @@ MonoBehaviour:
     position:
       x: 0
       y: 0
-      z: -0.019999999552965164
+      z: 0
     velocity:
       x: 0
       y: 0
@@ -82,6 +82,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 1
   landed: 0
@@ -111,23 +112,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f77a5803d4a4a354eba53c6e3872fa91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  ImpactFXPrefab: {fileID: 0}
-  ExplodeFXPrefab: {fileID: 0}
-  ChildTrails: []
-  RayHitLayers:
+  impactFXPrefab: {fileID: 0}
+  explodeFXPrefab: {fileID: 0}
+  childTrails: []
+  rayHitLayers:
     serializedVersion: 2
     m_Bits: 1
-  timeToLive: 10
-  GravityModifier: 0
-  BulletLength: 10
-  IsThick: 0
-  ThickHitLayers:
-    serializedVersion: 2
-    m_Bits: 1
-  BulletDiameter: 1
-  ExplodeOnImpact: 0
-  ExplodeOnTimeout: 0
-  ShowDebugVisuals: 0
+  timeToLive: 2
+  bulletLength: 2
+  isThick: 1
+  bulletDiameter: 3
+  explodeOnImpact: 0
+  explodeOnTimeout: 0
+  showDebugVisuals: 0
   body: {fileID: 3264090851633551014}
 --- !u!1 &8989441660495196581
 GameObject:
@@ -155,8 +152,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8989441660495196581}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 5}
-  m_LocalScale: {x: 1, y: 1, z: 10}
+  m_LocalPosition: {x: 0, y: 0, z: 1}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 2}
   m_Children: []
   m_Father: {fileID: 8989441658940858583}
   m_RootOrder: 0

@@ -12,6 +12,7 @@ namespace Decel
         public Vector3d acceleration;
         public Vector3 angularVelocity;
         public Vector3d collisionForce;
+        public Vector3 thrustAcceleration;
 
         public BodyData() { }
 

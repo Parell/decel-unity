@@ -5,41 +5,32 @@ namespace Decel
     public class GunAim : MonoBehaviour
     {
         [Header("Rotations")]
-        [SerializeField] private Transform turretBase = null;
-        [SerializeField] private Transform barrels = null;
+        [SerializeField] private Transform turretBase;
+        [SerializeField] private Transform barrels;
         [Header("Elevation")]
         public float ElevationSpeed = 30f;
         public float MaxElevation = 60f;
         public float MaxDepression = 5f;
         [Header("Traverse")]
         public float TraverseSpeed = 60f;
-        [SerializeField] private bool hasLimitedTraverse = false;
+        [SerializeField] private bool hasLimitedTraverse;
         [Range(0, 179)] public float LeftLimit = 120f;
         [Range(0, 179)] public float RightLimit = 120f;
         [Header("Behavior")]
-        public bool IsIdle = false;
-        public Vector3 aimPosition = Vector3.zero;
+        public bool IsIdle;
+        public Vector3 aimPosition;
         [SerializeField] private float aimedThreshold = 5f;
-        private float limitedTraverseAngle = 0f;
+        private float limitedTraverseAngle;
         [Header("Debug")]
-        public bool DrawDebugRay = true;
-        public bool DrawDebugArcs = false;
+        public bool drawDebugRay = true;
+        public bool drawDebugArcs;
 
-        private float angleToTarget = 0f;
-        private float elevation = 0f;
-        private bool hasBarrels = false;
-        private bool isAimed = false;
-        private bool isBaseAtRest = false;
-        private bool isBarrelAtRest = false;
-
-        public bool HasLimitedTraverse { get { return hasLimitedTraverse; } }
-
-        public bool IsTurretAtRest { get { return isBarrelAtRest && isBaseAtRest; } }
-
-        public bool IsAimed { get { return isAimed; } }
-
-        // 999 idle angle
-        public float AngleToTarget { get { return IsIdle ? 999f : angleToTarget; } }
+        private float angleToTarget;
+        private float elevation;
+        private bool hasBarrels;
+        public bool isAimed;
+        private bool isBaseAtRest;
+        private bool isBarrelAtRest;
 
         private void Awake()
         {
@@ -54,7 +45,7 @@ namespace Decel
         {
             if (IsIdle)
             {
-                if (!IsTurretAtRest)
+                if (!isBarrelAtRest && !isBaseAtRest)
                 {
                     RotateTurretToIdle();
                 }
@@ -163,7 +154,7 @@ namespace Decel
             }
 
 #if UNITY_EDITOR
-            if (DrawDebugRay)
+            if (drawDebugRay)
             {
                 Debug.DrawRay(barrels.position, barrels.forward * localTargetPos.magnitude, Color.red);
             }
@@ -202,7 +193,7 @@ namespace Decel
             }
 
 #if UNITY_EDITOR
-            if (DrawDebugRay && !hasBarrels)
+            if (drawDebugRay && !hasBarrels)
             {
                 Debug.DrawRay(turretBase.position,
                     turretBase.forward * flattenedVecForBase.magnitude,
@@ -214,7 +205,7 @@ namespace Decel
 #if UNITY_EDITOR
         private void OnDrawGizmosSelected()
         {
-            if (!DrawDebugArcs)
+            if (!drawDebugArcs)
             {
                 return;
             }

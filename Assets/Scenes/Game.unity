@@ -134,6 +134,9 @@ GameObject:
   - component: {fileID: 21948533}
   - component: {fileID: 21948535}
   - component: {fileID: 21948534}
+  - component: {fileID: 21948536}
+  - component: {fileID: 21948537}
+  - component: {fileID: 21948538}
   m_Layer: 0
   m_Name: Station
   m_TagString: Untagged
@@ -193,6 +196,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
   landed: 0
@@ -226,6 +230,74 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!114 &21948536
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 21948532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec2d83be7c7f6fc48977fda514253f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  controlable: 0
+  retrograde: 0
+  tapSpeed: 0.3
+  targeter: {fileID: 0}
+  body: {fileID: 0}
+--- !u!114 &21948537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 21948532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  controlThruster:
+    isp: 1
+    acceleration: 0
+    massFlowRate: 0
+    force: 0
+  mainThruster:
+    isp: 1
+    acceleration: 0
+    massFlowRate: 0
+    force: 0
+  translation: {x: 0, y: 0, z: 0}
+  mainEngine: 0
+  rotationGains:
+    kp: 0
+    kd: 0
+    ki: 0
+    frequency: 1
+    damping: 1
+  rotation: {x: 0, y: 0, z: 0, w: 0}
+  targetRotation: {x: 0, y: 0, z: 0, w: 0}
+  force: {x: 0, y: 0, z: 0}
+  torque: {x: 0, y: 0, z: 0}
+  acceleration: {x: 0, y: 0, z: 0}
+--- !u!114 &21948538
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 21948532}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba300b0eafb6e494681f6b456df19a31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spawnPoint: {fileID: 681726997}
+  missilePrefab: {fileID: 5391425665080809206, guid: a0c4f5155536a2e409b0643cd4d4e869, type: 3}
+  timer: 10
+  interval: 10
 --- !u!1001 &33180906
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -289,17 +361,33 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 3471506367841413943, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 4832492099466503464, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 4832492099466503464, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6842952679648794122, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 6842952679648794122, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 7673887327852112002, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
       propertyPath: m_Layer
       value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 7673887327852112002, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
@@ -485,7 +573,7 @@ GameObject:
   m_Component:
   - component: {fileID: 138955306}
   - component: {fileID: 138955307}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: DirectionPointers
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -528,7 +616,7 @@ MonoBehaviour:
   predictionArrow: {fileID: 1552084350}
   distance: 35
   referenceFrame: {fileID: 21948534}
-  gunTargeter: {fileID: 1068175767}
+  targeter: {fileID: 1068175767}
 --- !u!1 &151467939
 GameObject:
   m_ObjectHideFlags: 0
@@ -731,7 +819,7 @@ GameObject:
   m_Component:
   - component: {fileID: 240362239}
   - component: {fileID: 240362240}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: LinearGunAim
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -767,18 +855,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turretBase: {fileID: 240362239}
   barrels: {fileID: 1044144829}
-  ElevationSpeed: 20
-  MaxElevation: 10
-  MaxDepression: 10
-  TraverseSpeed: 20
+  ElevationSpeed: 5
+  MaxElevation: 15
+  MaxDepression: 15
+  TraverseSpeed: 5
   hasLimitedTraverse: 1
-  LeftLimit: 10
-  RightLimit: 10
+  LeftLimit: 15
+  RightLimit: 15
   IsIdle: 0
   aimPosition: {x: 0, y: 0, z: 0}
-  aimedThreshold: 1
-  DrawDebugRay: 0
-  DrawDebugArcs: 0
+  aimedThreshold: 0.5
+  drawDebugRay: 0
+  drawDebugArcs: 0
+  isAimed: 0
 --- !u!1 &263635672
 GameObject:
   m_ObjectHideFlags: 0
@@ -791,13 +880,13 @@ GameObject:
   - component: {fileID: 263635676}
   - component: {fileID: 263635675}
   - component: {fileID: 263635674}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &263635673
 Transform:
   m_ObjectHideFlags: 0
@@ -5620,13 +5709,13 @@ GameObject:
   - component: {fileID: 377654488}
   - component: {fileID: 377654487}
   - component: {fileID: 377654486}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &377654485
 Transform:
   m_ObjectHideFlags: 0
@@ -10437,68 +10526,6 @@ MonoBehaviour:
   localPosition: {x: 0, y: 0, z: 0}
   aligned: 0
   torqueAliged: 0
---- !u!1 &425655627
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 425655628}
-  - component: {fileID: 425655629}
-  m_Layer: 0
-  m_Name: PDGun
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &425655628
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 425655627}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: -9.7, z: 4.9}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1068175760}
-  m_RootOrder: 4
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &425655629
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 425655627}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  FireDelay: 0.04
-  muzzleVelocity: 200
-  Deviation: 0.5
-  useGimballedAiming: 0
-  GimbalOnlyWhenInRange: 0
-  GimbalRange: 10
-  gimbalTarget: {x: 0, y: 0, z: 0}
-  IsSequentialFiring: 0
-  FirePoints:
-  - {fileID: 425655628}
-  RecoilLength: 0.3
-  RecoilRecoverSpeed: 1
-  RecoilingBarrels: []
-  bulletPrefab: {fileID: 0}
-  MuzzleFlashPrefab: {fileID: 0}
-  IsFiring: 0
-  IgnoreOwnRigidbody: 0
-  UseAmmo: 0
-  MaxAmmo: 300
 --- !u!1 &474602563
 GameObject:
   m_ObjectHideFlags: 0
@@ -10612,6 +10639,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
   landed: 0
@@ -10645,6 +10673,65 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 3
+--- !u!1 &601056597
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 601056598}
+  - component: {fileID: 601056599}
+  m_Layer: 0
+  m_Name: PDGunAim
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &601056598
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601056597}
+  m_LocalRotation: {x: 0, y: 0, z: -1, w: 0}
+  m_LocalPosition: {x: 0, y: -12, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 1815870574}
+  m_Father: {fileID: 1068175760}
+  m_RootOrder: 3
+  m_LocalEulerAnglesHint: {x: 180, y: 180, z: 0}
+--- !u!114 &601056599
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601056597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e0008796b495444990be2aa57844964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  turretBase: {fileID: 601056598}
+  barrels: {fileID: 1815870574}
+  ElevationSpeed: 400
+  MaxElevation: 180
+  MaxDepression: 10
+  TraverseSpeed: 400
+  hasLimitedTraverse: 0
+  LeftLimit: 120
+  RightLimit: 120
+  IsIdle: 0
+  aimPosition: {x: 0, y: 0, z: 0}
+  aimedThreshold: 1
+  drawDebugRay: 0
+  drawDebugArcs: 1
+  isAimed: 0
 --- !u!1001 &632250720
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -10700,6 +10787,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ForwardArrow
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
 --- !u!4 &632250721 stripped
@@ -10707,6 +10798,64 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
   m_PrefabInstance: {fileID: 632250720}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &633736061
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 633736062}
+  - component: {fileID: 633736063}
+  m_Layer: 0
+  m_Name: PDGun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &633736062
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633736061}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.36, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1167974584}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &633736063
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 633736061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireDelay: 0.05
+  muzzleVelocity: 300
+  deviation: 1
+  isSequentialFiring: 0
+  firePoints:
+  - {fileID: 633736062}
+  recoilLength: 0.3
+  recoilRecoverSpeed: 1
+  recoilingBarrels: []
+  bulletPrefab: {fileID: 8989441658940858580, guid: b3f6ab7004b6321449cb4500ba50fd44, type: 3}
+  muzzleFlashPrefab: {fileID: 0}
+  isFiring: 0
+  ignoreOwnRigidbody: 1
+  useAmmo: 0
+  maxAmmo: 300
 --- !u!1 &665931673
 GameObject:
   m_ObjectHideFlags: 0
@@ -10802,7 +10951,7 @@ MonoBehaviour:
   scrollSpeed: 10
   minScrollSpeed: 10
   maxScrollSpeed: 1000000
-  distanceMin: 1
+  distanceMin: 100
   distanceMax: 100000
   offset: {x: 0, y: 0, z: 0}
   cameraLayerMask:
@@ -11009,13 +11158,13 @@ GameObject:
   - component: {fileID: 766829883}
   - component: {fileID: 766829882}
   - component: {fileID: 766829881}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &766829880
 Transform:
   m_ObjectHideFlags: 0
@@ -15872,13 +16021,13 @@ GameObject:
   - component: {fileID: 785300044}
   - component: {fileID: 785300043}
   - component: {fileID: 785300042}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &785300041
 Transform:
   m_ObjectHideFlags: 0
@@ -20772,6 +20921,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
   landed: 0
@@ -20889,6 +21039,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
   landed: 0
@@ -20934,13 +21085,13 @@ GameObject:
   - component: {fileID: 879995334}
   - component: {fileID: 879995333}
   - component: {fileID: 879995332}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &879995331
 Transform:
   m_ObjectHideFlags: 0
@@ -25751,68 +25902,6 @@ MonoBehaviour:
   localPosition: {x: 0, y: 0, z: 0}
   aligned: 0
   torqueAliged: 0
---- !u!1 &891604646
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 891604647}
-  - component: {fileID: 891604648}
-  m_Layer: 0
-  m_Name: PDGun
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!4 &891604647
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 891604646}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 9.7, z: 4.9}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 1068175760}
-  m_RootOrder: 3
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &891604648
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 891604646}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  FireDelay: 0.04
-  muzzleVelocity: 200
-  Deviation: 0.5
-  useGimballedAiming: 0
-  GimbalOnlyWhenInRange: 0
-  GimbalRange: 10
-  gimbalTarget: {x: 0, y: 0, z: 0}
-  IsSequentialFiring: 0
-  FirePoints:
-  - {fileID: 891604647}
-  RecoilLength: 0.3
-  RecoilRecoverSpeed: 1
-  RecoilingBarrels: []
-  bulletPrefab: {fileID: 0}
-  MuzzleFlashPrefab: {fileID: 0}
-  IsFiring: 0
-  IgnoreOwnRigidbody: 0
-  UseAmmo: 0
-  MaxAmmo: 300
 --- !u!1 &950459797
 GameObject:
   m_ObjectHideFlags: 0
@@ -25822,7 +25911,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 950459798}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MissileLauncher
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25993,25 +26082,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  FireDelay: 3
+  fireDelay: 1
   muzzleVelocity: 2000
-  Deviation: 0
-  useGimballedAiming: 0
-  GimbalOnlyWhenInRange: 0
-  GimbalRange: 0
-  gimbalTarget: {x: 0, y: 0, z: 0}
-  IsSequentialFiring: 0
-  FirePoints:
+  deviation: 0
+  isSequentialFiring: 0
+  firePoints:
   - {fileID: 1044144829}
-  RecoilLength: 0.3
-  RecoilRecoverSpeed: 1
-  RecoilingBarrels: []
+  recoilLength: 0.3
+  recoilRecoverSpeed: 1
+  recoilingBarrels: []
   bulletPrefab: {fileID: 8989441658940858580, guid: f1c8484c0415d194c826237cb5fd0961, type: 3}
-  MuzzleFlashPrefab: {fileID: 0}
-  IsFiring: 0
-  IgnoreOwnRigidbody: 0
-  UseAmmo: 0
-  MaxAmmo: 300
+  muzzleFlashPrefab: {fileID: 0}
+  isFiring: 0
+  ignoreOwnRigidbody: 1
+  useAmmo: 0
+  maxAmmo: 300
 --- !u!1 &1068175759
 GameObject:
   m_ObjectHideFlags: 0
@@ -26026,9 +26111,9 @@ GameObject:
   - component: {fileID: 1068175766}
   - component: {fileID: 1068175762}
   - component: {fileID: 1068175761}
-  - component: {fileID: 1068175765}
   - component: {fileID: 1068175767}
-  m_Layer: 6
+  - component: {fileID: 1068175765}
+  m_Layer: 0
   m_Name: Vessel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -26049,8 +26134,8 @@ Transform:
   - {fileID: 33180907}
   - {fileID: 950459798}
   - {fileID: 240362239}
-  - {fileID: 891604647}
-  - {fileID: 425655628}
+  - {fileID: 601056598}
+  - {fileID: 1167974584}
   - {fileID: 138955306}
   - {fileID: 1946817496}
   - {fileID: 766829880}
@@ -26079,13 +26164,7 @@ MonoBehaviour:
   controlable: 1
   retrograde: 0
   tapSpeed: 0.3
-  minThrusterAngle: 10
-  shouldMainThrust: 0
-  missileAmmo: 0
-  totalMissileAmmo: 10
-  missileLauncher: {fileID: 950459798}
-  missilePrefab: {fileID: 5391425665080809206, guid: a0c4f5155536a2e409b0643cd4d4e869, type: 3}
-  gunTargeter: {fileID: 1068175767}
+  targeter: {fileID: 1068175767}
   body: {fileID: 0}
 --- !u!114 &1068175762
 MonoBehaviour:
@@ -26103,10 +26182,10 @@ MonoBehaviour:
     isp: 100
     acceleration: 10
     massFlowRate: 0
-    force: 10000
+    force: 0
   mainThruster:
     isp: 10000
-    acceleration: 100
+    acceleration: 10
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
@@ -26154,6 +26233,7 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
   forceKinematic: 0
   lowQuality: 0
   landed: 0
@@ -26194,7 +26274,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1068175759}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 375f1f49c80fb6e4eb297a966050a9c2, type: 3}
   m_Name: 
@@ -26227,14 +26307,80 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   linearGuns:
-  - {fileID: 1044144830}
-  linearGunAims:
-  - {fileID: 240362240}
-  target: {fileID: 21948534}
+  - gun: {fileID: 1044144830}
+    gunAim: {fileID: 240362240}
+    autoAim: 0
+  pDGuns:
+  - gun: {fileID: 1815870575}
+    gunAim: {fileID: 601056599}
+    autoAim: 0
+  - gun: {fileID: 633736063}
+    gunAim: {fileID: 1167974585}
+    autoAim: 0
+  linearTarget: {fileID: 21948534}
   predictedPosition: {x: 0, y: 0, z: 0}
-  layerMask:
-    serializedVersion: 2
-    m_Bits: 1
+  maxMissileAmmo: 0
+  missileLauncher: {fileID: 950459798}
+  missilePrefab: {fileID: 5391425665080809206, guid: a0c4f5155536a2e409b0643cd4d4e869, type: 3}
+--- !u!1 &1167974583
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1167974584}
+  - component: {fileID: 1167974585}
+  m_Layer: 0
+  m_Name: PDGunAim_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1167974584
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1167974583}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 12, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 633736062}
+  m_Father: {fileID: 1068175760}
+  m_RootOrder: 4
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1167974585
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1167974583}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e0008796b495444990be2aa57844964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  turretBase: {fileID: 1167974584}
+  barrels: {fileID: 633736062}
+  ElevationSpeed: 400
+  MaxElevation: 180
+  MaxDepression: 10
+  TraverseSpeed: 400
+  hasLimitedTraverse: 0
+  LeftLimit: 120
+  RightLimit: 120
+  IsIdle: 0
+  aimPosition: {x: 0, y: 0, z: 0}
+  aimedThreshold: 1
+  drawDebugRay: 0
+  drawDebugArcs: 1
+  isAimed: 0
 --- !u!1 &1177580650
 GameObject:
   m_ObjectHideFlags: 0
@@ -26247,13 +26393,13 @@ GameObject:
   - component: {fileID: 1177580654}
   - component: {fileID: 1177580653}
   - component: {fileID: 1177580652}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1177580651
 Transform:
   m_ObjectHideFlags: 0
@@ -31123,6 +31269,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: RetrogradeArrow
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
 --- !u!4 &1241607714 stripped
@@ -31268,13 +31418,13 @@ GameObject:
   - component: {fileID: 1374868249}
   - component: {fileID: 1374868248}
   - component: {fileID: 1374868247}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1374868246
 Transform:
   m_ObjectHideFlags: 0
@@ -36134,6 +36284,11 @@ MonoBehaviour:
   _timeScale: 1
   _physicsRange: 10000
   _bodyData: []
+  referenceFrames:
+  - {fileID: 862590472}
+  - {fileID: 594571626}
+  - {fileID: 862087941}
+  - {fileID: 21948534}
 --- !u!1 &1460270512
 GameObject:
   m_ObjectHideFlags: 0
@@ -36269,6 +36424,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
       propertyPath: m_Name
       value: PredictionArrow
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
@@ -36464,6 +36623,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: ProgradeArrow
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
 --- !u!4 &1713144004 stripped
@@ -36579,13 +36742,13 @@ GameObject:
   - component: {fileID: 1759892858}
   - component: {fileID: 1759892857}
   - component: {fileID: 1759892856}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1759892855
 Transform:
   m_ObjectHideFlags: 0
@@ -41396,6 +41559,64 @@ MonoBehaviour:
   localPosition: {x: 0, y: 0, z: 0}
   aligned: 0
   torqueAliged: 0
+--- !u!1 &1815870573
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1815870574}
+  - component: {fileID: 1815870575}
+  m_Layer: 0
+  m_Name: PDGun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1815870574
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1815870573}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2.36, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 601056598}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1815870575
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1815870573}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireDelay: 0.05
+  muzzleVelocity: 300
+  deviation: 1
+  isSequentialFiring: 0
+  firePoints:
+  - {fileID: 1815870574}
+  recoilLength: 0.3
+  recoilRecoverSpeed: 1
+  recoilingBarrels: []
+  bulletPrefab: {fileID: 8989441658940858580, guid: b3f6ab7004b6321449cb4500ba50fd44, type: 3}
+  muzzleFlashPrefab: {fileID: 0}
+  isFiring: 0
+  ignoreOwnRigidbody: 1
+  useAmmo: 0
+  maxAmmo: 300
 --- !u!1 &1946817495
 GameObject:
   m_ObjectHideFlags: 0
@@ -41408,7 +41629,7 @@ GameObject:
   - component: {fileID: 1946817499}
   - component: {fileID: 1946817498}
   - component: {fileID: 1946817497}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: MainThruster
   m_TagString: Untagged
   m_Icon: {fileID: 0}

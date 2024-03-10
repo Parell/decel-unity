@@ -5,33 +5,30 @@ namespace Decel
 {
     public class GunBarrel
     {
-        public float RecoilLength = 0.3f;
-        public float RecoverSpeed = 1f;
+        public float recoilLength = 0.3f;
+        public float recoverSpeed = 1f;
 
-        private Transform barrel = null;
-        private Vector3 startLocalPosition = Vector3.zero;
-        private float recoil = 0f;
+        private Transform barrel;
+        private Vector3 startLocalPosition;
+        private float recoil;
 
         public GunBarrel(Transform barrel, float recoilLength, float recoverSpeed)
         {
             this.barrel = barrel;
-            RecoilLength = recoilLength;
-            RecoverSpeed = recoverSpeed;
-            startLocalPosition = this.barrel.localPosition;
+            this.recoilLength = recoilLength;
+            this.recoverSpeed = recoverSpeed;
+            startLocalPosition = barrel.localPosition;
         }
 
         public void FireRecoil()
         {
-            recoil = RecoilLength;
+            recoil = recoilLength;
         }
 
         public void ResetBarrelOverTime(float deltaTime)
         {
-            recoil = Mathf.MoveTowards(recoil, 0f, RecoverSpeed * deltaTime);
+            recoil = Mathf.MoveTowards(recoil, 0f, recoverSpeed * deltaTime);
 
-            // This means that when a barrel is fully reset it'll never be EXACTLY
-            // back at where it started, but this distance should be small enough
-            // that hopefully it won't be noticeable.
             if (recoil > 0f)
             {
                 barrel.transform.localPosition = startLocalPosition + (Vector3.back * recoil);
@@ -42,77 +39,65 @@ namespace Decel
     public class Gun : MonoBehaviour
     {
         [Header("Ballistics")]
-        public float FireDelay = .2f;
+        public float fireDelay = 0.2f;
         public float muzzleVelocity = 200f;
-        public float Deviation = .1f;
-        //public bool AutoInheritVelocity = true;
-
-        [Header("Gimballing")]
-        public bool useGimballedAiming = false;
-        public bool GimbalOnlyWhenInRange = false;
-        [Range(0f, 180f)] public float GimbalRange = 10f;
-        public Vector3 gimbalTarget = Vector3.zero;
+        public float deviation = 0.1f;
 
         [Header("Fire Points")]
-        public bool IsSequentialFiring = false;
-
-        [SerializeField] private List<Transform> FirePoints = new List<Transform>();
+        public bool isSequentialFiring;
+        [SerializeField] private List<Transform> firePoints;
 
         [Header("Barrel Visuals")]
-        public float RecoilLength = 0.3f;
-        public float RecoilRecoverSpeed = 1f;
-
-        [SerializeField] private List<Transform> RecoilingBarrels = new List<Transform>();
+        public float recoilLength = 0.3f;
+        public float recoilRecoverSpeed = 1f;
+        [SerializeField] private List<Transform> recoilingBarrels;
 
         [Header("Firing")]
-        public Bullet bulletPrefab = null;
-        [SerializeField] private ParticleSystem MuzzleFlashPrefab = null;
-        public bool IsFiring = false;
-        public bool IgnoreOwnRigidbody = true;
+        public Bullet bulletPrefab;
+        [SerializeField] private ParticleSystem muzzleFlashPrefab;
+        public bool isFiring;
+        public bool ignoreOwnRigidbody = true;
 
         [Header("Ammo")]
-        public bool UseAmmo = false;
-        public int MaxAmmo = 300;
+        public bool useAmmo;
+        public int maxAmmo = 300;
 
         private Dictionary<Transform, ParticleSystem> firePointToMuzzleFlash = new Dictionary<Transform, ParticleSystem>();
         private List<GunBarrel> barrelVisuals = new List<GunBarrel>();
-
         private List<Rigidbody> ignoredRigidbodies = new List<Rigidbody>();
         private List<Collider> ignoredColliders = new List<Collider>();
 
-        private float lastShotTime = -float.MaxValue;
-        private int firePointIndex = 0;
+        private float lastShotTime;
+        private int firePointIndex;
 
-        public new Rigidbody rigidbody { get; private set; } = null;
-        //public bool HasRigidbody { get; private set; } = false;
+        public new Rigidbody rigidbody { get; private set; }
+        public Vector3 inheritedVelocity { get; set; }
 
-        public Vector3 InheritedVelocity { get; set; } = Vector3.zero;
-
-        public bool ReadyToFire => Time.time - lastShotTime >= FireDelay && HasAmmo;
-
-        public bool HasAmmo => !UseAmmo || (UseAmmo && AmmoCount > 0);
-        public int AmmoCount { get; private set; } = 300;
+        public bool readyToFire => lastShotTime >= fireDelay && hasAmmo;
+        public bool hasAmmo => !useAmmo || (useAmmo && ammoCount > 0);
+        public int ammoCount { get; private set; }
 
         private void Awake()
         {
             rigidbody = GetComponentInParent<Rigidbody>();
-            //HasRigidbody = Rigidbody != null;
+            ReloadAmmo();
 
-            if (FirePoints.Count == 0)
+            if (firePoints.Count == 0)
             {
+                Debug.Log(name + ": needs to assign a fire point to fire");
                 RegisterFirePoint(transform);
             }
             else
             {
-                foreach (var firePoint in FirePoints)
+                foreach (var firePoint in firePoints)
                 {
                     RegisterFirePoint(firePoint);
                 }
             }
 
-            if (RecoilingBarrels.Count > 0)
+            if (recoilingBarrels.Count > 0)
             {
-                foreach (var barrel in RecoilingBarrels)
+                foreach (var barrel in recoilingBarrels)
                 {
                     RegisterRecoilingBarrel(barrel);
                 }
@@ -123,9 +108,9 @@ namespace Decel
         {
             if (firePoint == null) { return; }
 
-            if (MuzzleFlashPrefab != null)
+            if (muzzleFlashPrefab != null)
             {
-                var muzzleFlash = Instantiate(MuzzleFlashPrefab, firePoint, false);
+                var muzzleFlash = Instantiate(muzzleFlashPrefab, firePoint, false);
                 firePointToMuzzleFlash.Add(firePoint, muzzleFlash);
             }
         }
@@ -134,66 +119,36 @@ namespace Decel
         {
             if (barrel == null) { return; }
 
-            var recoilingBarrel = new GunBarrel(barrel, RecoilLength, RecoilRecoverSpeed);
+            var recoilingBarrel = new GunBarrel(barrel, recoilLength, recoilRecoverSpeed);
             barrelVisuals.Add(recoilingBarrel);
         }
 
         private void FixedUpdate()
         {
-            // if (HasRigidbody && AutoInheritVelocity)
-            // {
-            InheritedVelocity = rigidbody.velocity;
-            // }
+            inheritedVelocity = rigidbody.velocity;
 
-            if (IsFiring)
+            if (isFiring)
             {
-                AttemptFireShot(InheritedVelocity);
+                AttemptFireShot(inheritedVelocity);
             }
 
             foreach (var barrel in barrelVisuals)
             {
-                barrel.ResetBarrelOverTime(Time.deltaTime);
+                barrel.ResetBarrelOverTime(Time.fixedDeltaTime);
             }
+
+            lastShotTime += Time.fixedDeltaTime;
         }
 
         public void ReloadAmmo()
         {
-            AmmoCount = MaxAmmo;
+            ammoCount = maxAmmo;
         }
 
         public void SetAmmo(int ammo)
         {
-            AmmoCount = ammo;
+            ammoCount = ammo;
         }
-
-        // public (bool hitSomething, RaycastHit hitInfo) GetPredictedImpactPoint(float timeStep)
-        // {
-        //     var willHitSomething = false;
-        //     var firePoint = FirePoints[firePointIndex % FirePoints.Count];
-
-        //     RaycastHit hitInfo = new RaycastHit();
-
-        //     var simPosition = firePoint.position;
-        //     var simVelocity = firePoint.forward * MuzzleVelocity + InheritedVelocity;
-
-        //     var simTime = 0f;
-        //     var maxSimTime = BulletPrefab.TimeToLive;
-
-        //     while (simTime < maxSimTime && !willHitSomething)
-        //     {
-        //         (simPosition, simVelocity) = BulletPrefab.CalculateBulletMotion(simPosition, simVelocity, timeStep);
-        //         (willHitSomething, hitInfo) = BulletPrefab.RunHitDetection(simPosition, simVelocity, timeStep);
-
-        //         if (willHitSomething)
-        //         {
-        //             willHitSomething = true;
-        //         }
-
-        //         simTime += timeStep;
-        //     }
-
-        //     return (willHitSomething, hitInfo);
-        // }
 
         public void AddIgnoredCollider(Collider collider)
         {
@@ -217,38 +172,36 @@ namespace Decel
 
         public bool FireSingleShot()
         {
-            return AttemptFireShot(InheritedVelocity);
+            return AttemptFireShot(inheritedVelocity);
         }
 
         private bool AttemptFireShot(Vector3 inheritedVelocity)
         {
-            if (!ReadyToFire)
+            if (!readyToFire)
             {
                 return false;
             }
 
-            if (IsSequentialFiring)
+            if (isSequentialFiring)
             {
-                // Cycle between all the fire points.
-                var firePoint = FirePoints[firePointIndex % FirePoints.Count];
+                var firePoint = firePoints[firePointIndex % firePoints.Count];
                 FireBulletFromFirePoint(firePoint, inheritedVelocity);
                 firePointIndex += 1;
 
-                AmmoCount -= 1;
+                ammoCount -= 1;
             }
             else
             {
-                // Fire from all barrels at once.
-                foreach (var firePoint in FirePoints)
+                foreach (var firePoint in firePoints)
                 {
                     FireBulletFromFirePoint(firePoint, inheritedVelocity);
                     firePointIndex += 1;
 
-                    AmmoCount -= 1;
+                    ammoCount -= 1;
                 }
             }
 
-            lastShotTime = Time.time;
+            lastShotTime = 0;
             return true;
         }
 
@@ -258,8 +211,7 @@ namespace Decel
             var body = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(body);
 
-            // && HasRigidbody
-            if (IgnoreOwnRigidbody)
+            if (ignoreOwnRigidbody)
             {
                 bullet.AddIgnoredRigidbody(rigidbody);
             }
@@ -274,32 +226,12 @@ namespace Decel
                 bullet.AddIgnoredColliders(ignoredColliders);
             }
 
-            var bulletRotation = firePoint.transform.rotation;
-
-            var isGimballingAllowed = useGimballedAiming;
-            if (isGimballingAllowed && GimbalOnlyWhenInRange)
-            {
-                var angleToTarget = Vector3.Angle(
-                    from: gimbalTarget - firePoint.position,
-                    to: firePoint.forward);
-
-                isGimballingAllowed = angleToTarget < GimbalRange;
-            }
-
-            if (isGimballingAllowed)
-            {
-                bulletRotation = Quaternion.RotateTowards(
-                    from: bulletRotation,
-                    to: Quaternion.LookRotation(gimbalTarget - firePoint.position, firePoint.up),
-                    maxDegreesDelta: GimbalRange);
-            }
-
             bullet.Fire(
                 position: firePoint.transform.position,
-                rotation: bulletRotation,
+                rotation: firePoint.transform.rotation,
                 velocity,
                 muzzleVelocity,
-                Deviation);
+                deviation);
 
             if (barrelVisuals.Count > 0)
             {

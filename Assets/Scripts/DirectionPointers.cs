@@ -1,4 +1,3 @@
-using Decel.Demo;
 using UnityEngine;
 
 namespace Decel
@@ -11,7 +10,7 @@ namespace Decel
         [SerializeField] private Transform predictionArrow;
         [SerializeField] private float distance;
         [SerializeField] private Body referenceFrame;
-        [SerializeField] private GunTargeter gunTargeter;
+        [SerializeField] private Targeter targeter;
 
         private Body body;
 
@@ -34,10 +33,10 @@ namespace Decel
             position = -velocity * distance + offset;
             retrogradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
 
-            if (gunTargeter)
+            if (targeter)
             {
-                var direction = (gunTargeter.predictedPosition - body.rigidbody.position).normalized;
-                position = direction * distance * 2 + offset;
+                var direction = (targeter.predictedPosition - body.rigidbody.position).normalized;
+                position = direction * distance + offset;
                 predictionArrow.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
             }
         }

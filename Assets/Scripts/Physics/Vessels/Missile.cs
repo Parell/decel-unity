@@ -12,7 +12,7 @@ namespace Decel
         public Body target;
         [SerializeField] private Mover targetMover;
         private Mover mover;
-        private Body body;
+        public Body body;
         [SerializeField] private Vector3 targetVector;
         [SerializeField] private Vector3 targetVectorNormal;
         [SerializeField] private Vector3 relVel;

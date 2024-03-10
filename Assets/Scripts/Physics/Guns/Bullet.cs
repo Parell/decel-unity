@@ -6,40 +6,42 @@ namespace Decel
     public class Bullet : MonoBehaviour
     {
         [Header("Prefabs")]
-        [SerializeField] private ParticleSystem ImpactFXPrefab = null;
-        [SerializeField] private ParticleSystem ExplodeFXPrefab = null;
-
-        [SerializeField] private List<TrailRenderer> ChildTrails = new List<TrailRenderer>();
-
+        [SerializeField] private ParticleSystem impactFXPrefab;
+        [SerializeField] private ParticleSystem explodeFXPrefab;
+        [SerializeField] private List<TrailRenderer> childTrails = new List<TrailRenderer>();
         [Header("Motion")]
-        public LayerMask RayHitLayers = -1;
+        public LayerMask rayHitLayers = -1;
         public float timeToLive = 5f;
-        public float GravityModifier = 0f;
-        public float BulletLength = 1f;
+        public float bulletLength = 1f;
 
         [Header("Thick Bullets")]
-        public bool IsThick = false;
-        public LayerMask ThickHitLayers = 0;
-        public float BulletDiameter = 1f;
+        public bool isThick;
+        public float bulletDiameter = 1f;
 
         [Header("Explosions")]
-        public bool ExplodeOnImpact = false;
-        public bool ExplodeOnTimeout = false;
+        public bool explodeOnImpact;
+        public bool explodeOnTimeout;
 
 #if UNITY_EDITOR
         [Header("Debug")]
-        public bool ShowDebugVisuals = false;
+        [SerializeField] private bool showDebugVisuals;
 #endif
 
-        public Body body;
-
+        [SerializeField] private Body body;
         private HashSet<Rigidbody> ignoredRigidbodies = new HashSet<Rigidbody>();
         private HashSet<Collider> ignoredColliders = new HashSet<Collider>();
-
         private static RaycastHit[] raycastHits = new RaycastHit[32];
 
-        public float secondsSinceFired { get; private set; } = 0f;
-        public bool IsFired { get; private set; } = false;
+        public float secondsSinceFired { get; private set; }
+        public bool isFired { get; private set; }
+
+        private void Awake()
+        {
+            if (body == null)
+            {
+                Debug.LogError(name + ": Bullet requires an assigned Body");
+            }
+        }
 
         private void FixedUpdate()
         {
@@ -50,23 +52,20 @@ namespace Decel
         {
             body.bodyData.position = (Vector3d)position;
 
-            // Calculate a random deviation.
             Vector3 deviationAngle = Vector3.zero;
             deviationAngle.x = Random.Range(-deviation, deviation);
             deviationAngle.y = Random.Range(-deviation, deviation);
             Quaternion deviationRotation = Quaternion.Euler(deviationAngle);
 
-            // Rotate the bullet to the direction requested, plus some random deviation.
             body.rigidbody.rotation = rotation * deviationRotation;
-
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
 
-            IsFired = true;
+            isFired = true;
         }
 
         public (bool hitSomething, RaycastHit hitInfo) RunHitDetection(Vector3 position, Vector3 velocity, float deltaTime)
         {
-            return IsThick
+            return isThick
                 ? RunThickHitDetection(position, velocity, deltaTime)
                 : RunRayHitDetection(position, velocity, deltaTime);
         }
@@ -105,9 +104,9 @@ namespace Decel
 
         public void ExplodeBullet(Vector3 explodePosition, Quaternion explodeRotation)
         {
-            if (ExplodeFXPrefab != null)
+            if (explodeFXPrefab != null)
             {
-                Instantiate(ExplodeFXPrefab, explodePosition, explodeRotation).Play();
+                Instantiate(explodeFXPrefab, explodePosition, explodeRotation).Play();
             }
 
             HandleExplosionDamage(explodePosition);
@@ -118,9 +117,9 @@ namespace Decel
 
         public void DestroyBulletFromImpact(Vector3 impactedPoint, Quaternion impactRotation)
         {
-            if (ImpactFXPrefab != null)
+            if (impactFXPrefab != null)
             {
-                Instantiate(ImpactFXPrefab, impactedPoint, impactRotation).Play();
+                Instantiate(impactFXPrefab, impactedPoint, impactRotation).Play();
             }
 
             CleanUpTrails();
@@ -139,7 +138,7 @@ namespace Decel
 
             if (secondsSinceFired > timeToLive)
             {
-                if (ExplodeOnTimeout)
+                if (explodeOnTimeout)
                 {
                     PhysicsManager.Instance.RemoveBody(body);
                     ExplodeBullet(transform.position, transform.rotation);
@@ -161,7 +160,7 @@ namespace Decel
                     HandleImpactDamage(hitInfo);
                     HandleExplosionDamage(hitInfo.point);
 
-                    if (ExplodeOnImpact)
+                    if (explodeOnImpact)
                     {
                         ExplodeBullet(hitInfo.point, transform.rotation);
                     }
@@ -204,10 +203,10 @@ namespace Decel
             int hitCount = Physics.SphereCastNonAlloc(
                 origin: position,
                 direction: velocity.normalized,
-                radius: BulletDiameter * .5f,
-                maxDistance: BulletLength + velocity.magnitude * deltaTime,
+                radius: bulletDiameter * .5f,
+                maxDistance: bulletLength + velocity.magnitude * deltaTime,
                 results: raycastHits,
-                layerMask: ThickHitLayers);
+                layerMask: rayHitLayers);
 
             var (bulletHitSomething, closestHit) = GetClosestValidHit(raycastHits, hitCount);
             if (!bulletHitSomething)
@@ -219,8 +218,8 @@ namespace Decel
                 hitCount = Physics.RaycastNonAlloc(
                     origin: position,
                     direction: velocity.normalized,
-                    maxDistance: BulletLength + velocity.magnitude * deltaTime,
-                    layerMask: RayHitLayers,
+                    maxDistance: bulletLength + velocity.magnitude * deltaTime,
+                    layerMask: rayHitLayers,
                     results: raycastHits);
 
                 (bulletHitSomething, closestHit) = GetClosestValidHit(raycastHits, hitCount);
@@ -234,8 +233,8 @@ namespace Decel
             int hitCount = Physics.RaycastNonAlloc(
                 origin: position,
                 direction: velocity,
-                maxDistance: BulletLength + velocity.magnitude * deltaTime,
-                layerMask: ThickHitLayers | RayHitLayers,
+                maxDistance: bulletLength + velocity.magnitude * deltaTime,
+                layerMask: rayHitLayers,
                 results: raycastHits);
 
             return GetClosestValidHit(raycastHits, hitCount);
@@ -277,7 +276,7 @@ namespace Decel
 
         private void CleanUpTrails()
         {
-            foreach (var trail in ChildTrails)
+            foreach (var trail in childTrails)
             {
                 trail.emitting = false;
                 trail.autodestruct = true;
@@ -288,32 +287,35 @@ namespace Decel
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            if (!ShowDebugVisuals) { return; }
+            if (!showDebugVisuals) { return; }
 
             Gizmos.matrix = transform.localToWorldMatrix;
 
             Gizmos.DrawLine(Vector3.right, Vector3.left);
             Gizmos.DrawLine(Vector3.up, Vector3.down);
-            Gizmos.DrawLine(Vector3.zero, transform.forward * BulletLength);
+            Gizmos.DrawLine(Vector3.zero, transform.forward * bulletLength);
 
-            var bulletHead = new Vector3(0f, 0f, BulletLength);
+            var bulletHead = new Vector3(0f, 0f, bulletLength);
             Gizmos.DrawLine(bulletHead + Vector3.right, bulletHead + Vector3.right);
             Gizmos.DrawLine(bulletHead + Vector3.up, bulletHead + Vector3.down);
 
             Gizmos.matrix = Matrix4x4.identity;
 
-            var velocity = body.rigidbody.velocity * Time.fixedDeltaTime;
-
-            if (IsThick)
+            var velocity = Vector3.zero;
+            if (Application.isPlaying)
             {
+                velocity = body.rigidbody.velocity * Time.fixedDeltaTime;
+            }
 
+            if (isThick)
+            {
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
-                Gizmos.DrawWireSphere(transform.position, BulletDiameter * .5f);
+                Gizmos.DrawWireSphere(transform.position, bulletDiameter * .5f);
 
                 Gizmos.color = Color.yellow;
                 Gizmos.DrawLine(transform.position + velocity, transform.position);
-                Gizmos.DrawWireSphere(transform.position + velocity, BulletDiameter * .5f);
+                Gizmos.DrawWireSphere(transform.position + velocity, bulletDiameter * .5f);
             }
             else
             {
