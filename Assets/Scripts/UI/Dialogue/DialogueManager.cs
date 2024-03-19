@@ -6,6 +6,10 @@ namespace Dialogue
     public class DialogueManager : MonoBehaviour
     {
         public static DialogueManager Instance { get; private set; }
+
+        [SerializeField] private DialogueConfigSO _dialogueConfig;
+        public DialogueConfigSO dialogueConfig => _dialogueConfig;
+
         public DialogueContainer dialogueContainer = new DialogueContainer();
         private ConversationManager conversationManager;
         private TextArchitect textArchitect;

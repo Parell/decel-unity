@@ -57,8 +57,8 @@ namespace Decel
             {
                 position = new Vector3(hit.point.x + hit.normal.x * 0.5f, hit.point.y + hit.normal.y * 0.5f, hit.point.z + hit.normal.z * 0.5f);
 
-                wantedDistance = (target.position - position).magnitude;
-                currentDistance = wantedDistance;
+                //wantedDistance = (target.position - position).magnitude;
+                //currentDistance = wantedDistance;
             }
 
             transform.position = position;

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fee1740e33b72a547a2a857a5f828bb4, type: 3}
+  m_Name: CharacterConfig
+  m_EditorClassIdentifier: 
+  characters:
+  - name: Dill
+    alias: d
+    characterType: 0
+    nameColor: {r: 0.14413491, g: 0.594617, b: 0.745283, a: 1}
+    dialogueColor: {r: 0.383277, g: 0.46513566, b: 0.9339623, a: 1}
+    nameFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    dialogueFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+  - name: Jill
+    alias: j
+    characterType: 0
+    nameColor: {r: 0.7735849, g: 0.25178, b: 0.25178, a: 1}
+    dialogueColor: {r: 1, g: 1, b: 1, a: 1}
+    nameFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
+    dialogueFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}

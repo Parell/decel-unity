@@ -12,5 +12,16 @@ namespace Dialogue
         {
             Instance = this;
         }
+
+        public Character CreateCharacter(string characterName)
+        {
+            if (characters.ContainsKey(characterName.ToLower()))
+            {
+                Debug.LogWarning($"A Character called {characterName} already exists. Did not create character.");
+                return null;
+            }
+
+            return null;
+        }
     }
 }

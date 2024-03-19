@@ -17,11 +17,11 @@ namespace Decel
 
         private void Update()
         {
-            timer -= Time.deltaTime;
+            timer -= Time.unscaledDeltaTime;
             if (timer <= 0)
             {
                 text.text = string.Format("{0}",
-                Mathf.RoundToInt(1f / Time.deltaTime).ToString());
+                Mathf.RoundToInt(1f / Time.unscaledDeltaTime).ToString());
                 timer = refresh;
             }
         }

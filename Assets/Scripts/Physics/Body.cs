@@ -132,11 +132,6 @@ namespace Decel
             }
         }
 
-        public Vector3d RelitiveVelocity(BodyData otherBodyData)
-        {
-            return bodyData.velocity - otherBodyData.velocity;
-        }
-
         [ContextMenu("Create Scaled")]
         public void CreateScaled()
         {

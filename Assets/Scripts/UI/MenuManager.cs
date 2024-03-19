@@ -1,4 +1,5 @@
 using System.Collections;
+using Decel.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -16,7 +17,7 @@ namespace Decel
         [SerializeField] private GameObject mapScreen;
         [SerializeField] private GameObject deathScreen;
 
-        private float lastTimeScale;
+        private int lastTimeScale;
 
         private void Start()
         {
@@ -35,12 +36,28 @@ namespace Decel
 
         private void Update()
         {
-            if (FadeManager.CurrentScene != 1)
+            if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (Input.GetKeyDown(KeyCode.Escape))
-                {
-                    PauseScreen(!pauseScreen.activeSelf);
-                }
+                PauseScreen(!pauseScreen.activeSelf);
+            }
+
+            if (Input.GetKeyDown(KeyCode.M))
+            {
+                MapScreen(!mapScreen.activeSelf);
+            }
+        }
+
+        public void LockCursor(bool state)
+        {
+            if (state)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
             }
         }
 
@@ -48,39 +65,61 @@ namespace Decel
         {
             if (state)
             {
+                LockCursor(true);
                 hudScreen.SetActive(true);
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
             }
             else
             {
+                LockCursor(false);
                 hudScreen.SetActive(false);
-                Cursor.lockState = CursorLockMode.None;
-                Cursor.visible = true;
             }
         }
 
         public void PauseScreen(bool state)
         {
-            if (!configScreen.activeSelf && !saveLoadScreen.activeSelf)
+            if (!configScreen.activeSelf && !saveLoadScreen.activeSelf && FadeManager.CurrentScene != 1)
             {
-                if (FadeManager.CurrentScene != 1)
+                if (state)
                 {
-                    if (state)
-                    {
-                        lastTimeScale = PhysicsManager.timeScale;
-                        PhysicsManager.timeScale = 0;
-                        pauseScreen.SetActive(true);
-                        Camera.main.GetComponent<LocalCamera>().enabled = false;
-                        HudScreen(false);
-                    }
-                    else
-                    {
-                        PhysicsManager.timeScale = lastTimeScale;
-                        pauseScreen.SetActive(false);
-                        Camera.main.GetComponent<LocalCamera>().enabled = true;
-                        HudScreen(true);
-                    }
+                    lastTimeScale = PhysicsManager.timeScaleIndex;
+                    PhysicsManager.timeScaleIndex = 0;
+                    pauseScreen.SetActive(true);
+                    FindObjectOfType<LocalCamera>(true).enabled = false;
+                    LockCursor(false);
+                }
+                else
+                {
+                    PhysicsManager.timeScaleIndex = lastTimeScale;
+                    pauseScreen.SetActive(false);
+                    FindObjectOfType<LocalCamera>(true).enabled = true;
+                    LockCursor(true);
+                }
+            }
+        }
+
+        public void MapScreen(bool state)
+        {
+            if (!configScreen.activeSelf && !saveLoadScreen.activeSelf && !pauseScreen.activeSelf && FadeManager.CurrentScene == 2)
+            {
+                if (state)
+                {
+                    LockCursor(false);
+                    hudScreen.SetActive(false);
+                    mapScreen.SetActive(true);
+                    FindObjectOfType<LocalCamera>(true).gameObject.SetActive(false);
+                    FindObjectOfType<ScaledCamera>().enabled = false;
+                    MapManager.Instance.TrajectoryLines(true);
+                    // mapCamera.enabled = true;
+                }
+                else
+                {
+                    LockCursor(true);
+                    hudScreen.SetActive(true);
+                    mapScreen.SetActive(false);
+                    FindObjectOfType<LocalCamera>(true).gameObject.SetActive(true);
+                    FindObjectOfType<ScaledCamera>().enabled = true;
+                    MapManager.Instance.TrajectoryLines(true);
+                    // mapCamera.enabled = true;
                 }
             }
         }
@@ -93,11 +132,6 @@ namespace Decel
         public void SaveLoadScreen(bool state)
         {
             StartCoroutine(SaveLoadEnumerator(state));
-        }
-
-        public void MapScreen()
-        {
-
         }
 
         public void DeathScreen()
@@ -136,8 +170,7 @@ namespace Decel
                 return Input.anyKey;
             }
 
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            LockCursor(false);
 
             yield return new WaitUntil(PressAnyKey);
             yield return ExitEnumerator();
@@ -193,8 +226,8 @@ namespace Decel
             };
             yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
 
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            LockCursor(true);
+
             titleScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
 

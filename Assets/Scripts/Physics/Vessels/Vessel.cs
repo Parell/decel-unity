@@ -43,7 +43,7 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.Mouse0))
             {
-                mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized);
+                mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
                 targeter.FireLinearGun();
             }
         }

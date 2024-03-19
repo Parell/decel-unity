@@ -1,14 +1,9 @@
 MVP
 
-Fixes:
-Make a trail or partical effect and update there positions
-Inherented gravity and way to
-Missle targeting move to targeter
-PDC targeting improvements
-Thrusters
-
 Combat:
 Health of missiles and vessels
+PDC targeting improvements
+Enemy spawner
 
 Dialogue:
 Character images
@@ -17,24 +12,26 @@ Story script
 Finish dialogue tutorial
 
 Gameplay:
+Thruster script
 Reference frame manager
-Enemy spawning
-Load system state
+Lock cursor
 Map screen
+Reload system state
 Trajectory prodiction
-Maneuver handles controls ship
+Maneuver handles and show on direction pointer
 
 Visuals:
-Diffrent indicator images
-Planet surfaces
+Make trails and particles update there positions
 Large, Medium, Small vessel
+Different indicator images
+Planets
 Station
-Damage
+Damage effects
+Camera shake
 
 Sound:
 Railgun shoot
 PDC shoot
 Thruster
-Click sounds
-Menu BGM
-Combat BGM
+Click
+BGM

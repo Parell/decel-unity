@@ -14,6 +14,9 @@ namespace Decel
         [SerializeField] private float _physicsRange;
         private int tightTimeScale;
         private float looseTimeScale;
+        private int _timeScaleIndex = 1;
+        private float[] _timeScales = { 0, 1, 5, 10, 20 };
+        private bool atLeastOneInPhysicsRange;
         private List<Body> _bodies;
         [SerializeField] private List<BodyData> _bodyData;
         [SerializeField] private Body[] referenceFrames;
@@ -50,6 +53,18 @@ namespace Decel
             set { Instance._timeScale = value; }
         }
 
+        public static int timeScaleIndex
+        {
+            get { return Instance._timeScaleIndex; }
+            set { Instance._timeScaleIndex = value; }
+        }
+
+        public static float[] timeScales
+        {
+            get { return Instance._timeScales; }
+            set { Instance._timeScales = value; }
+        }
+
         private void Awake()
         {
             Instance = this;
@@ -66,10 +81,41 @@ namespace Decel
 
         private void Update()
         {
+            HandleTimeScales();
             _timeScale = Mathf.Clamp(_timeScale, 0, 100);
             tightTimeScale = _timeScale < 1 ? 1 : (int)_timeScale;
             looseTimeScale = _timeScale < 1 ? _timeScale : 1 + _timeScale - tightTimeScale;
             Time.timeScale = looseTimeScale;
+        }
+
+        private void HandleTimeScales()
+        {
+            if (Input.GetKeyDown(KeyCode.Slash))
+            {
+                _timeScaleIndex = 1;
+            }
+
+            if (Input.GetKeyDown(KeyCode.Comma))
+            {
+                if (_timeScaleIndex != 0)
+                {
+                    _timeScaleIndex--;
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.Period))
+            {
+                if (_timeScaleIndex != timeScales.Length - 1)
+                {
+                    if (_timeScale == 1 && atLeastOneInPhysicsRange)
+                    {
+                        return;
+                    }
+                    _timeScaleIndex++;
+                }
+            }
+
+            _timeScale = Mathf.MoveTowards(_timeScale, timeScales[_timeScaleIndex], Time.unscaledDeltaTime * (Mathf.Sqrt(Mathf.Pow(timeScales[_timeScaleIndex] - _timeScale, 2)) + 1) * 2);
         }
 
         private void FixedUpdate()
@@ -81,40 +127,54 @@ namespace Decel
 
         private void StateSimulate()
         {
-            if (_timeScale <= 1)
+            bool[] inPhysicsRange = new bool[_bodies.Count];
+
+            for (int i = 0; i < _bodies.Count; i++)
             {
+                if (_bodies[i] == _mainBody || _bodies[i].lowQuality && _bodies[i].forceKinematic) { continue; }
+
+                inPhysicsRange[i] = RaycastDistance(_mainBody, _bodies[i]) < _physicsRange;
+            }
+
+            atLeastOneInPhysicsRange = false;
+            for (int j = 0; j < _bodies.Count; j++)
+            {
+                if (_bodies[j] == _mainBody) { continue; }
+                if (inPhysicsRange[j] == true)
+                {
+                    atLeastOneInPhysicsRange = true;
+
+                    if (_bodies[j].rigidbody.isKinematic && !_bodies[j].forceKinematic)
+                    {
+                        _bodies[j].Collision(true);
+                    }
+                }
+                else
+                {
+                    if (!_bodies[j].rigidbody.isKinematic && !_bodies[j].forceKinematic)
+                    {
+                        _bodies[j].Collision(false);
+                    }
+                }
+            }
+
+            if (atLeastOneInPhysicsRange || _timeScale <= 1)
+            {
+                if (_timeScale > 1)
+                {
+                    _timeScaleIndex = 1;
+                }
+
                 if (_mainBody.rigidbody.isKinematic)
                 {
                     _mainBody.Collision(true);
                 }
             }
-            else
+            else if (!atLeastOneInPhysicsRange || _timeScale > 1)
             {
                 if (!_mainBody.rigidbody.isKinematic)
                 {
                     _mainBody.Collision(false);
-                }
-            }
-
-            for (int i = 0; i < _bodies.Count; i++)
-            {
-                if (_bodies[i] == _mainBody || _bodies[i].forceKinematic) { continue; }
-
-                if ((_mainBody.bodyData.position - _bodyData[i].position).magnitude > _physicsRange)
-                {
-                    if (!_bodies[i].rigidbody.isKinematic)
-                    {
-                        _bodies[i].Collision(false);
-                    }
-                }
-                else
-                {
-                    if (_timeScale > 1) { _timeScale = 1; }
-
-                    if (_bodies[i].rigidbody.isKinematic)
-                    {
-                        _bodies[i].Collision(true);
-                    }
                 }
             }
         }
@@ -126,6 +186,11 @@ namespace Decel
             for (int k = 0; k < tightTimeScale; k++)
             {
                 _mainBody.bodyData.acceleration = Acceleration(_mainBody.bodyData.index, _mainBody.bodyData.position);
+
+                if (_mainBody.rigidbody.isKinematic)
+                {
+                    _mainBody.rigidbody.rotation = IntegrateRotatation(_mainBody.rigidbody.rotation, _mainBody.bodyData.angularVelocity, fixedDeltaTime);
+                }
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
@@ -148,8 +213,7 @@ namespace Decel
                             }
                             _bodies[j].rigidbody.MovePosition((Vector3)_bodyData[j].position);
 
-                            var nextRotation = IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, fixedDeltaTime);
-                            _bodies[j].rigidbody.MoveRotation(nextRotation);
+                            _bodies[j].rigidbody.rotation = IntegrateRotatation(_bodies[j].rigidbody.rotation, _bodyData[j].angularVelocity, fixedDeltaTime);
                         }
                         else
                         {
@@ -239,6 +303,12 @@ namespace Decel
             return quaternion;
         }
 
+        public void ReloadSystemState(Body[] bodies)
+        {
+            // Stop time, Remove everything
+            // Add bodies to list, Start time
+        }
+
         public void FindBodies()
         {
             _bodyData.Clear();
@@ -325,6 +395,19 @@ namespace Decel
             _bodies.Add(body);
             _bodyData.Add(body.bodyData);
             body.bodyData.index = _bodies.IndexOf(body);
+        }
+
+        public static float RaycastDistance(Body body, Body otherBody)
+        {
+            if (otherBody == null) { return Mathf.Infinity; }
+            Vector3 currentPosition = body.rigidbody.position;
+            Ray ray = new Ray(currentPosition, otherBody.rigidbody.position - currentPosition);
+            RaycastHit hit;
+            if (otherBody.GetComponentInChildren<Collider>().Raycast(ray, out hit, Mathf.Infinity))
+            {
+                return hit.distance;
+            }
+            return Mathf.Infinity;
         }
 
         [ContextMenu("Center")]
