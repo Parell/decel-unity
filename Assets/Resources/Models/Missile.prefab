@@ -159,6 +159,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ab34f2c4d11f474b87e018c7f68c1be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  bodyType: 2
   bodyData:
     index: 0
     mass: 1
@@ -180,8 +181,10 @@ MonoBehaviour:
       y: 0
       z: 0
     thrustAcceleration: {x: 0, y: 0, z: 0}
+    localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 0
   lowQuality: 1
+  ignoreState: 0
   landed: 0
   localBody: {fileID: 0}
   keplerian:

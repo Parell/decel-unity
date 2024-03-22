@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,23 +6,23 @@ namespace Decel.UI
 {
     public class HudManager : MonoBehaviour
     {
-        [SerializeField] private Text referenceFrameText;
         [SerializeField] private Text velocityText;
         [SerializeField] private Text timeScaleText;
-        // [SerializeField] private GameObject targeterOverlay;
-        // [SerializeField] private Dropdown targetSelectorDropdown;
+        [SerializeField] private Text referenceFrameText;
+        [SerializeField] private Dropdown referenceFrameDropdown;
 
-        private Body body;
+        // Draw indicators at points on plot data, velocity, altitude, TOI, closest approch distance
 
         private void Update()
         {
-            if (!PhysicsManager.Instance) { return; }
+            if (!PhysicsManager.Instance || !PredictionManager.Instance) { return; }
 
             timeScaleText.text = "TIME SCALE: " + PhysicsManager.timeScale.ToString("###0.0");
 
-            body = PhysicsManager.mainBody;
+            var body = PhysicsManager.mainBody;
+            var referenceBody = PredictionManager.Instance.referenceFrameBody;
 
-            var velocity = (body.localBody.bodyData.velocity - body.bodyData.velocity).magnitude;
+            var velocity = (referenceBody.bodyData.velocity - body.bodyData.velocity).magnitude;
 
             if (velocity >= 1000)
             {
@@ -32,113 +33,72 @@ namespace Decel.UI
                 velocityText.text = velocity.ToString("###0.00 m/s");
             }
 
-            referenceFrameText.text = body.localBody.name.ToUpper();
+            referenceFrameText.text = referenceBody.name.ToUpper();
+
+            TargetSelection();
         }
 
-        // private void TargeterOverlay(bool state)
-        // {
-        //     if (state)
-        //     {
-        //         targeterOverlay.SetActive(true);
-        //         Cursor.lockState = CursorLockMode.Confined;
-        //     }
-        //     else
-        //     {
-        //         targeterOverlay.SetActive(false);
-        //         Cursor.lockState = CursorLockMode.Locked;
-        //     }
-        // }
+        private void TargetSelection()
+        {
+            var bodies = PhysicsManager.bodies;
 
-        // private void Update()
-        // {
-        //     if (FadeManager.CurrentScene != 2 && !PhysicsManager.Instance) { return; }
+            var selectionData = new List<(string text, Body body)>();
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (i == 0)
+                {
+                    selectionData.Add(("NEAREST", FindNearestBody()));
+                }
 
-        //     if (Input.GetKeyDown(KeyCode.Tab))
-        //     {
-        //         Cursor.lockState = CursorLockMode.None;
-        //         Cursor.visible = true;
-        //         TargeterOverlay(true);
-        //         Camera.main.GetComponent<LocalCamera>().lockInput = true;
-        //     }
-        //     else if (Input.GetKeyUp(KeyCode.Tab))
-        //     {
-        //         Cursor.lockState = CursorLockMode.Locked;
-        //         Cursor.visible = false;
-        //         TargeterOverlay(false);
-        //         Camera.main.GetComponent<LocalCamera>().lockInput = false;
-        //     }
+                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodies[i].bodyType == BodyType.Bullet
+            || PhysicsManager.bodies[i].bodyType == BodyType.Missile) { continue; }
 
-        //     if (Time.frameCount % 10 == 0)
-        //     {
-        //         UpdateHud();
-        //         UpdateTargetSelector();
-        //     }
-        // }
+                selectionData.Add((bodies[i].name.ToUpper(), bodies[i]));
+            }
 
-        // private void UpdateHud()
-        // {
-        //     body = PhysicsManager.mainBody;
-        //     var velocity = body.RelitiveVelocity(body.localBody.bodyData).magnitude;
+            var dropdownData = new List<Dropdown.OptionData>();
+            for (int j = 0; j < selectionData.Count; j++)
+            {
+                dropdownData.Add(new Dropdown.OptionData(selectionData[j].text));
+            }
+            referenceFrameDropdown.options = dropdownData;
 
-        //     if (velocity >= 1000)
-        //     {
-        //         velocityText.text = (velocity / 1000).ToString("###0.00km/s");
-        //     }
-        //     else
-        //     {
-        //         velocityText.text = velocity.ToString("###0.00m/s");
-        //     }
+            if (PredictionManager.Instance.referenceFrameBody == null)
+            {
+                referenceFrameDropdown.value = 0; // Nearest
+            }
 
-        //     targetNameText.text = targetSelectorDropdown.options[targetSelectorDropdown.value].text.ToUpper();
-        // }
+            PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(selectionData[referenceFrameDropdown.value].body)];
+        }
 
-        // private void UpdateTargetSelector()
-        // {
-        //     var bodies = PhysicsManager.bodies;
-        //     var selectionData = new List<SelectionData>();
-        //     var options = new List<Dropdown.OptionData>();
+        public Body FindNearestBody()
+        {
+            var mainBody = PhysicsManager.mainBody;
+            Body nearestBody = null;
+            var lowestDistance = Mathf.Infinity;
+            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            {
+                var body = PhysicsManager.bodies[i];
 
-        //     for (int i = 0; i < bodies.Count; i++)
-        //     {
-        //         if (bodies[i].TryGetComponent(out Vessel vessel))
-        //         {
-        //             if (bodies[i] == body)
-        //                 continue;
-        //         }
-        //         else
-        //         {
-        //             selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-        //         }
-        //     }
-        //     // else if (bodies[i].TryGetComponent(out SimpleCelestial simpleCelestial))
-        //     // {
-        //     //     selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-        //     // }
-        //     // else if (bodies[i].TryGetComponent(out Celestial celestial))
-        //     // {
-        //     //     selectionData.Add(new SelectionData(bodies[i].name, bodies[i].bodyData.index));
-        //     // }
-        //     //}
+                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodies[i].bodyType == BodyType.Bullet
+            || PhysicsManager.bodies[i].bodyType == BodyType.Missile) { continue; }
 
-        //     for (int i = 0; i < selectionData.Count; i++)
-        //     {
-        //         options.Add(new Dropdown.OptionData(selectionData[i].text.ToUpper()));
-        //     }
+                if (PhysicsManager.distances[i] < lowestDistance)
+                {
+                    lowestDistance = (mainBody.rigidbody.position - body.rigidbody.position).magnitude;
+                    nearestBody = body;
+                }
+            }
+            return nearestBody;
+        }
 
-        //     body.localBody = bodies[selectionData[targetSelectorDropdown.value].index];
-        //     targetSelectorDropdown.options = options;
-        // }
-
-        // private class SelectionData
-        // {
-        //     public string text;
-        //     public int index;
-
-        //     public SelectionData(string text, int index)
-        //     {
-        //         this.text = text;
-        //         this.index = index;
-        //     }
-        // }
+        public void TrajectoryLines(bool state)
+        {
+            // var travectoryLines = FindObjectsOfType<TrajectoryLine>();
+            // foreach (var travectoryLine in travectoryLines)
+            // {
+            //    travectoryLine.visable = state;
+            // }
+        }
     }
 }

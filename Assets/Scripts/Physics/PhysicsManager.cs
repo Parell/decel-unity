@@ -12,14 +12,14 @@ namespace Decel
         [SerializeField] private double _universeTime;
         [SerializeField] private float _timeScale;
         [SerializeField] private float _physicsRange;
+        [SerializeField] private List<BodyData> _bodyData;
         private int tightTimeScale;
         private float looseTimeScale;
         private int _timeScaleIndex = 1;
-        private float[] _timeScales = { 0, 1, 5, 10, 20 };
+        private float[] _timeScales = { 0, 1, 5, 10, 20, 100 };
         private bool atLeastOneInPhysicsRange;
         private List<Body> _bodies;
-        [SerializeField] private List<BodyData> _bodyData;
-        [SerializeField] private Body[] referenceFrames;
+        private float[] _distances;
 
         public static Body mainBody
         {
@@ -40,6 +40,11 @@ namespace Decel
         public static List<BodyData> bodyData
         {
             get { return Instance._bodyData; }
+        }
+
+        public static float[] distances
+        {
+            get { return Instance._distances; }
         }
 
         public static double universeTime
@@ -81,18 +86,19 @@ namespace Decel
 
         private void Update()
         {
-            HandleTimeScales();
+            TimeScales();
             _timeScale = Mathf.Clamp(_timeScale, 0, 100);
             tightTimeScale = _timeScale < 1 ? 1 : (int)_timeScale;
             looseTimeScale = _timeScale < 1 ? _timeScale : 1 + _timeScale - tightTimeScale;
             Time.timeScale = looseTimeScale;
         }
 
-        private void HandleTimeScales()
+        private void TimeScales()
         {
             if (Input.GetKeyDown(KeyCode.Slash))
             {
                 _timeScaleIndex = 1;
+                _timeScale = _timeScales[1];
             }
 
             if (Input.GetKeyDown(KeyCode.Comma))
@@ -125,22 +131,22 @@ namespace Decel
             Simulate(Time.fixedDeltaTime);
         }
 
-        private void StateSimulate()
+        private void UpdateState()
         {
-            bool[] inPhysicsRange = new bool[_bodies.Count];
+            _distances = new float[_bodies.Count];
 
             for (int i = 0; i < _bodies.Count; i++)
             {
-                if (_bodies[i] == _mainBody || _bodies[i].lowQuality && _bodies[i].forceKinematic) { continue; }
+                if (_bodies[i] == _mainBody || _bodies[i].bodyType == BodyType.Bullet) { continue; }
 
-                inPhysicsRange[i] = RaycastDistance(_mainBody, _bodies[i]) < _physicsRange;
+                distances[i] = RaycastDistance(_mainBody, _bodies[i]);
             }
 
             atLeastOneInPhysicsRange = false;
             for (int j = 0; j < _bodies.Count; j++)
             {
-                if (_bodies[j] == _mainBody) { continue; }
-                if (inPhysicsRange[j] == true)
+                if (_bodies[j] == _mainBody || _bodies[j].bodyType == BodyType.Bullet || distances[j] == 0) { continue; }
+                if (distances[j] < _physicsRange)
                 {
                     atLeastOneInPhysicsRange = true;
 
@@ -163,6 +169,7 @@ namespace Decel
                 if (_timeScale > 1)
                 {
                     _timeScaleIndex = 1;
+                    _timeScale = _timeScales[1];
                 }
 
                 if (_mainBody.rigidbody.isKinematic)
@@ -181,7 +188,7 @@ namespace Decel
 
         private void Simulate(float fixedDeltaTime)
         {
-            StateSimulate();
+            UpdateState();
 
             for (int k = 0; k < tightTimeScale; k++)
             {
@@ -303,25 +310,16 @@ namespace Decel
             return quaternion;
         }
 
-        public void ReloadSystemState(Body[] bodies)
+        public void LoadState(Body[] bodies)
         {
-            // Stop time, Remove everything
-            // Add bodies to list, Start time
-        }
+            _timeScaleIndex = 0;
+            _timeScale = 0;
 
-        public void FindBodies()
-        {
-            _bodyData.Clear();
-            _bodies = FindObjectsOfType<Body>().ToList();
-            for (int i = 0; i < _bodies.Count; i++)
-            {
-                _bodies[i].rigidbody = _bodies[i].GetComponent<Rigidbody>();
-                _bodies[i].bodyData.index = i;
-                _bodyData.Add(_bodies[i].bodyData);
-                _bodies[i].Collision(false);
-            }
+            //make save data class holds all states
 
-            _mainBody.rigidbody.solverVelocityIterations = 128;
+            // Remove everything
+            // Add bodies to list
+            _timeScaleIndex = 1;
         }
 
         public static Bounds FindBounds(Transform bodyTransform)
@@ -382,6 +380,21 @@ namespace Decel
             }
         }
 
+        public void FindBodies()
+        {
+            _bodyData.Clear();
+            _bodies = FindObjectsOfType<Body>().ToList();
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                _bodies[i].rigidbody = _bodies[i].GetComponent<Rigidbody>();
+                _bodies[i].bodyData.index = i;
+                _bodyData.Add(_bodies[i].bodyData);
+                _bodies[i].Collision(false);
+            }
+
+            _mainBody.rigidbody.solverVelocityIterations = 128;
+        }
+
         public void RemoveBody(Body body)
         {
             _bodyData.Remove(body.bodyData);
@@ -397,7 +410,7 @@ namespace Decel
             body.bodyData.index = _bodies.IndexOf(body);
         }
 
-        public static float RaycastDistance(Body body, Body otherBody)
+        public float RaycastDistance(Body body, Body otherBody)
         {
             if (otherBody == null) { return Mathf.Infinity; }
             Vector3 currentPosition = body.rigidbody.position;

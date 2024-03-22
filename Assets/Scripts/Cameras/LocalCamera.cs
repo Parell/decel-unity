@@ -16,15 +16,15 @@ namespace Decel
         [SerializeField] private float distanceMax = 1000;
         [SerializeField] private Vector3 offset;
         [SerializeField] private LayerMask cameraLayerMask;
-        private float wantedDistance;
+        public float wantedDistance;
         private float currentDistance;
         private float mouseScroll;
 
-        private void OnEnable()
-        {
-            wantedDistance = (target.position + PhysicsManager.FindBounds(target).extents).magnitude;
-            currentDistance = wantedDistance;
-        }
+        // private void OnEnable()
+        // {
+        //     wantedDistance = (target.position + PhysicsManager.FindBounds(target).extents).magnitude;
+        //     currentDistance = wantedDistance;
+        // }
 
         private void Update()
         {
@@ -57,8 +57,7 @@ namespace Decel
             {
                 position = new Vector3(hit.point.x + hit.normal.x * 0.5f, hit.point.y + hit.normal.y * 0.5f, hit.point.z + hit.normal.z * 0.5f);
 
-                //wantedDistance = (target.position - position).magnitude;
-                //currentDistance = wantedDistance;
+                //currentDistance = position.magnitude;
             }
 
             transform.position = position;

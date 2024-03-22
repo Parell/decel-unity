@@ -2,9 +2,15 @@ using UnityEngine;
 
 namespace Decel
 {
+    public enum BodyType
+    {
+        Celestial, Vessel, Missile, Bullet
+    }
+
     [ExecuteAlways]
     public class Body : MonoBehaviour
     {
+        public BodyType bodyType;
         public BodyData bodyData = new BodyData();
         public bool forceKinematic;
         public bool lowQuality;

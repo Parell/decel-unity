@@ -50,8 +50,6 @@ namespace Decel
             }
             else
             {
-                Debug.Log("Override");
-
                 FileManager.Save(path, SavesManager.Instance.saveData);
                 MenuManager.Instance.SaveLoadScreen(false);
             }
@@ -68,10 +66,12 @@ namespace Decel
 
             if (isEmpty)
             {
-                Debug.Log("Empty");
+                MenuManager.Instance.saveLoadScreen.SetActive(false);
+                MenuManager.Instance.Play(2);
             }
             else
             {
+                MenuManager.Instance.saveLoadScreen.SetActive(false);
                 MenuManager.Instance.Play(2);
             }
         }

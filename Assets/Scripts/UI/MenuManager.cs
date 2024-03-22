@@ -14,10 +14,11 @@ namespace Decel
         [SerializeField] private GameObject pauseScreen;
         public GameObject saveLoadScreen;
         [SerializeField] private GameObject hudScreen;
-        [SerializeField] private GameObject mapScreen;
         [SerializeField] private GameObject deathScreen;
 
         private int lastTimeScale;
+        public LocalCamera localCamera;
+        public ScaledCamera scaledCamera;
 
         private void Start()
         {
@@ -30,7 +31,6 @@ namespace Decel
             pauseScreen.SetActive(false);
             saveLoadScreen.SetActive(false);
             hudScreen.SetActive(false);
-            mapScreen.SetActive(false);
             deathScreen.SetActive(false);
         }
 
@@ -41,23 +41,38 @@ namespace Decel
                 PauseScreen(!pauseScreen.activeSelf);
             }
 
-            if (Input.GetKeyDown(KeyCode.M))
+            if (Input.GetKey(KeyCode.Tab) && hudScreen.activeSelf)
             {
-                MapScreen(!mapScreen.activeSelf);
+                if (Cursor.visible == false)
+                {
+                    CursorVisible(true);
+                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
+                    vessel.controlable = false;
+                }
+            }
+
+            if (Input.GetKeyUp(KeyCode.Tab) && hudScreen.activeSelf)
+            {
+                if (Cursor.visible == true)
+                {
+                    CursorVisible(false);
+                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
+                    vessel.controlable = true;
+                }
             }
         }
 
-        public void LockCursor(bool state)
+        public void CursorVisible(bool state)
         {
-            if (state)
-            {
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
-            else
+            if (state && Cursor.lockState == CursorLockMode.Locked)
             {
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
+            }
+            else if (!state && Cursor.lockState == CursorLockMode.None)
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
             }
         }
 
@@ -65,12 +80,15 @@ namespace Decel
         {
             if (state)
             {
-                LockCursor(true);
+                CursorVisible(false);
                 hudScreen.SetActive(true);
+
+                localCamera = FindObjectOfType<LocalCamera>(true);
+                scaledCamera = FindObjectOfType<ScaledCamera>(true);
             }
             else
             {
-                LockCursor(false);
+                CursorVisible(true);
                 hudScreen.SetActive(false);
             }
         }
@@ -81,45 +99,26 @@ namespace Decel
             {
                 if (state)
                 {
+                    pauseScreen.SetActive(true);
+                    CursorVisible(true);
+
                     lastTimeScale = PhysicsManager.timeScaleIndex;
                     PhysicsManager.timeScaleIndex = 0;
-                    pauseScreen.SetActive(true);
-                    FindObjectOfType<LocalCamera>(true).enabled = false;
-                    LockCursor(false);
-                }
-                else
-                {
-                    PhysicsManager.timeScaleIndex = lastTimeScale;
-                    pauseScreen.SetActive(false);
-                    FindObjectOfType<LocalCamera>(true).enabled = true;
-                    LockCursor(true);
-                }
-            }
-        }
 
-        public void MapScreen(bool state)
-        {
-            if (!configScreen.activeSelf && !saveLoadScreen.activeSelf && !pauseScreen.activeSelf && FadeManager.CurrentScene == 2)
-            {
-                if (state)
-                {
-                    LockCursor(false);
-                    hudScreen.SetActive(false);
-                    mapScreen.SetActive(true);
-                    FindObjectOfType<LocalCamera>(true).gameObject.SetActive(false);
-                    FindObjectOfType<ScaledCamera>().enabled = false;
-                    MapManager.Instance.TrajectoryLines(true);
-                    // mapCamera.enabled = true;
+                    localCamera.enabled = false;
+                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
+                    vessel.controlable = false;
                 }
                 else
                 {
-                    LockCursor(true);
-                    hudScreen.SetActive(true);
-                    mapScreen.SetActive(false);
-                    FindObjectOfType<LocalCamera>(true).gameObject.SetActive(true);
-                    FindObjectOfType<ScaledCamera>().enabled = true;
-                    MapManager.Instance.TrajectoryLines(true);
-                    // mapCamera.enabled = true;
+                    pauseScreen.SetActive(false);
+                    CursorVisible(false);
+
+                    PhysicsManager.timeScaleIndex = lastTimeScale;
+
+                    localCamera.enabled = true;
+                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
+                    vessel.controlable = true;
                 }
             }
         }
@@ -170,7 +169,7 @@ namespace Decel
                 return Input.anyKey;
             }
 
-            LockCursor(false);
+            CursorVisible(true);
 
             yield return new WaitUntil(PressAnyKey);
             yield return ExitEnumerator();
@@ -219,40 +218,41 @@ namespace Decel
 
         private IEnumerator NewGameEnumerator()
         {
-            SavesManager.Instance.saveData = new SaveData()
-            {
-                characterName = "NONAME",
-                date = 1
-            };
-            yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
+            // SavesManager.Instance.saveData = new SaveData()
+            // {
+            //     characterName = "NONAME",
+            //     date = 1
+            // };
+            // yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
 
-            LockCursor(true);
+            // CursorVisible(false);
 
-            titleScreen.SetActive(false);
-            yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
+            // titleScreen.SetActive(false);
+            // yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
 
-            var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
-            playerVessel.controlable = false;
-            playerVessel.GetComponent<Mover>().mainEngine = true;
+            // var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
+            // playerVessel.controlable = false;
+            // playerVessel.GetComponent<Mover>().mainEngine = true;
 
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
-            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
+            // yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
+            // yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
 
-            playerVessel.GetComponent<Mover>().mainEngine = false;
+            // playerVessel.GetComponent<Mover>().mainEngine = false;
 
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
+            // yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
 
-            playerVessel.controlable = true;
-            HudScreen(false);
+            // playerVessel.controlable = true;
+            // HudScreen(false);
+            yield return null;
         }
 
         private IEnumerator PlayEnumerator(int scene)
         {
-            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-            titleScreen.SetActive(false);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 2);
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+            titleScreen.SetActive(false);
             HudScreen(true);
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
         }
 
         private IEnumerator QuitEnumerator()

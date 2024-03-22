@@ -62,6 +62,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6ab34f2c4d11f474b87e018c7f68c1be, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  bodyType: 3
   bodyData:
     index: 0
     mass: 1
@@ -82,6 +83,8 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    thrustAcceleration: {x: 0, y: 0, z: 0}
+    localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 1
   landed: 0
@@ -116,7 +119,7 @@ MonoBehaviour:
   childTrails: []
   rayHitLayers:
     serializedVersion: 2
-    m_Bits: 1
+    m_Bits: 65
   timeToLive: 15
   bulletLength: 5
   isThick: 1

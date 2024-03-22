@@ -4,6 +4,8 @@ Rooms to model:
 
 Bedroom, Station landing, Hanger, Shops, Arcade
 
+Old guy feeding cat, cat didnt show, cat hungry, man eat it cat mewo hungrey food "Sorry your to late,I already ate it"
+
 Stories to tell:
 
 The Arcade,

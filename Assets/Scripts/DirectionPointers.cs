@@ -9,7 +9,6 @@ namespace Decel
         [SerializeField] private Transform retrogradeArrow;
         [SerializeField] private Transform predictionArrow;
         [SerializeField] private float distance;
-        [SerializeField] private Body referenceFrame;
         [SerializeField] private Targeter targeter;
 
         private Body body;
@@ -21,7 +20,20 @@ namespace Decel
 
         private void LateUpdate()
         {
-            var velocity = (Vector3)(body.bodyData.velocity - referenceFrame.bodyData.velocity).normalized;
+            var velocity = (Vector3)(body.bodyData.velocity - PredictionManager.Instance.referenceFrameBody.bodyData.velocity);
+
+            if (velocity.magnitude < 1f)
+            {
+                progradeArrow.gameObject.SetActive(false);
+                retrogradeArrow.gameObject.SetActive(false);
+            }
+            else if (!progradeArrow.gameObject.activeSelf)
+            {
+                progradeArrow.gameObject.SetActive(true);
+                retrogradeArrow.gameObject.SetActive(true);
+            }
+
+            velocity = velocity.normalized;
             var offset = body.rigidbody.position;
 
             var position = body.transform.forward * distance + offset;
