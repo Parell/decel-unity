@@ -14,7 +14,7 @@ namespace Decel
         [SerializeField] private float _timeScale;
         [SerializeField] private float _physicsRange;
         [SerializeField] private List<BodyData> _bodyData;
-        [SerializeField] private List<TrajectoryRenderer> _trajectoryRenderers;
+        [SerializeField] private List<TrailRendererBody> _trailRendererBodies;
         private int tightTimeScale;
         private float looseTimeScale;
         private int _timeScaleIndex = 1;
@@ -232,7 +232,7 @@ namespace Decel
 
                     if (!_bodies[j].rigidbody.isKinematic)
                     {
-                        var predictedAcceleration = 0.5f * ((Vector3)(_bodyData[j].acceleration + _bodyData[j].collisionAcceleration) + _bodyData[j].thrustAcceleration) * (fixedDeltaTime * fixedDeltaTime);
+                        var predictedAcceleration = 0.5f * ((Vector3)_bodyData[j].acceleration + _bodyData[j].thrustAcceleration) * (fixedDeltaTime * fixedDeltaTime);
 
                         _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + predictedAcceleration);
                         _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + predictedAcceleration);
@@ -289,11 +289,13 @@ namespace Decel
                 k3 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
                 k4 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * -k3), deltaTime);
                 velocity = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
+
                 k1 = Velocity(_bodyData[index].position, 0);
                 k2 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
                 k3 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
                 k4 = Velocity(_bodyData[index].position + (deltaTime * -k3), deltaTime);
                 position = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
+
                 return (position, velocity);
             }
         }
@@ -368,9 +370,9 @@ namespace Decel
                     }
                 }
 
-                for (int j = 0; j < _trajectoryRenderers.Count; j++)
+                for (int j = 0; j < _trailRendererBodies.Count; j++)
                 {
-                    _trajectoryRenderers[j].velocity -= (Vector3)relitiveVelocity;
+                    _trailRendererBodies[j].velocity -= (Vector3)relitiveVelocity;
                 }
             }
         }
@@ -387,11 +389,11 @@ namespace Decel
                     _bodies[i].rigidbody.position = _bodies[i].rigidbody.position - relitivePosition;
                 }
 
-                for (int j = 0; j < _trajectoryRenderers.Count; j++)
+                for (int j = 0; j < _trailRendererBodies.Count; j++)
                 {
-                    for (int k = 0; k < _trajectoryRenderers[j].positions.Length; k++)
+                    for (int k = 0; k < _trailRendererBodies[j].trailRenderer.positionCount; k++)
                     {
-                        _trajectoryRenderers[j].positions[k] -= relitivePosition;
+                        _trailRendererBodies[j].trailRenderer.SetPosition(k, _trailRendererBodies[j].trailRenderer.GetPosition(k) - relitivePosition);
                     }
                 }
             }

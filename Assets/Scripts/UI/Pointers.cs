@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class DirectionPointers : MonoBehaviour
+    public class Pointers : MonoBehaviour
     {
         [SerializeField] private Transform forwardArrow;
         [SerializeField] private Transform progradeArrow;

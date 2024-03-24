@@ -19,10 +19,11 @@ namespace Decel
         [SerializeField] private BodyData.Keplerian keplerian;
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
-
+#if UNITY_EDITOR
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
+#endif
 
 #if UNITY_EDITOR
         private void OnEnable()
@@ -85,31 +86,38 @@ namespace Decel
 
         public void AddForce(Vector3 force)
         {
-            if (this == PhysicsManager.mainBody)
+            var mainBody = PhysicsManager.mainBody;
+
+            if (this == mainBody)
             {
                 var acceleration = force / (float)bodyData.mass;
-                bodyData.thrustAcceleration = PhysicsManager.mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (PhysicsManager.bodies[i] == PhysicsManager.mainBody) { continue; }
+                acceleration = mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
 
-                    if (PhysicsManager.bodies[i].rigidbody.isKinematic)
+                var bodies = PhysicsManager.bodies;
+                for (int i = 0; i < bodies.Count; i++)
+                {
+                    if (bodies[i] == mainBody) { continue; }
+
+                    if (bodies[i].rigidbody.isKinematic)
                     {
-                        PhysicsManager.bodyData[i].velocity -= (Vector3d)bodyData.thrustAcceleration * Time.unscaledDeltaTime;
+                        bodies[i].bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime;
                     }
                     else
                     {
-                        PhysicsManager.bodies[i].rigidbody.AddForce(-bodyData.thrustAcceleration * Time.unscaledDeltaTime, ForceMode.VelocityChange);
+                        bodies[i].rigidbody.AddForce(-acceleration, ForceMode.Acceleration);
                     }
                 }
+
+                bodyData.thrustAcceleration = acceleration;
             }
             else
             {
-                var finalForce = transform.TransformVector(force).normalized * force.magnitude;
-                bodyData.thrustAcceleration = finalForce / rigidbody.mass;
-                rigidbody.AddForce(finalForce, ForceMode.Force);
+                var acceleration = force / (float)bodyData.mass;
+                acceleration = transform.TransformVector(acceleration).normalized * acceleration.magnitude;
 
-                bodyData.thrustAcceleration = finalForce / rigidbody.mass;
+                rigidbody.AddForce(acceleration, ForceMode.Acceleration);
+
+                bodyData.thrustAcceleration = acceleration;
             }
         }
 

@@ -30,17 +30,21 @@ namespace Decel
         {
             if (body != PhysicsManager.mainBody) { return; }
 
-            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            {
-                PhysicsManager.bodies[i].bodyData.collisionAcceleration = -(Vector3d)impulse / (PhysicsManager.bodyData[i].mass * Time.fixedDeltaTime);
+            body.bodyData.collisionAcceleration = -impulse / ((float)body.bodyData.mass * Time.fixedDeltaTime); ;
 
-                if (PhysicsManager.bodies[i].rigidbody.isKinematic)
+            var bodies = PhysicsManager.bodies;
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                var acceleration = -impulse / ((float)bodies[i].bodyData.mass * Time.fixedDeltaTime);
+                bodies[i].bodyData.collisionAcceleration = acceleration;
+
+                if (bodies[i].rigidbody.isKinematic)
                 {
-                    PhysicsManager.bodyData[i].velocity += body.bodyData.collisionAcceleration * Time.fixedDeltaTime;
+                    bodies[i].bodyData.velocity += (Vector3d)body.bodyData.collisionAcceleration * Time.fixedDeltaTime;
                 }
                 else
                 {
-                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)body.bodyData.collisionAcceleration, ForceMode.Acceleration);
+                    bodies[i].rigidbody.AddForce(body.bodyData.collisionAcceleration, ForceMode.Acceleration);
                 }
             }
 

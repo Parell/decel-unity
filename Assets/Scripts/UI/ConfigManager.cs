@@ -68,6 +68,9 @@ namespace Decel
         {
             if (!value) { QualitySettings.vSyncCount = 0; }
             else { QualitySettings.vSyncCount = 1; }
+
+            ConfigData configData = FileManager.Load<ConfigData>(path);
+            FrameRate(configData.framerate);
         }
 
         public void VoicesVolume(float volume)

@@ -1,3 +1,5 @@
+using System;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace Decel
@@ -10,12 +12,31 @@ namespace Decel
         private void Start()
         {
             Instance = this;
+
+            // Debug.Log("Start of the method");
+
+            // await HandleAsyncOperation();
+
+            // Debug.Log("After the async operation");
         }
         // bool interuptCalculations
 
-        // public class async DoCalculation()
+        // async Task HandleAsyncOperation()
         // {
-        //     await Task.Factory
+        //     try
+        //     {
+        //         // Asynchronous operation
+        //         await SomeAsyncOperation();
+        //     }
+        //     catch (Exception e)
+        //     {
+        //         Debug.Log($"error : {e.Message}");
+        //     }
+        // }
+
+        // async Task SomeAsyncOperation()
+        // {
+        //     await Task.Delay(1000); // Simulating a time-consuming operation
         // }
     }
 }

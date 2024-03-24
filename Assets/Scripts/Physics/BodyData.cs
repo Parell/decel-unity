@@ -5,13 +5,13 @@ namespace Decel
     [System.Serializable]
     public class BodyData
     {
-        [HideInInspector] public int index;
-        public double mass = 1;
+        [HideInInspector] public int index; // make uint?
+        public double mass = 1; // make float?
         public Vector3d position;
         public Vector3d velocity;
         public Vector3 angularVelocity;
         public Vector3d acceleration;
-        public Vector3d collisionAcceleration;
+        public Vector3 collisionAcceleration;
         public Vector3 thrustAcceleration;
         public Vector3 localPosition;
 

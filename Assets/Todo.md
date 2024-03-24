@@ -12,9 +12,10 @@ Character images
 Backgrounds
 
 Gameplay:
+Thruster script
+Thruster push
 Trajectory prodiction
 Reload system state
-Thruster script
 
 Visuals:
 Make trails and particles update there positions
@@ -31,6 +32,3 @@ BGM
 Thruster
 Railgun shoot
 PDC shoot
-
-Tests:
-"look at" gameObject for vessel and camera
