@@ -13,6 +13,7 @@ namespace Decel
         private Transform cameraTransform;
         private Mover mover;
         [HideInInspector] public Body body;
+        private Quaternion auto;
 
         private void Start()
         {
@@ -43,7 +44,7 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.Mouse0))
             {
-                mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
+                //mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
                 targeter.FireLinearGun();
             }
         }

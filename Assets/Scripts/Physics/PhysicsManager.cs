@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Decel.UI;
 using UnityEngine;
 
 namespace Decel
@@ -13,6 +14,7 @@ namespace Decel
         [SerializeField] private float _timeScale;
         [SerializeField] private float _physicsRange;
         [SerializeField] private List<BodyData> _bodyData;
+        [SerializeField] private List<TrajectoryRenderer> _trajectoryRenderers;
         private int tightTimeScale;
         private float looseTimeScale;
         private int _timeScaleIndex = 1;
@@ -363,6 +365,11 @@ namespace Decel
                         _bodies[i].rigidbody.velocity -= (Vector3)relitiveVelocity;
                     }
                 }
+
+                for (int j = 0; j < _trajectoryRenderers.Count; j++)
+                {
+                    _trajectoryRenderers[j].velocity -= (Vector3)relitiveVelocity;
+                }
             }
         }
 
@@ -376,6 +383,14 @@ namespace Decel
                 {
                     _bodies[i].bodyData.position = (Vector3d)(_bodies[i].rigidbody.position - relitivePosition);
                     _bodies[i].rigidbody.position = _bodies[i].rigidbody.position - relitivePosition;
+                }
+
+                for (int j = 0; j < _trajectoryRenderers.Count; j++)
+                {
+                    for (int k = 0; k < _trajectoryRenderers[j].positions.Length; k++)
+                    {
+                        _trajectoryRenderers[j].positions[k] -= relitivePosition;
+                    }
                 }
             }
         }

@@ -193,11 +193,11 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionVelocityChange:
       x: 0
       y: 0
       z: 0
-    thrustAcceleration: {x: 0, y: 0, z: 0}
+    thrustVelocityChange: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -583,6 +583,7 @@ Transform:
   - {fileID: 594571624}
   - {fileID: 862087939}
   - {fileID: 21948533}
+  - {fileID: 958386904}
   - {fileID: 1068175760}
   m_Father: {fileID: 0}
   m_RootOrder: 4
@@ -10734,11 +10735,11 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionVelocityChange:
       x: 0
       y: 0
       z: 0
-    thrustAcceleration: {x: 0, y: 0, z: 0}
+    thrustVelocityChange: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -21105,11 +21106,11 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionVelocityChange:
       x: 0
       y: 0
       z: 0
-    thrustAcceleration: {x: 0, y: 0, z: 0}
+    thrustVelocityChange: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -21225,11 +21226,11 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionVelocityChange:
       x: 0
       y: 0
       z: 0
-    thrustAcceleration: {x: 0, y: 0, z: 0}
+    thrustVelocityChange: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -26240,13 +26241,14 @@ GameObject:
   m_Component:
   - component: {fileID: 958386904}
   - component: {fileID: 958386905}
+  - component: {fileID: 958386906}
   m_Layer: 0
-  m_Name: LineRenderer
+  m_Name: TrajectoryRenderer
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &958386904
 Transform:
   m_ObjectHideFlags: 0
@@ -26254,12 +26256,12 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 958386903}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0.7071068, z: -0, w: 0.7071068}
+  m_LocalPosition: {x: -87.200005, y: 0, z: -152}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 1068175760}
-  m_RootOrder: 14
+  m_Father: {fileID: 83643448}
+  m_RootOrder: 5
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!120 &958386905
 LineRenderer:
@@ -26303,7 +26305,7 @@ LineRenderer:
   m_SortingOrder: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}
-  - {x: 0, y: 0, z: 1}
+  - {x: 0, y: 39.34, z: 1}
   m_Parameters:
     serializedVersion: 3
     widthMultiplier: 1
@@ -26359,6 +26361,20 @@ LineRenderer:
     generateLightingData: 0
   m_UseWorldSpace: 1
   m_Loop: 0
+--- !u!114 &958386906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 958386903}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b021adff2b240cc49a2eb7959dd377d3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  velocity: {x: 0, y: 0, z: 0}
+  positions: []
 --- !u!1 &1014020630
 GameObject:
   m_ObjectHideFlags: 0
@@ -26539,9 +26555,8 @@ Transform:
   - {fileID: 377654485}
   - {fileID: 879995331}
   - {fileID: 1177580651}
-  - {fileID: 958386904}
   m_Father: {fileID: 83643448}
-  m_RootOrder: 5
+  m_RootOrder: 6
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!114 &1068175761
 MonoBehaviour:
@@ -26624,11 +26639,11 @@ MonoBehaviour:
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionVelocityChange:
       x: 0
       y: 0
       z: 0
-    thrustAcceleration: {x: 0, y: 0, z: 0}
+    thrustVelocityChange: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 0
   lowQuality: 0
@@ -36778,6 +36793,8 @@ MonoBehaviour:
   _timeScale: 1
   _physicsRange: 10000
   _bodyData: []
+  _trajectoryRenderers:
+  - {fileID: 958386906}
 --- !u!114 &1419782211
 MonoBehaviour:
   m_ObjectHideFlags: 0
