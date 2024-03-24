@@ -188,16 +188,16 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 290.6
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionVelocityChange:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
-    thrustVelocityChange: {x: 0, y: 0, z: 0}
+    thrustAcceleration: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -239,7 +239,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 21948532}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ec2d83be7c7f6fc48977fda514253f52, type: 3}
   m_Name: 
@@ -256,7 +256,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 21948532}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
   m_Name: 
@@ -403,23 +403,8 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 4832492099466503464, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
   m_PrefabInstance: {fileID: 33180906}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &33180909 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 6842952679648794122, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
-  m_PrefabInstance: {fileID: 33180906}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &33180910 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7673887327852112002, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
-  m_PrefabInstance: {fileID: 33180906}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &33180911 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3471506367841413943, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
-  m_PrefabInstance: {fileID: 33180906}
-  m_PrefabAsset: {fileID: 0}
---- !u!65 &33180912
-BoxCollider:
+--- !u!64 &33180909
+MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -428,48 +413,10 @@ BoxCollider:
   m_Material: {fileID: 0}
   m_IsTrigger: 0
   m_Enabled: 1
-  serializedVersion: 2
-  m_Size: {x: 20.872883, y: 38.143723, z: 15.29082}
-  m_Center: {x: 0.0000009536743, y: -4.479962, z: 0.0000004768371}
---- !u!65 &33180913
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33180909}
-  m_Material: {fileID: 0}
-  m_IsTrigger: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Size: {x: 2.1633725, y: 4.729192, z: 1.6181021}
-  m_Center: {x: -0.000000059604645, y: -0.0000019073484, z: 0}
---- !u!65 &33180914
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33180910}
-  m_Material: {fileID: 0}
-  m_IsTrigger: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Size: {x: 5.689858, y: 4.0631895, z: 5.6898575}
-  m_Center: {x: 0, y: 0.08331107, z: 0.00000023841855}
---- !u!65 &33180915
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 33180911}
-  m_Material: {fileID: 0}
-  m_IsTrigger: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Size: {x: 3.181817, y: 4.21976, z: 21.488878}
-  m_Center: {x: 0, y: 0, z: 0}
+  serializedVersion: 4
+  m_Convex: 1
+  m_CookingOptions: 30
+  m_Mesh: {fileID: 8547471881871753710, guid: 0f2307a5076cf2f40a5b44dafbbfae8d, type: 3}
 --- !u!1 &56836035
 GameObject:
   m_ObjectHideFlags: 0
@@ -954,13 +901,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turretBase: {fileID: 240362239}
   barrels: {fileID: 1044144829}
-  ElevationSpeed: 5
-  MaxElevation: 15
-  MaxDepression: 15
-  TraverseSpeed: 5
+  ElevationSpeed: 10
+  MaxElevation: 20
+  MaxDepression: 20
+  TraverseSpeed: 10
   hasLimitedTraverse: 1
-  LeftLimit: 15
-  RightLimit: 15
+  LeftLimit: 20
+  RightLimit: 20
   IsIdle: 0
   aimPosition: {x: 0, y: 0, z: 0}
   aimedThreshold: 0.5
@@ -10730,16 +10677,16 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 857
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionVelocityChange:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
-    thrustVelocityChange: {x: 0, y: 0, z: 0}
+    thrustAcceleration: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -10799,7 +10746,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 601056597}
   m_LocalRotation: {x: 0, y: 0, z: -1, w: 0}
-  m_LocalPosition: {x: 0, y: -12, z: 0}
+  m_LocalPosition: {x: 0, y: -8, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1815870574}
@@ -10820,16 +10767,16 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turretBase: {fileID: 601056598}
   barrels: {fileID: 1815870574}
-  ElevationSpeed: 400
-  MaxElevation: 180
+  ElevationSpeed: 600
+  MaxElevation: 190
   MaxDepression: 10
-  TraverseSpeed: 400
+  TraverseSpeed: 800
   hasLimitedTraverse: 0
   LeftLimit: 120
   RightLimit: 120
   IsIdle: 0
   aimPosition: {x: 0, y: 0, z: 0}
-  aimedThreshold: 1
+  aimedThreshold: 4
   drawDebugRay: 0
   drawDebugArcs: 1
   isAimed: 0
@@ -10946,9 +10893,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.05
-  muzzleVelocity: 300
-  deviation: 1
+  fireDelay: 0.1
+  muzzleVelocity: 500
+  deviation: 0
   isSequentialFiring: 0
   firePoints:
   - {fileID: 633736062}
@@ -10972,7 +10919,7 @@ GameObject:
   - component: {fileID: 665931675}
   - component: {fileID: 665931674}
   - component: {fileID: 665931676}
-  - component: {fileID: 665931678}
+  - component: {fileID: 665931677}
   m_Layer: 0
   m_Name: LocalCamera
   m_TagString: MainCamera
@@ -11064,7 +11011,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 1
   wantedDistance: 0
---- !u!114 &665931678
+--- !u!114 &665931677
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -11073,16 +11020,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 665931673}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6363bba448bf64e60a763433f9ddf81b, type: 3}
+  m_Script: {fileID: 11500000, guid: 32187365ced0c42219cde2b57c99b323, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _threshold: 1
-  _softKnee: 0.5
-  _radius: 2
-  _intensity: 0.8
-  _highQuality: 1
-  _antiFlicker: 1
-  _shader: {fileID: 4800000, guid: 5a711a01011934ebcb58ef5ad52159d6, type: 3}
+  threshold: 1.15
+  softKnee: 0.337
+  radius: 7
+  intensity: 10
+  highQuality: 0
+  antiFlicker: 0
+  dirtTexture: {fileID: 2800000, guid: a2960ffde020f27409e070d92fb2e00b, type: 3}
+  dirtIntensity: 1
+  m_Shader: {fileID: 4800000, guid: e45d4f28262b04d10a075856ab5fdb5e, type: 3}
 --- !u!1 &669208341
 GameObject:
   m_ObjectHideFlags: 0
@@ -21101,16 +21050,16 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 354.9
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionVelocityChange:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
-    thrustVelocityChange: {x: 0, y: 0, z: 0}
+    thrustAcceleration: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -21221,16 +21170,16 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionVelocityChange:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
-    thrustVelocityChange: {x: 0, y: 0, z: 0}
+    thrustAcceleration: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 1
   lowQuality: 0
@@ -26594,7 +26543,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 10000
-    acceleration: 100
+    acceleration: 10
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
@@ -26634,16 +26583,16 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 290.6
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionVelocityChange:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
-    thrustVelocityChange: {x: 0, y: 0, z: 0}
+    thrustAcceleration: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
   forceKinematic: 0
   lowQuality: 0
@@ -26744,7 +26693,7 @@ GameObject:
   - component: {fileID: 1167974584}
   - component: {fileID: 1167974585}
   m_Layer: 0
-  m_Name: PDGunAim_1
+  m_Name: PDGunAim
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -26758,7 +26707,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1167974583}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 12, z: 0}
+  m_LocalPosition: {x: 0, y: 8, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 633736062}
@@ -26779,18 +26728,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   turretBase: {fileID: 1167974584}
   barrels: {fileID: 633736062}
-  ElevationSpeed: 400
-  MaxElevation: 180
+  ElevationSpeed: 600
+  MaxElevation: 190
   MaxDepression: 10
-  TraverseSpeed: 400
+  TraverseSpeed: 800
   hasLimitedTraverse: 0
   LeftLimit: 120
   RightLimit: 120
   IsIdle: 0
   aimPosition: {x: 0, y: 0, z: 0}
-  aimedThreshold: 1
+  aimedThreshold: 4
   drawDebugRay: 0
-  drawDebugArcs: 1
+  drawDebugArcs: 0
   isAimed: 0
 --- !u!1 &1177580650
 GameObject:
@@ -36886,7 +36835,7 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
       propertyPath: m_Materials.Array.data[0]
       value: 
-      objectReference: {fileID: 2100000, guid: cd5e07efa7575fe4e9215eec3b85ae5b, type: 2}
+      objectReference: {fileID: 2100000, guid: fa8b369babe22854c82f14d0df8c28c0, type: 2}
     - target: {fileID: 919132149155446097, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
       propertyPath: m_Name
       value: PredictionArrow
@@ -36913,7 +36862,6 @@ GameObject:
   - component: {fileID: 1657516951}
   - component: {fileID: 1657516950}
   - component: {fileID: 1657516952}
-  - component: {fileID: 1657516953}
   - component: {fileID: 1657516954}
   m_Layer: 3
   m_Name: ScaledCamera
@@ -36994,25 +36942,6 @@ MonoBehaviour:
   localCamera: {fileID: 665931674}
   unscaledFarClipPlane: 1e+10
   nearClipPlane: 1
---- !u!114 &1657516953
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1657516949}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6363bba448bf64e60a763433f9ddf81b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _threshold: 1
-  _softKnee: 0.5
-  _radius: 2
-  _intensity: 0.8
-  _highQuality: 1
-  _antiFlicker: 1
-  _shader: {fileID: 4800000, guid: 5a711a01011934ebcb58ef5ad52159d6, type: 3}
 --- !u!114 &1657516954
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37025,7 +36954,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e11ef96a8174459fa3d231009ff28f8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _lateralShift: 0.3
+  _lateralShift: 0.35
   _axialStrength: 0
   _axialShift: 0
   _axialQuality: 0
@@ -41972,9 +41901,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: af9a79977219d1d478c9f8398bb6ce62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.05
-  muzzleVelocity: 300
-  deviation: 1
+  fireDelay: 0.1
+  muzzleVelocity: 500
+  deviation: 0
   isSequentialFiring: 0
   firePoints:
   - {fileID: 1815870574}

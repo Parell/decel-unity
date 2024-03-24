@@ -87,29 +87,29 @@ namespace Decel
         {
             if (this == PhysicsManager.mainBody)
             {
-                var acceleration = force / (float)bodyData.mass * Time.unscaledDeltaTime;
-                bodyData.thrustVelocityChange = PhysicsManager.mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
+                var acceleration = force / (float)bodyData.mass;
+                bodyData.thrustAcceleration = PhysicsManager.mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
                 for (int i = 0; i < PhysicsManager.bodies.Count; i++)
                 {
                     if (PhysicsManager.bodies[i] == PhysicsManager.mainBody) { continue; }
 
                     if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                     {
-                        PhysicsManager.bodyData[i].velocity -= (Vector3d)bodyData.thrustVelocityChange;
+                        PhysicsManager.bodyData[i].velocity -= (Vector3d)bodyData.thrustAcceleration * Time.unscaledDeltaTime;
                     }
                     else
                     {
-                        PhysicsManager.bodies[i].rigidbody.AddForce(-bodyData.thrustVelocityChange, ForceMode.VelocityChange);
+                        PhysicsManager.bodies[i].rigidbody.AddForce(-bodyData.thrustAcceleration * Time.unscaledDeltaTime, ForceMode.VelocityChange);
                     }
                 }
             }
             else
             {
                 var finalForce = transform.TransformVector(force).normalized * force.magnitude;
-                bodyData.thrustVelocityChange = finalForce / rigidbody.mass;
+                bodyData.thrustAcceleration = finalForce / rigidbody.mass;
                 rigidbody.AddForce(finalForce, ForceMode.Force);
 
-                bodyData.thrustVelocityChange = finalForce / rigidbody.mass;
+                bodyData.thrustAcceleration = finalForce / rigidbody.mass;
             }
         }
 

@@ -44,8 +44,14 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.Mouse0))
             {
-                //mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
+                mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
                 targeter.FireLinearGun();
+
+                if (PhysicsManager.timeScaleIndex != 1)
+                {
+                    PhysicsManager.timeScaleIndex = 1;
+                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
+                }
             }
         }
 
@@ -60,6 +66,12 @@ namespace Decel
                 else
                 {
                     mover.targetRotation = cameraTransform.rotation;
+                }
+
+                if (PhysicsManager.timeScaleIndex != 1)
+                {
+                    PhysicsManager.timeScaleIndex = 1;
+                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
                 }
             }
 

@@ -9,10 +9,10 @@ namespace Decel
         public double mass = 1;
         public Vector3d position;
         public Vector3d velocity;
-        public Vector3d acceleration;
         public Vector3 angularVelocity;
-        public Vector3d collisionVelocityChange;
-        public Vector3 thrustVelocityChange;
+        public Vector3d acceleration;
+        public Vector3d collisionAcceleration;
+        public Vector3 thrustAcceleration;
         public Vector3 localPosition;
 
         public BodyData() { }

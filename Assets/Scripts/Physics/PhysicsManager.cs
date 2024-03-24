@@ -232,8 +232,10 @@ namespace Decel
 
                     if (!_bodies[j].rigidbody.isKinematic)
                     {
-                        _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
-                        _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + (0.5f * (Vector3)_bodyData[j].acceleration * (fixedDeltaTime * fixedDeltaTime)));
+                        var predictedAcceleration = 0.5f * ((Vector3)(_bodyData[j].acceleration + _bodyData[j].collisionAcceleration) + _bodyData[j].thrustAcceleration) * (fixedDeltaTime * fixedDeltaTime);
+
+                        _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + predictedAcceleration);
+                        _bodyData[j].velocity = (Vector3d)(_bodies[j].rigidbody.velocity + predictedAcceleration);
                         _bodyData[j].angularVelocity = _bodies[j].rigidbody.angularVelocity;
                     }
 

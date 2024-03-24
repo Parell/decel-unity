@@ -32,15 +32,15 @@ namespace Decel
 
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
-                PhysicsManager.bodies[i].bodyData.collisionVelocityChange = -(Vector3d)impulse / PhysicsManager.bodyData[i].mass;
+                PhysicsManager.bodies[i].bodyData.collisionAcceleration = -(Vector3d)impulse / (PhysicsManager.bodyData[i].mass * Time.fixedDeltaTime);
 
                 if (PhysicsManager.bodies[i].rigidbody.isKinematic)
                 {
-                    PhysicsManager.bodyData[i].velocity += body.bodyData.collisionVelocityChange;
+                    PhysicsManager.bodyData[i].velocity += body.bodyData.collisionAcceleration * Time.fixedDeltaTime;
                 }
                 else
                 {
-                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)body.bodyData.collisionVelocityChange, ForceMode.VelocityChange);
+                    PhysicsManager.bodies[i].rigidbody.AddForce((Vector3)body.bodyData.collisionAcceleration, ForceMode.Acceleration);
                 }
             }
 

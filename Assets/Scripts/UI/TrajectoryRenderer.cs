@@ -21,7 +21,7 @@ namespace Decel.UI
             positions = new Vector3[lineRenderer.positionCount];
             lineRenderer.GetPositions(positions);
 
-            velocity -= mainBody.bodyData.thrustVelocityChange - (Vector3)mainBody.bodyData.collisionVelocityChange + (Vector3)mainBody.bodyData.acceleration * Time.fixedDeltaTime;
+            velocity -= mainBody.bodyData.thrustAcceleration - (Vector3)mainBody.bodyData.collisionAcceleration + (Vector3)mainBody.bodyData.acceleration * Time.fixedDeltaTime;
 
             for (int i = 0; i < positions.Length; i++)
             {

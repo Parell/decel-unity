@@ -74,12 +74,12 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
+    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
-    collisionForce:
+    collisionAcceleration:
       x: 0
       y: 0
       z: 0
@@ -187,7 +187,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 70217c010da6c974d9f3d3cfac415770, type: 2}
+  - {fileID: 2100000, guid: cc1935df9b2aa114d8afa065f6b50da7, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

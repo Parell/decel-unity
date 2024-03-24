@@ -105,13 +105,13 @@ namespace Decel
             var position = gunArray[index].gun.transform.position;
             var velocity = gunArray[index].gun.rigidbody.GetPointVelocity(position);
 
-            var predictedPosition = position + velocity + 0.5f * ((Vector3)body.bodyData.acceleration + body.bodyData.thrustVelocityChange);
-            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * ((Vector3)target.bodyData.acceleration + target.bodyData.thrustVelocityChange);
+            var predictedPosition = position + velocity + 0.5f * ((Vector3)body.bodyData.acceleration + body.bodyData.thrustAcceleration);
+            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * ((Vector3)target.bodyData.acceleration + target.bodyData.thrustAcceleration);
 
             var timeToHit = (predictedTargetPosition - predictedPosition).magnitude / gunArray[index].gun.muzzleVelocity;
 
             var relitiveVelocity = target.rigidbody.velocity - velocity;
-            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration) + (target.bodyData.thrustVelocityChange - body.bodyData.thrustVelocityChange);
+            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration) + (target.bodyData.thrustAcceleration - body.bodyData.thrustAcceleration);
 
             return target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit;
         }

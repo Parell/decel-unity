@@ -47,7 +47,7 @@ namespace Decel
         private void FixedUpdate()
         {
             CheckGround();
-            acceleration = (Vector3)(body.localBody.bodyData.collisionVelocityChange - body.bodyData.collisionVelocityChange);
+            acceleration = (Vector3)(body.localBody.bodyData.collisionAcceleration - body.bodyData.collisionAcceleration);
 
             if (grounded)
             {

@@ -1,26 +1,4 @@
-//
-// Kino/Bloom v2 - Bloom filter for Unity
-//
-// Copyright (C) 2015, 2016 Keijiro Takahashi
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions:
-//
-// The above copyright notice and this permission notice shall be included in
-// all copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-// THE SOFTWARE.
-//
+// Upgrade NOTE: replaced 'mul(UNITY_MATRIX_MVP,*)' with 'UnityObjectToClipPos(*)'
 
 #include "UnityCG.cginc"
 
@@ -39,6 +17,9 @@ half _Threshold;
 half3 _Curve;
 float _SampleScale;
 half _Intensity;
+
+sampler2D _DirtTex;
+half _DirtIntensity;
 
 // Brightness function
 half Brightness(half3 c)
@@ -153,8 +134,13 @@ half3 UpsampleFilter(float2 uv)
 v2f_img vert(appdata_img v)
 {
     v2f_img o;
+#if UNITY_VERSION >= 540
     o.pos = UnityObjectToClipPos(v.vertex);
     o.uv = UnityStereoScreenSpaceUVAdjust(v.texcoord, _MainTex_ST);
+#else
+    o.pos = UnityObjectToClipPos(v.vertex);
+    o.uv = v.texcoord;
+#endif
     return o;
 }
 
@@ -168,9 +154,15 @@ struct v2f_multitex
 v2f_multitex vert_multitex(appdata_img v)
 {
     v2f_multitex o;
+#if UNITY_VERSION >= 540
     o.pos = UnityObjectToClipPos(v.vertex);
     o.uvMain = UnityStereoScreenSpaceUVAdjust(v.texcoord, _MainTex_ST);
     o.uvBase = UnityStereoScreenSpaceUVAdjust(v.texcoord, _BaseTex_ST);
+#else
+    o.pos = UnityObjectToClipPos(v.vertex);
+    o.uvMain = v.texcoord;
+    o.uvBase = v.texcoord;
+#endif
 #if UNITY_UV_STARTS_AT_TOP
     if (_BaseTex_TexelSize.y < 0.0)
         o.uvBase.y = 1.0 - v.texcoord.y;
@@ -243,7 +235,12 @@ half4 frag_upsample_final(v2f_multitex i) : SV_Target
 #if UNITY_COLORSPACE_GAMMA
     base.rgb = GammaToLinearSpace(base.rgb);
 #endif
-    half3 cout = base.rgb + blur * _Intensity;
+    half3 bloom = blur * _Intensity;
+    half3 cout = base.rgb + bloom;
+#if DIRT_TEXTURE
+    half3 dirt = tex2D(_DirtTex, i.uvMain).rgb * _DirtIntensity;
+    cout += bloom * dirt;
+#endif
 #if UNITY_COLORSPACE_GAMMA
     cout = LinearToGammaSpace(cout);
 #endif
