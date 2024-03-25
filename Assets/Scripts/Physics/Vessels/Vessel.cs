@@ -98,15 +98,15 @@ namespace Decel
             }
             else if (Input.GetKey(KeyCode.S))
             {
-                if (Input.GetKeyDown(KeyCode.S))
-                {
-                    mover.translation.z = -1;
-                    if ((Time.time - lastTapTime) < tapSpeed)
-                    {
-                        retrograde = true;
-                    }
-                    lastTapTime = Time.time;
-                }
+                mover.translation.z = -1;
+                // if (Input.GetKeyDown(KeyCode.S))
+                // {
+                //     if ((Time.time - lastTapTime) < tapSpeed)
+                //     {
+                //         retrograde = true;
+                //     }
+                //     lastTapTime = Time.time;
+                // }
             }
             else
             {

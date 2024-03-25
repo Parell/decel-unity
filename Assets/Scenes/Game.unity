@@ -716,7 +716,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &151728838
 Transform:
   m_ObjectHideFlags: 0
@@ -11141,7 +11141,7 @@ MonoBehaviour:
   scrollSpeed: 10
   minScrollSpeed: 10
   maxScrollSpeed: 1000000
-  distanceMin: 100
+  distanceMin: 40
   distanceMax: 100000
   offset: {x: 0, y: 0, z: 0}
   cameraLayerMask:
@@ -11161,13 +11161,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   threshold: 1.15
-  softKnee: 0.337
+  softKnee: 0.36
   radius: 7
   intensity: 10
   highQuality: 0
   antiFlicker: 0
   dirtTexture: {fileID: 2800000, guid: a2960ffde020f27409e070d92fb2e00b, type: 3}
-  dirtIntensity: 1
+  dirtIntensity: 1.5
   m_Shader: {fileID: 4800000, guid: e45d4f28262b04d10a075856ab5fdb5e, type: 3}
 --- !u!1 &669208341
 GameObject:
@@ -26366,7 +26366,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.1
-  far clip plane: 500
+  far clip plane: 1000
   field of view: 60
   orthographic: 0
   orthographic size: 5
@@ -26530,7 +26530,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 10000
-    acceleration: 10
+    acceleration: 100
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
@@ -36752,6 +36752,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   referenceFrameBody: {fileID: 862590472}
+  plotLength: 0
+  stepSize: 0
+  steps: 0
+  timerInterval: 10
 --- !u!1001 &1552084349
 PrefabInstance:
   m_ObjectHideFlags: 0

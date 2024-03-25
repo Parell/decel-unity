@@ -32,3 +32,7 @@ BGM
 Thruster
 Railgun shoot
 PDC shoot
+
+Fixes:
+Make local camera spin around COM
+Make radial targeting menu or make it usable with scroll wheel?

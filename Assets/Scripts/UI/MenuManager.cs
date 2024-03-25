@@ -40,26 +40,6 @@ namespace Decel
             {
                 PauseScreen(!pauseScreen.activeSelf);
             }
-
-            if (Input.GetKey(KeyCode.Tab) && hudScreen.activeSelf)
-            {
-                if (Cursor.visible == false)
-                {
-                    CursorVisible(true);
-                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
-                    vessel.controlable = false;
-                }
-            }
-
-            if (Input.GetKeyUp(KeyCode.Tab) && hudScreen.activeSelf)
-            {
-                if (Cursor.visible == true)
-                {
-                    CursorVisible(false);
-                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
-                    vessel.controlable = true;
-                }
-            }
         }
 
         public void CursorVisible(bool state)

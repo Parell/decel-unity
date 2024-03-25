@@ -278,9 +278,8 @@ namespace Decel
         {
             foreach (var trail in childTrails)
             {
-                trail.emitting = false;
-                trail.autodestruct = true;
                 trail.transform.SetParent(null);
+                trail.emitting = false;
             }
         }
 

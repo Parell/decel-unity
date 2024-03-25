@@ -232,6 +232,8 @@ namespace Decel
 
                     if (!_bodies[j].rigidbody.isKinematic)
                     {
+                        if (_bodies[j] == _mainBody) { continue; } // might be a fix testing needed
+
                         var predictedAcceleration = 0.5f * ((Vector3)_bodyData[j].acceleration + _bodyData[j].thrustAcceleration) * (fixedDeltaTime * fixedDeltaTime);
 
                         _bodyData[j].position = (Vector3d)(_bodies[j].rigidbody.position + _bodies[j].rigidbody.velocity * fixedDeltaTime + predictedAcceleration);

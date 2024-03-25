@@ -115,7 +115,14 @@ namespace Decel
                 var acceleration = force / (float)bodyData.mass;
                 acceleration = transform.TransformVector(acceleration).normalized * acceleration.magnitude;
 
-                rigidbody.AddForce(acceleration, ForceMode.Acceleration);
+                if (rigidbody.isKinematic)
+                {
+                    // bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
+                }
+                else
+                {
+                    rigidbody.AddForce(acceleration, ForceMode.Acceleration);
+                }
 
                 bodyData.thrustAcceleration = acceleration;
             }

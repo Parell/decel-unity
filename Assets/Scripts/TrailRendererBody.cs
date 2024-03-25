@@ -6,11 +6,12 @@ namespace Decel
     {
         public TrailRenderer trailRenderer;
         public Vector3 velocity;
-        private Body body;
         private Body mainBody;
+        private bool readyToDestroy;
 
         private void OnEnable()
         {
+            readyToDestroy = false;
             mainBody = PhysicsManager.mainBody;
             velocity = (Vector3)mainBody.bodyData.velocity;
         }
@@ -23,6 +24,13 @@ namespace Decel
             {
                 // add in main bodies velocity? to find position
                 trailRenderer.SetPosition(i, trailRenderer.GetPosition(i) + velocity * Time.fixedDeltaTime);
+            }
+
+            // Fixes bug with unity autodestruct on line renderer
+            if (!trailRenderer.emitting && !readyToDestroy)
+            {
+                Destroy(gameObject, trailRenderer.time);
+                readyToDestroy = true;
             }
         }
     }
