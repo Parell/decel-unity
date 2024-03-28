@@ -33,7 +33,7 @@ namespace Decel
             PhysicsManager.Instance.AddBody(missileBody);
             missileBody.bodyData.position = (Vector3d)transform.TransformPoint(spawnPoint.localPosition);
             missileBody.bodyData.velocity = body.bodyData.velocity;
-            missileBody.Collision(true);
+            missileBody.Collisions(true);
 
             var missileScript = missileBody.GetComponent<Missile>();
             missileScript.launcherBody = body;

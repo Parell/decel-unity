@@ -10,8 +10,8 @@ namespace Decel.UI
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
         [SerializeField] private Dropdown referenceFrameDropdown;
-
-        // Draw indicators at points on plot data, velocity, altitude, TOI, closest approch distance
+        [SerializeField] private CustomSlider healthSlider;
+        [SerializeField] private CustomSlider fuelSlider;
 
         private void Update()
         {
@@ -35,7 +35,7 @@ namespace Decel.UI
 
             referenceFrameText.text = referenceBody.name.ToUpper();
 
-            TargetSelection();
+            //TargetSelection();
 
             // if (Input.GetKey(KeyCode.Tab) && hudScreen.activeSelf)
             // {
@@ -70,8 +70,8 @@ namespace Decel.UI
                     selectionData.Add(("NEAREST", FindNearestBody()));
                 }
 
-                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodies[i].bodyType == BodyType.Bullet
-            || PhysicsManager.bodies[i].bodyType == BodyType.Missile) { continue; }
+                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodyData[i].bodyType == BodyType.Bullet
+            || PhysicsManager.bodyData[i].bodyType == BodyType.Missile) { continue; }
 
                 selectionData.Add((bodies[i].name.ToUpper(), bodies[i]));
             }
@@ -100,8 +100,8 @@ namespace Decel.UI
             {
                 var body = PhysicsManager.bodies[i];
 
-                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodies[i].bodyType == BodyType.Bullet
-            || PhysicsManager.bodies[i].bodyType == BodyType.Missile) { continue; }
+                if (PhysicsManager.bodies[i] == PhysicsManager.mainBody || PhysicsManager.bodyData[i].bodyType == BodyType.Bullet
+            || PhysicsManager.bodyData[i].bodyType == BodyType.Missile) { continue; }
 
                 if (PhysicsManager.distances[i] < lowestDistance)
                 {

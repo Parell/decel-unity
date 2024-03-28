@@ -6,7 +6,6 @@ namespace Decel
     public class PerformanceText : MonoBehaviour
     {
         [SerializeField] private float refresh = 0.5f;
-
         private float timer;
         private Text text;
 

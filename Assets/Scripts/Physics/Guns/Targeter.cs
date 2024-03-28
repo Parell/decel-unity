@@ -32,7 +32,9 @@ namespace Decel
             missileAmmo = maxMissileAmmo;
         }
 
-        // Missile targeting list here
+        // Missile targeting list here?
+        // pdc overrun glich if to close ignore?
+        // pdc target velocities that allign and are about to hit 
 
         private void FixedUpdate()
         {
@@ -92,7 +94,7 @@ namespace Decel
             missileBody.bodyData.position = (Vector3d)transform.TransformPoint(missileLauncher.localPosition);
             missileBody.transform.rotation = missileLauncher.rotation;
             missileBody.bodyData.velocity = body.bodyData.velocity;
-            missileBody.Collision(true);
+            missileBody.Collisions(true);
 
             var missileScript = missileBody.GetComponent<Missile>();
             missileScript.launcherBody = body;
@@ -106,12 +108,12 @@ namespace Decel
             var velocity = gunArray[index].gun.rigidbody.GetPointVelocity(position);
 
             var predictedPosition = position + velocity + 0.5f * ((Vector3)body.bodyData.acceleration + body.bodyData.thrustAcceleration);
-            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * ((Vector3)target.bodyData.acceleration + target.bodyData.thrustAcceleration);
+            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * ((Vector3)target.bodyData.acceleration + target.bodyData.collisionAcceleration);
 
             var timeToHit = (predictedTargetPosition - predictedPosition).magnitude / gunArray[index].gun.muzzleVelocity;
 
             var relitiveVelocity = target.rigidbody.velocity - velocity;
-            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration) + (target.bodyData.thrustAcceleration - body.bodyData.thrustAcceleration);
+            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration) + (target.bodyData.thrustAcceleration - body.bodyData.collisionAcceleration);
 
             return target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit;
         }

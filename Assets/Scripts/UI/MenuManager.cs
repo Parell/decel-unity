@@ -1,5 +1,4 @@
 using System.Collections;
-using Decel.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -15,10 +14,7 @@ namespace Decel
         public GameObject saveLoadScreen;
         [SerializeField] private GameObject hudScreen;
         [SerializeField] private GameObject deathScreen;
-
         private int lastTimeScale;
-        public LocalCamera localCamera;
-        public ScaledCamera scaledCamera;
 
         private void Start()
         {
@@ -62,9 +58,6 @@ namespace Decel
             {
                 CursorVisible(false);
                 hudScreen.SetActive(true);
-
-                localCamera = FindObjectOfType<LocalCamera>(true);
-                scaledCamera = FindObjectOfType<ScaledCamera>(true);
             }
             else
             {
@@ -82,23 +75,27 @@ namespace Decel
                     pauseScreen.SetActive(true);
                     CursorVisible(true);
 
-                    lastTimeScale = PhysicsManager.timeScaleIndex;
-                    PhysicsManager.timeScaleIndex = 0;
+                    // lastTimeScale = PhysicsManager.timeScaleIndex;
+                    // PhysicsManager.timeScaleIndex = 0;
 
-                    localCamera.enabled = false;
-                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
-                    vessel.controlable = false;
+                    // FindObjectOfType<LocalCamera>(true).enabled = false;
+                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
+                    // {
+                    //     vessel.controlable = false;
+                    // }
                 }
                 else
                 {
                     pauseScreen.SetActive(false);
                     CursorVisible(false);
 
-                    PhysicsManager.timeScaleIndex = lastTimeScale;
+                    // PhysicsManager.timeScaleIndex = lastTimeScale;
 
-                    localCamera.enabled = true;
-                    PhysicsManager.mainBody.TryGetComponent(out Vessel vessel);
-                    vessel.controlable = true;
+                    // FindObjectOfType<LocalCamera>(true).enabled = true;
+                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
+                    // {
+                    //     vessel.controlable = true;
+                    // }
                 }
             }
         }
@@ -249,6 +246,7 @@ namespace Decel
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             HudScreen(false);
+            Time.timeScale = 1;
             pauseScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, LoadSceneMode.Single);
             titleScreen.SetActive(true);

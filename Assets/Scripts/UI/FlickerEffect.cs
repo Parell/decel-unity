@@ -7,7 +7,6 @@ namespace Decel
     {
         [SerializeField] private Color final;
         [SerializeField] private float speed;
-
         private Text text;
         private Color inital;
 

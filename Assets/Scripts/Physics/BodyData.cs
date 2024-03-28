@@ -2,33 +2,43 @@ using UnityEngine;
 
 namespace Decel
 {
+    public enum BodyType
+    {
+        Celestial, Vessel, Missile, Bullet
+    }
+
     [System.Serializable]
     public class BodyData
     {
-        [HideInInspector] public int index; // make uint?
-        public double mass = 1; // make float?
+        public BodyType bodyType;
+        [HideInInspector] public int index;
+        public double mass = 1;
         public Vector3d position;
         public Vector3d velocity;
         public Vector3 angularVelocity;
         public Vector3d acceleration;
         public Vector3 collisionAcceleration;
         public Vector3 thrustAcceleration;
-        public Vector3 localPosition;
+        public bool forceKinematic;
+        public bool lowQuality;
 
         public BodyData() { }
 
-        public BodyData(int index, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity)
+        public BodyData(int index, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic, bool lowQuality)
         {
             this.index = index;
             this.mass = mass;
             this.position = position;
             this.velocity = velocity;
             this.angularVelocity = angularVelocity;
+            this.forceKinematic = forceKinematic;
+            this.lowQuality = lowQuality;
         }
 
         [System.Serializable]
         public class Keplerian
         {
+            public Body parentBody;
             public double a;
             public double e;
             public double w;
@@ -40,11 +50,11 @@ namespace Decel
             public double t;
             public double sphereOfInfluence;
 
-            public void CartesianToKeplerian(BodyData thisBody, BodyData parentBody)
+            public void CartesianToKeplerian(BodyData thisBody)
             {
-                double mu = parentBody.mass * Constant.G;
-                Vector3d relVelocity = parentBody.velocity - thisBody.velocity;
-                Vector3d relPosition = parentBody.position - thisBody.position;
+                double mu = parentBody.bodyData.mass * Constant.G;
+                Vector3d relVelocity = parentBody.bodyData.velocity - thisBody.velocity;
+                Vector3d relPosition = parentBody.bodyData.position - thisBody.position;
                 Vector3d momentumVector = Vector3d.Cross(relVelocity, relPosition);
                 Vector3d eVector = (Vector3d.Cross(momentumVector, relVelocity) / mu) - (relPosition / relPosition.magnitude);
                 Vector3d n = new Vector3d(-momentumVector.x, momentumVector.y, 0);
@@ -92,7 +102,7 @@ namespace Decel
                 lAN *= Mathd.Rad2Deg;
                 w *= Mathd.Rad2Deg;
 
-                sphereOfInfluence = 0.9431f * a * Mathd.Pow(thisBody.mass / parentBody.mass, 0.4f);
+                sphereOfInfluence = 0.9431f * a * Mathd.Pow(thisBody.mass / parentBody.bodyData.mass, 0.4f);
 
                 t = Mathd.Sqrt(4 * (Mathd.PI * Mathd.PI) / mu * Mathd.Pow(a, 3));
             }

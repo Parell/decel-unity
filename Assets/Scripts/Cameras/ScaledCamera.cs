@@ -16,10 +16,10 @@ namespace Decel
 
         private void LateUpdate()
         {
-            transform.SetPositionAndRotation(localCamera.transform.position * Constant.INVERSE_SCALE, localCamera.transform.rotation);
-
             scaledCamera.nearClipPlane = localCamera.farClipPlane * nearClipPlane * Constant.INVERSE_SCALE;
             scaledCamera.farClipPlane = unscaledFarClipPlane * Constant.INVERSE_SCALE;
+
+            transform.SetPositionAndRotation(localCamera.transform.position * Constant.INVERSE_SCALE, localCamera.transform.rotation);
         }
     }
 }

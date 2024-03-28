@@ -12,7 +12,6 @@ namespace Decel
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider effectSlider;
         [SerializeField] private Slider voiceSlider;
-
         private Resolution[] resolutions;
         private string path => $"{Application.dataPath}/Data/Config.json";
 

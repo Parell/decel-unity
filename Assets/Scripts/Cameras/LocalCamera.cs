@@ -6,58 +6,54 @@ namespace Decel
     public class LocalCamera : MonoBehaviour
     {
         [SerializeField] private Transform target;
-        public bool lockInput;
-        [SerializeField] private Vector3 sensitivity = new Vector3(1, 1, 60);
-        [SerializeField] private Vector3 velocity;
-        [SerializeField] private float scrollSpeed = 10;
-        [SerializeField] private float minScrollSpeed = 10;
-        [SerializeField] private float maxScrollSpeed = 100000;
-        [SerializeField] private float distanceMin = 10;
-        [SerializeField] private float distanceMax = 1000;
         [SerializeField] private Vector3 offset;
-        [SerializeField] private LayerMask cameraLayerMask;
-        public float wantedDistance;
-        private float currentDistance;
-        private float mouseScroll;
-
-        // private void OnEnable()
-        // {
-        //     wantedDistance = (target.position + PhysicsManager.FindBounds(target).extents).magnitude;
-        //     currentDistance = wantedDistance;
-        // }
+        [SerializeField] private Vector3 sensitivity = new Vector3(1, 1, 60);
+        [SerializeField] private float scrollSpeed;
+        [SerializeField] private Vector2 minMaxScrollSpeed;
+        [SerializeField] private float wantedDistance;
+        [SerializeField] private float currentDistance;
+        [SerializeField] private float minPadding;
+        [SerializeField] private Vector2 minMaxDistance;
+        [SerializeField] private LayerMask pullLayerMask;
+        private Transform lastTarget;
 
         private void Update()
         {
-            UpdateCamera();
+            if (target != null)
+            {
+                UpdateCamera();
+            }
+
+            if (lastTarget != target)
+            {
+                Vector3 extents = Body.FindBounds(target).extents;
+                minMaxDistance.x = extents.magnitude;
+                wantedDistance = extents.magnitude + minPadding;
+                currentDistance = wantedDistance;
+            }
+
+            lastTarget = target;
         }
 
         private void UpdateCamera()
         {
-            if (!target) { return; }
+            Vector3 lookInput = new Vector3(
+            Input.GetAxisRaw("Mouse Y") * sensitivity.y,
+            Input.GetAxisRaw("Mouse X") * sensitivity.x,
+            Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.unscaledDeltaTime);
+            float scrollInput = Input.GetAxis("Mouse ScrollWheel");
 
-            var lookInputs = new Vector3();
-            if (lockInput == false)
-            {
-                lookInputs = new Vector3(
-                -Input.GetAxisRaw("Mouse Y") * sensitivity.y,
-                Input.GetAxisRaw("Mouse X") * sensitivity.x,
-                Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.unscaledDeltaTime);
-                mouseScroll = Input.GetAxis("Mouse ScrollWheel");
-            }
-
-            transform.Rotate(lookInputs);
-            scrollSpeed = Mathf.Clamp(currentDistance + minScrollSpeed, minScrollSpeed, maxScrollSpeed);
-            wantedDistance = Mathf.Clamp(wantedDistance - (mouseScroll * scrollSpeed), distanceMin, distanceMax);
+            transform.Rotate(lookInput);
+            scrollSpeed = Mathf.Clamp(currentDistance - minMaxDistance.x + minMaxScrollSpeed.x, minMaxScrollSpeed.x, minMaxScrollSpeed.y);
+            wantedDistance = Mathf.Clamp(wantedDistance - (scrollInput * scrollSpeed), minMaxDistance.x, minMaxDistance.y);
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2f);
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
             Vector3 position = target.transform.position + target.transform.InverseTransformVector(offset) + (transform.rotation * negativeDistance);
 
             RaycastHit hit;
-            if (Physics.Linecast(target.position, position, out hit, cameraLayerMask))
+            if (Physics.Linecast(target.position, position, out hit, pullLayerMask))
             {
                 position = new Vector3(hit.point.x + hit.normal.x * 0.5f, hit.point.y + hit.normal.y * 0.5f, hit.point.z + hit.normal.z * 0.5f);
-
-                //currentDistance = position.magnitude;
             }
 
             transform.position = position;

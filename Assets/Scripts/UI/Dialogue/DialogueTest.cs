@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Dialogue
 {
-    public class TestingDialogue : MonoBehaviour
+    public class DialogueTest : MonoBehaviour
     {
         [SerializeField] private TextAsset file;
 

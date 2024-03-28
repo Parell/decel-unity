@@ -24,7 +24,7 @@ Damage effects
 Camera shake
 Station
 Large, Medium, Small vessel
-Different indicator images
+Different indicator images 
 
 Sound:
 Click
@@ -34,5 +34,9 @@ Railgun shoot
 PDC shoot
 
 Fixes:
+FindBounds needs work
+Orbit percision
+Detach UI from mainBody
+Clean up camera
 Make local camera spin around COM
 Make radial targeting menu or make it usable with scroll wheel?

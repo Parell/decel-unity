@@ -278,7 +278,7 @@ MonoBehaviour:
   bulletDiameter: 2
   explodeOnImpact: 0
   explodeOnTimeout: 0
-  showDebugVisuals: 1
+  showDebugVisuals: 0
   body: {fileID: 3264090851633551014}
 --- !u!1 &8989441660495196581
 GameObject:

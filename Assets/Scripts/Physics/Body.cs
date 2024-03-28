@@ -2,27 +2,21 @@ using UnityEngine;
 
 namespace Decel
 {
-    public enum BodyType
-    {
-        Celestial, Vessel, Missile, Bullet
-    }
-
     [ExecuteAlways]
     public class Body : MonoBehaviour
     {
-        public BodyType bodyType;
         public BodyData bodyData = new BodyData();
-        public bool forceKinematic;
-        public bool lowQuality;
-        public bool landed;
-        public Body localBody;
+#if UNITY_EDITOR
         [SerializeField] private BodyData.Keplerian keplerian;
+#endif
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
 #if UNITY_EDITOR
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
+        private Quaternion lastTransformRotation;
+        private Quaternion lastScaledTransfromRotation;
 #endif
 
 #if UNITY_EDITOR
@@ -45,12 +39,12 @@ namespace Decel
         }
 #endif
 
+#if UNITY_EDITOR
         private void OnDestroy()
         {
-#if UNITY_EDITOR
             DeleteScaled();
-#endif
         }
+#endif
 
 #if UNITY_EDITOR
         private void Update()
@@ -77,9 +71,21 @@ namespace Decel
                 scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
             }
 
-            if (localBody)
+            if (transform.rotation != lastTransformRotation)
             {
-                keplerian.CartesianToKeplerian(bodyData, localBody.bodyData);
+                lastTransformRotation = transform.rotation;
+                if (scaledTransform == null) { return; }
+                scaledTransform.rotation = transform.rotation;
+            }
+            else if (scaledTransform != null && scaledTransform.rotation != lastScaledTransfromRotation)
+            {
+                lastScaledTransfromRotation = scaledTransform.rotation;
+                transform.rotation = scaledTransform.rotation;
+            }
+
+            if (keplerian.parentBody != null)
+            {
+                keplerian.CartesianToKeplerian(bodyData);
             }
         }
 #endif
@@ -94,7 +100,7 @@ namespace Decel
                 acceleration = mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
 
                 var bodies = PhysicsManager.bodies;
-                for (int i = 0; i < bodies.Count; i++)
+                for (int i = 0; i < bodies.Count; i++) // put in physics manager? / simplify
                 {
                     if (bodies[i] == mainBody) { continue; }
 
@@ -128,9 +134,9 @@ namespace Decel
             }
         }
 
-        public void Collision(bool state)
+        public void Collisions(bool state)
         {
-            if (forceKinematic)
+            if (bodyData.forceKinematic)
             {
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
                 rigidbody.isKinematic = true;
@@ -152,6 +158,30 @@ namespace Decel
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rigidbody.isKinematic = true;
             }
+        }
+
+        public static Bounds FindBounds(Transform bodyTransform)
+        {
+            Transform parent = bodyTransform;
+
+            Bounds bounds = new Bounds(parent.position, Vector3.zero);
+            Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
+
+            foreach (var renderer in renderers)
+            {
+                if (renderer.gameObject.activeSelf == false)
+                {
+                    continue;
+                }
+
+                Bounds nextBounds = renderer.bounds;
+                Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
+                Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
+                bounds.Encapsulate(parent.InverseTransformPoint(min));
+                bounds.Encapsulate(parent.InverseTransformPoint(max));
+            }
+
+            return bounds;
         }
 
         [ContextMenu("Create Scaled")]

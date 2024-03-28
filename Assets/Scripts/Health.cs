@@ -7,9 +7,11 @@ namespace Decel
         public bool isPlayer;
         [SerializeField] private float health;
         [SerializeField] private float maxHealth;
+        private Body body;
 
         private void Start()
         {
+            body = GetComponent<Body>();
             health = maxHealth;
         }
 
@@ -31,7 +33,13 @@ namespace Decel
 
                 if (health == 0)
                 {
-                    MenuManager.Instance.DeathScreen();
+                    if (isPlayer)
+                    {
+                        MenuManager.Instance.DeathScreen();
+                    }
+
+                    PhysicsManager.Instance.RemoveBody(body);
+                    Destroy(gameObject);
                 }
             }
         }

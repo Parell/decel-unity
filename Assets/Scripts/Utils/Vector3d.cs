@@ -1,5 +1,5 @@
 // Unity C# reference source
-// Copyright (c) Unity Technologies. For terms of use, see
+// Copyright (c) Unity Technologies. for terms of use, see
 // https://unity3d.com/legal/licenses/Unity_Reference_Only_License
 
 using System;
@@ -14,9 +14,9 @@ namespace UnityEngine
     public partial struct Vector3d
     {
         // *Undocumented*
-        public const double kEpsilon = 0.00001F;
+        public const double kEpsilon = 0.00001f;
         // *Undocumented*
-        public const double kEpsilonNormalSqrt = 1e-15F;
+        public const double kEpsilonNormalSqrt = 1e-15f;
 
         // X component of the vector.
         public double x;
@@ -81,16 +81,12 @@ namespace UnityEngine
         // Gradually changes a vector towards a desired goal over time.
         public static Vector3d SmoothDamp(Vector3d current, Vector3d target, ref Vector3d currentVelocity, double smoothTime, [uei.DefaultValue("Mathd.Infinity")] double maxSpeed, [uei.DefaultValue("Time.deltaTime")] double deltaTime)
         {
-            double output_x = 0f;
-            double output_y = 0f;
-            double output_z = 0f;
-
             // Based on Game Programming Gems 4 Chapter 1.10
-            smoothTime = Mathd.Max(0.0001F, smoothTime);
-            double omega = 2F / smoothTime;
+            smoothTime = Mathd.Max(0.0001f, smoothTime);
+            double omega = 2f / smoothTime;
 
             double x = omega * deltaTime;
-            double exp = 1F / (1F + x + 0.48F * x * x + 0.235F * x * x * x);
+            double exp = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x);
 
             double change_x = current.x - target.x;
             double change_y = current.y - target.y;
@@ -122,9 +118,9 @@ namespace UnityEngine
             currentVelocity.y = (currentVelocity.y - omega * temp_y) * exp;
             currentVelocity.z = (currentVelocity.z - omega * temp_z) * exp;
 
-            output_x = target.x + (change_x + temp_x) * exp;
-            output_y = target.y + (change_y + temp_y) * exp;
-            output_z = target.z + (change_z + temp_z) * exp;
+            double output_x = target.x + (change_x + temp_x) * exp;
+            double output_y = target.y + (change_y + temp_y) * exp;
+            double output_z = target.z + (change_z + temp_z) * exp;
 
             // Prevent overshooting
             double origMinusCurrent_x = originalTo.x - current.x;
@@ -179,7 +175,7 @@ namespace UnityEngine
         // Creates a new vector with given x, y, z components.
         public Vector3d(double x, double y, double z) { this.x = x; this.y = y; this.z = z; }
         // Creates a new vector with given x, y components and sets /z/ to zero.
-        public Vector3d(double x, double y) { this.x = x; this.y = y; z = 0F; }
+        public Vector3d(double x, double y) { this.x = x; this.y = y; z = 0f; }
 
         // Set x, y and z components of an existing Vector3d.
         public void Set(double newX, double newY, double newZ) { x = newX; y = newY; z = newZ; }
@@ -221,7 +217,7 @@ namespace UnityEngine
         // Reflects a vector off the plane defined by a normal.
         public static Vector3d Reflect(Vector3d inDirection, Vector3d inNormal)
         {
-            double factor = -2F * Dot(inNormal, inDirection);
+            double factor = -2f * Dot(inNormal, inDirection);
             return new Vector3d(factor * inNormal.x + inDirection.x,
                 factor * inNormal.y + inDirection.y,
                 factor * inNormal.z + inDirection.z);
@@ -289,9 +285,9 @@ namespace UnityEngine
             // sqrt(a) * sqrt(b) = sqrt(a * b) -- valid for real numbers
             double denominator = (double)Math.Sqrt(from.sqrMagnitude * to.sqrMagnitude);
             if (denominator < kEpsilonNormalSqrt)
-                return 0F;
+                return 0f;
 
-            double dot = Mathd.Clamp(Dot(from, to) / denominator, -1F, 1F);
+            double dot = Mathd.Clamp(Dot(from, to) / denominator, -1f, 1f);
             return ((double)Math.Acos(dot)) * Mathd.Rad2Deg;
         }
 
@@ -365,14 +361,14 @@ namespace UnityEngine
             return new Vector3d(Mathd.Max(lhs.x, rhs.x), Mathd.Max(lhs.y, rhs.y), Mathd.Max(lhs.z, rhs.z));
         }
 
-        static readonly Vector3d zeroVector = new Vector3d(0F, 0F, 0F);
-        static readonly Vector3d oneVector = new Vector3d(1F, 1F, 1F);
-        static readonly Vector3d upVector = new Vector3d(0F, 1F, 0F);
-        static readonly Vector3d downVector = new Vector3d(0F, -1F, 0F);
-        static readonly Vector3d leftVector = new Vector3d(-1F, 0F, 0F);
-        static readonly Vector3d rightVector = new Vector3d(1F, 0F, 0F);
-        static readonly Vector3d forwardVector = new Vector3d(0F, 0F, 1F);
-        static readonly Vector3d backVector = new Vector3d(0F, 0F, -1F);
+        static readonly Vector3d zeroVector = new Vector3d(0f, 0f, 0f);
+        static readonly Vector3d oneVector = new Vector3d(1f, 1f, 1f);
+        static readonly Vector3d upVector = new Vector3d(0f, 1f, 0f);
+        static readonly Vector3d downVector = new Vector3d(0f, -1f, 0f);
+        static readonly Vector3d leftVector = new Vector3d(-1f, 0f, 0f);
+        static readonly Vector3d rightVector = new Vector3d(1f, 0f, 0f);
+        static readonly Vector3d forwardVector = new Vector3d(0f, 0f, 1f);
+        static readonly Vector3d backVector = new Vector3d(0f, 0f, -1f);
         static readonly Vector3d positiveInfinityVector = new Vector3d(double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
         static readonly Vector3d negativeInfinityVector = new Vector3d(double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity);
 
@@ -452,11 +448,11 @@ namespace UnityEngine
             return string.Format("({0}, {1}, {2})", x.ToString(format, formatProvider), y.ToString(format, formatProvider), z.ToString(format, formatProvider));
         }
 
-        [System.Obsolete("Use Vector3d.forward instead.")]
-        public static Vector3d fwd { get { return new Vector3d(0F, 0F, 1F); } }
-        [System.Obsolete("Use Vector3d.Angle instead. AngleBetween uses radians instead of degrees and was deprecated for this reason")]
-        public static double AngleBetween(Vector3d from, Vector3d to) { return (double)Math.Acos(Mathd.Clamp(Vector3d.Dot(from.normalized, to.normalized), -1F, 1F)); }
-        [System.Obsolete("Use Vector3d.ProjectOnPlane instead.")]
+        [Obsolete("Use Vector3d.forward instead.")]
+        public static Vector3d fwd { get { return new Vector3d(0f, 0f, 1f); } }
+        [Obsolete("Use Vector3d.Angle instead. AngleBetween uses radians instead of degrees and was deprecated for this reason")]
+        public static double AngleBetween(Vector3d from, Vector3d to) { return (double)Math.Acos(Mathd.Clamp(Dot(from.normalized, to.normalized), -1f, 1f)); }
+        [Obsolete("Use Vector3d.ProjectOnPlane instead.")]
         public static Vector3d Exclude(Vector3d excludeThis, Vector3d fromThat) { return ProjectOnPlane(fromThat, excludeThis); }
     }
 }

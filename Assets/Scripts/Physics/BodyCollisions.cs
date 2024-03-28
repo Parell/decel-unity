@@ -32,12 +32,13 @@ namespace Decel
 
             body.bodyData.collisionAcceleration = -impulse / ((float)body.bodyData.mass * Time.fixedDeltaTime); ;
 
-            var bodies = PhysicsManager.bodies;
+            var bodies = PhysicsManager.bodies; // put in physics manager?
             for (int i = 0; i < bodies.Count; i++)
             {
                 var acceleration = -impulse / ((float)bodies[i].bodyData.mass * Time.fixedDeltaTime);
                 bodies[i].bodyData.collisionAcceleration = acceleration;
 
+                // can use exsisting function
                 if (bodies[i].rigidbody.isKinematic)
                 {
                     bodies[i].bodyData.velocity += (Vector3d)body.bodyData.collisionAcceleration * Time.fixedDeltaTime;
@@ -50,12 +51,12 @@ namespace Decel
 
             if (velocityShift)
             {
-                PhysicsManager.Instance.FloatingVelocity();
+                PhysicsManager.Instance.ResetVelocity();
             }
 
             if (positionShift)
             {
-                PhysicsManager.Instance.FloatingPosition();
+                PhysicsManager.Instance.ResetPosition();
             }
         }
     }

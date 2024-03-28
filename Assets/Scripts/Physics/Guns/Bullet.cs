@@ -174,6 +174,10 @@ namespace Decel
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
+            if (hitInfo.transform.TryGetComponent(out Health health))
+            {
+                health.TakeDamage(1);
+            }
         }
 
         private void HandleExplosionDamage(Vector3 explodePos)

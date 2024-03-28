@@ -124,7 +124,7 @@ namespace UnityEngine
             double num = values[0];
             for (int index = 1; index < length; ++index)
             {
-                if ((double)values[index] > (double)num)
+                if (values[index] > (double)num)
                     num = values[index];
             }
             return num;
@@ -242,35 +242,35 @@ namespace UnityEngine
 
         public static double Lerp(double from, double to, double t)
         {
-            return from + (to - from) * Mathd.Clamp01(t);
+            return from + (to - from) * Clamp01(t);
         }
 
         public static double LerpAngle(double a, double b, double t)
         {
-            double num = Mathd.Repeat(b - a, 360d);
+            double num = Repeat(b - a, 360d);
             if (num > 180.0d)
                 num -= 360d;
-            return a + num * Mathd.Clamp01(t);
+            return a + num * Clamp01(t);
         }
 
         public static double MoveTowards(double current, double target, double maxDelta)
         {
-            if (Mathd.Abs(target - current) <= maxDelta)
+            if (Abs(target - current) <= maxDelta)
                 return target;
             else
-                return current + Mathd.Sign(target - current) * maxDelta;
+                return current + Sign(target - current) * maxDelta;
         }
 
         public static double MoveTowardsAngle(double current, double target, double maxDelta)
         {
-            target = current + Mathd.DeltaAngle(current, target);
-            return Mathd.MoveTowards(current, target, maxDelta);
+            target = current + DeltaAngle(current, target);
+            return MoveTowards(current, target, maxDelta);
         }
 
         public static double SmoothStep(double from, double to, double t)
         {
-            t = Mathd.Clamp01(t);
-            t = (-2.0 * t * t * t + 3.0 * t * t);
+            t = Clamp01(t);
+            t = -2.0 * t * t * t + 3.0 * t * t;
             return to * t + from * (1.0 - t);
         }
 
@@ -279,7 +279,7 @@ namespace UnityEngine
             bool flag = false;
             if (value < 0.0)
                 flag = true;
-            double num1 = Mathd.Abs(value);
+            double num1 = Abs(value);
             if (num1 > absmax)
             {
                 if (flag)
@@ -289,7 +289,7 @@ namespace UnityEngine
             }
             else
             {
-                double num2 = Mathd.Pow(num1 / absmax, gamma) * absmax;
+                double num2 = Pow(num1 / absmax, gamma) * absmax;
                 if (flag)
                     return -num2;
                 else
@@ -299,32 +299,32 @@ namespace UnityEngine
 
         public static bool Approximately(double a, double b)
         {
-            return Mathd.Abs(b - a) < Mathd.Max(1E-06d * Mathd.Max(Mathd.Abs(a), Mathd.Abs(b)), 1.121039E-44d);
+            return Abs(b - a) < Max(1E-06d * Max(Abs(a), Abs(b)), 1.121039E-44d);
         }
 
         public static double SmoothDamp(double current, double target, ref double currentVelocity, double smoothTime, double maxSpeed)
         {
             double deltaTime = (double)Time.deltaTime;
-            return Mathd.SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
+            return SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
         }
 
         public static double SmoothDamp(double current, double target, ref double currentVelocity, double smoothTime)
         {
             double deltaTime = Time.deltaTime;
             double maxSpeed = double.PositiveInfinity;
-            return Mathd.SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
+            return SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
         }
 
         public static double SmoothDamp(double current, double target, ref double currentVelocity, double smoothTime, double maxSpeed, double deltaTime)
         {
-            smoothTime = Mathd.Max(0.0001d, smoothTime);
+            smoothTime = Max(0.0001d, smoothTime);
             double num1 = 2d / smoothTime;
             double num2 = num1 * deltaTime;
-            double num3 = (1.0d / (1.0d + num2 + 0.479999989271164d * num2 * num2 + 0.234999999403954d * num2 * num2 * num2));
+            double num3 = 1.0d / (1.0d + num2 + 0.479999989271164d * num2 * num2 + 0.234999999403954d * num2 * num2 * num2);
             double num4 = current - target;
             double num5 = target;
             double max = maxSpeed * smoothTime;
-            double num6 = Mathd.Clamp(num4, -max, max);
+            double num6 = Clamp(num4, -max, max);
             target = current - num6;
             double num7 = (currentVelocity + num1 * num6) * deltaTime;
             currentVelocity = (currentVelocity - num1 * num7) * num3;
@@ -340,31 +340,31 @@ namespace UnityEngine
         public static double SmoothDampAngle(double current, double target, ref double currentVelocity, double smoothTime, double maxSpeed)
         {
             double deltaTime = (double)Time.deltaTime;
-            return Mathd.SmoothDampAngle(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
+            return SmoothDampAngle(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
         }
 
         public static double SmoothDampAngle(double current, double target, ref double currentVelocity, double smoothTime)
         {
             double deltaTime = (double)Time.deltaTime;
             double maxSpeed = double.PositiveInfinity;
-            return Mathd.SmoothDampAngle(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
+            return SmoothDampAngle(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
         }
 
         public static double SmoothDampAngle(double current, double target, ref double currentVelocity, double smoothTime, double maxSpeed, double deltaTime)
         {
-            target = current + Mathd.DeltaAngle(current, target);
-            return Mathd.SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
+            target = current + DeltaAngle(current, target);
+            return SmoothDamp(current, target, ref currentVelocity, smoothTime, maxSpeed, deltaTime);
         }
 
         public static double Repeat(double t, double length)
         {
-            return t - Mathd.Floor(t / length) * length;
+            return t - Floor(t / length) * length;
         }
 
         public static double PingPong(double t, double length)
         {
-            t = Mathd.Repeat(t, length * 2d);
-            return length - Mathd.Abs(t - length);
+            t = Repeat(t, length * 2d);
+            return length - Abs(t - length);
         }
 
         public static double InverseLerp(double from, double to, double value)
@@ -388,13 +388,13 @@ namespace UnityEngine
                 if (value > from)
                     return 0d;
                 else
-                    return (1.0d - (value - to) / (from - to));
+                    return 1.0d - (value - to) / (from - to);
             }
         }
 
         public static double DeltaAngle(double current, double target)
         {
-            double num = Mathd.Repeat(target - current, 360d);
+            double num = Repeat(target - current, 360d);
             if (num > 180.0d)
                 num -= 360d;
             return num;

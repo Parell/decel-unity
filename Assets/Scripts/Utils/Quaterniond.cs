@@ -77,9 +77,9 @@ namespace UnityEngine
 
         public Quaterniond(Vector3d v, double w)
         {
-            this.x = v.x;
-            this.y = v.y;
-            this.z = v.z;
+            x = v.x;
+            y = v.y;
+            z = v.z;
             this.w = w;
         }
 
