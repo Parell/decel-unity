@@ -111,8 +111,7 @@ namespace Decel
 
             HandleExplosionDamage(explodePosition);
 
-            CleanUpTrails();
-            Destroy(gameObject);
+            DestroyBulletSilently();
         }
 
         public void DestroyBulletFromImpact(Vector3 impactedPoint, Quaternion impactRotation)
@@ -122,14 +121,15 @@ namespace Decel
                 Instantiate(impactFXPrefab, impactedPoint, impactRotation).Play();
             }
 
-            CleanUpTrails();
-            Destroy(gameObject);
+            DestroyBulletSilently();
         }
 
         public void DestroyBulletSilently()
         {
             CleanUpTrails();
-            Destroy(gameObject);
+            PhysicsManager.Instance.RemoveBody(body);
+            PoolManager.Deallocate(gameObject);
+            //Destroy(gameObject);
         }
 
         private void UpdateBullet(float deltaTime)
@@ -140,23 +140,21 @@ namespace Decel
             {
                 if (explodeOnTimeout)
                 {
-                    PhysicsManager.Instance.RemoveBody(body);
                     ExplodeBullet(transform.position, transform.rotation);
                 }
                 else
                 {
-                    PhysicsManager.Instance.RemoveBody(body);
                     DestroyBulletSilently();
                 }
             }
             else
             {
+                //move bullet
+
                 var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.position, (Vector3)body.bodyData.velocity, deltaTime);
 
                 if (hitSomething)
                 {
-                    PhysicsManager.Instance.RemoveBody(body);
-
                     HandleImpactDamage(hitInfo);
                     HandleExplosionDamage(hitInfo.point);
 

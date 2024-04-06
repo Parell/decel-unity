@@ -2,80 +2,74 @@ using UnityEngine;
 
 namespace Decel
 {
+    //[ExecuteAlways]
     public class PredictionManager : MonoBehaviour
     {
         public static PredictionManager Instance;
-        public Body referenceFrameBody;
-        [SerializeField] private float plotLength;
+        [SerializeField] private float plotTime;
         [SerializeField] private float stepSize;
         [SerializeField] private int steps;
-        [SerializeField] private float timerInterval = 10;
-        private float timer;
-
-        //private BodyData[] virtualBodyData;
-        // private bool interuptCalculations
+        public Body referenceFrameBody;
+        [SerializeField] private BodyData[] plotBodyData;
 
         private void Start()
         {
             Instance = this;
-
-            timer = timerInterval;
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
-            timer -= Time.deltaTime;
-
-            if (timer < timerInterval)
+            if (plotTime <= 0 || stepSize <= 0)
             {
-                if (plotLength <= 0 || stepSize <= 0)
-                {
-                    steps = 0;
-                    return;
-                }
-                steps = Mathf.RoundToInt(plotLength / stepSize);
-
-                //UpdatePrediction();
-
-                timer = timerInterval;
+                steps = 0;
+                return;
             }
+            steps = Mathf.RoundToInt(plotTime / stepSize);
+            //UpdatePlot();
         }
 
-        private void UpdatePrediction()
+        private void UpdatePlot()
         {
-            // var bodyData = PhysicsManager.bodyData;
+            int length = PhysicsManager.bodyData.Count;
+            plotBodyData = new BodyData[length];
+            Vector3[][] plotPoints = new Vector3[length][];
 
-            // // must flatten array
-            // var plotData = new NativeArray<NativeArray<Vector3>>(bodyData.Count, Allocator.Persistent); // nested arrays not bittable 
+            //Initalize
+            for (int i = 0; i < length; i++)
+            {
+                if (PhysicsManager.bodyData[i].type != BodyType.Vessel) { continue; }
 
-            // var masses = new NativeArray<double>(bodyData.Count, Allocator.Persistent);
-            // var positions = new NativeArray<Vector3d>(bodyData.Count, Allocator.Persistent);
-            // var velocities = new NativeArray<Vector3d>(bodyData.Count, Allocator.Persistent);
+                BodyData data = PhysicsManager.bodyData[i];
+                plotBodyData[i] = new BodyData(data.index, data.mass, data.position, data.velocity, Vector3.zero, false);
+                plotPoints[i] = new Vector3[steps];
+            }
 
-            // for (int i = 0; i < bodyData.Count; i++)
-            // {
-            //     masses[i] = bodyData[i].mass;
-            //     positions[i] = bodyData[i].position;
-            //     velocities[i] = bodyData[i].velocity;
+            //Calculate
+            for (int step = 0; step < steps; step++)
+            {
+                for (int i = 0; i < length; i++)
+                {
+                    var (position, velocity) = PhysicsManager.Instance.Integrate(i, plotBodyData[i].acceleration, stepSize);
+                    plotBodyData[i].velocity += velocity - PhysicsManager.mainBody.bodyData.acceleration * stepSize; // affected by accuracy 
+                    plotBodyData[i].position += position;
 
-            //     plotData[i] = new NativeArray<Vector3>(steps, Allocator.Persistent);
-            // }
+                    Vector3d nextPosition = plotBodyData[i].position;
 
-            //input and output .Dispose()
+                    plotPoints[i][step] = (Vector3)(nextPosition);
+                }
+            }
 
-            // for (int i = 0; i < length; i++)
-            // {
-            //     LineRenderer lineRenderer;
-            //     lineRenderer = PhysicsManager.Bodies[i].scaledTransform.GetComponent<LineRenderer>();
+            //Plot
+            for (int i = 0; i < length; i++)
+            {
+                if (PhysicsManager.bodies[i].TryGetComponent(out LineRenderer lineRenderer))
+                {
+                    Vector3[] newPlotPoints = plotPoints[i];
 
-            //     if (lineRenderer)
-            //     {
-            //         Vector3[] newPlotPoints = plotPoints[i];
-
-            //         lineRenderer.positionCount = newPlotPoints.Length;
-            //         lineRenderer.SetPositions(newPlotPoints);
-            //     }
-            // }
+                    lineRenderer.positionCount = newPlotPoints.Length;
+                    lineRenderer.SetPositions(newPlotPoints);
+                }
+            }
         }
     }
 }

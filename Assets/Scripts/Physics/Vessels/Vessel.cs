@@ -7,13 +7,11 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        [SerializeField] private Targeter targeter;
 
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
         [HideInInspector] public Body body;
-        private Quaternion auto;
 
         private void Start()
         {
@@ -28,31 +26,6 @@ namespace Decel
             if (!controlable) { return; }
 
             MoveInput();
-
-            if (targeter)
-            {
-                AttackInput();
-            }
-        }
-
-        private void AttackInput()
-        {
-            if (Input.GetKeyDown(KeyCode.Space))
-            {
-                targeter.LaunchMissile();
-            }
-
-            if (Input.GetKey(KeyCode.Mouse0))
-            {
-                mover.targetRotation = Quaternion.LookRotation((targeter.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
-                targeter.FireLinearGun();
-
-                if (PhysicsManager.timeScaleIndex != 1)
-                {
-                    PhysicsManager.timeScaleIndex = 1;
-                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
-                }
-            }
         }
 
         private void MoveInput()
@@ -75,13 +48,9 @@ namespace Decel
                 }
             }
 
-            if (Input.GetKey(KeyCode.LeftShift))
+            if (Input.GetKeyDown(KeyCode.LeftShift))
             {
-                mover.mainEngine = true;
-            }
-            else
-            {
-                mover.mainEngine = false;
+                mover.mainEngine = !mover.mainEngine;
             }
 
             if (Input.GetKey(KeyCode.W))
@@ -99,14 +68,14 @@ namespace Decel
             else if (Input.GetKey(KeyCode.S))
             {
                 mover.translation.z = -1;
-                // if (Input.GetKeyDown(KeyCode.S))
-                // {
-                //     if ((Time.time - lastTapTime) < tapSpeed)
-                //     {
-                //         retrograde = true;
-                //     }
-                //     lastTapTime = Time.time;
-                // }
+                if (Input.GetKeyDown(KeyCode.S))
+                {
+                    if ((Time.time - lastTapTime) < tapSpeed)
+                    {
+                        retrograde = true;
+                    }
+                    lastTapTime = Time.time;
+                }
             }
             else
             {

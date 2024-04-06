@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace Decel
 {
+    // make into a body?
+
     public class TrailRendererBody : MonoBehaviour
     {
         public TrailRenderer trailRenderer;
@@ -18,7 +20,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            velocity -= ((Vector3)mainBody.bodyData.acceleration + mainBody.bodyData.thrustAcceleration) * Time.fixedDeltaTime;
+            velocity -= (Vector3)mainBody.bodyData.acceleration * Time.fixedDeltaTime;
 
             for (int i = 0; i < trailRenderer.positionCount; i++)
             {

@@ -7,9 +7,9 @@ namespace Decel
         [SerializeField] private Transform forwardArrow;
         [SerializeField] private Transform progradeArrow;
         [SerializeField] private Transform retrogradeArrow;
-        [SerializeField] private Transform predictionArrow;
+        //[SerializeField] private Transform predictionArrow;
         [SerializeField] private float distance;
-        [SerializeField] private Targeter targeter;
+        //[SerializeField] private Targeter targeter;
 
         private Body body;
 
@@ -45,12 +45,12 @@ namespace Decel
             position = -velocity * distance + offset;
             retrogradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
 
-            if (targeter)
-            {
-                var direction = (targeter.predictedPosition - body.rigidbody.position).normalized;
-                position = direction * distance + offset;
-                predictionArrow.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
-            }
+            // if (targeter)
+            // {
+            //     var direction = (targeter.predictedPosition - body.rigidbody.position).normalized;
+            //     position = direction * distance + offset;
+            //     predictionArrow.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
+            // }
         }
     }
 }

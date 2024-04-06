@@ -86,6 +86,7 @@ namespace Decel
 
             if (indicator == null)
             {
+                // Switch so it returns the same type
                 indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
 
                 indicator.transform.SetParent(transform, false);

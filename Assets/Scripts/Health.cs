@@ -40,6 +40,7 @@ namespace Decel
 
                     PhysicsManager.Instance.RemoveBody(body);
                     Destroy(gameObject);
+                    // Trigger ship damaged version dont destroy
                 }
             }
         }

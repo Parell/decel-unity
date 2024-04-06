@@ -2,53 +2,49 @@ using UnityEngine;
 
 namespace Decel
 {
-    [ExecuteAlways]
+    [ExecuteInEditMode, RequireComponent(typeof(Rigidbody))]
     public class Body : MonoBehaviour
     {
         public BodyData bodyData = new BodyData();
-#if UNITY_EDITOR
-        [SerializeField] private BodyData.Keplerian keplerian;
-#endif
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
 #if UNITY_EDITOR
+        private bool inEditor => Application.isEditor && !Application.isPlaying;
+        [SerializeField] private Keplerian keplerian;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
         private Quaternion lastTransformRotation;
         private Quaternion lastScaledTransfromRotation;
-#endif
 
-#if UNITY_EDITOR
         private void OnEnable()
         {
-            if (scaledTransform && !scaledTransform.gameObject.activeSelf)
+            if (inEditor && scaledTransform && !scaledTransform.gameObject.activeSelf)
             {
                 scaledTransform.gameObject.SetActive(true);
             }
         }
-#endif
 
-#if UNITY_EDITOR
         private void OnDisable()
         {
-            if (scaledTransform && scaledTransform.gameObject.activeSelf)
+            if (inEditor && scaledTransform && scaledTransform.gameObject.activeSelf)
             {
                 scaledTransform.gameObject.SetActive(false);
             }
         }
-#endif
 
-#if UNITY_EDITOR
         private void OnDestroy()
         {
-            DeleteScaled();
+            if (inEditor)
+            {
+                DeleteScaled();
+            }
         }
-#endif
 
-#if UNITY_EDITOR
         private void Update()
         {
+            if (!inEditor) { return; }
+
             if (transform.position != lastTransformPostion)
             {
                 lastTransformPostion = transform.position;
@@ -92,45 +88,34 @@ namespace Decel
 
         public void AddForce(Vector3 force)
         {
-            var mainBody = PhysicsManager.mainBody;
+            var acceleration = force / (float)bodyData.mass;
 
-            if (this == mainBody)
+            if (this == PhysicsManager.mainBody)
             {
-                var acceleration = force / (float)bodyData.mass;
-                acceleration = mainBody.transform.TransformVector(acceleration).normalized * acceleration.magnitude;
-
-                var bodies = PhysicsManager.bodies;
-                for (int i = 0; i < bodies.Count; i++) // put in physics manager? / simplify
+                foreach (var body in PhysicsManager.bodies)
                 {
-                    if (bodies[i] == mainBody) { continue; }
+                    if (body == PhysicsManager.mainBody) { continue; }
 
-                    if (bodies[i].rigidbody.isKinematic)
+                    if (body.rigidbody.isKinematic)
                     {
-                        bodies[i].bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime;
+                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime;
                     }
                     else
                     {
-                        bodies[i].rigidbody.AddForce(-acceleration, ForceMode.Acceleration);
+                        body.rigidbody.AddForce(-acceleration, ForceMode.Acceleration);
                     }
                 }
-
-                bodyData.thrustAcceleration = acceleration;
             }
             else
             {
-                var acceleration = force / (float)bodyData.mass;
-                acceleration = transform.TransformVector(acceleration).normalized * acceleration.magnitude;
-
                 if (rigidbody.isKinematic)
                 {
-                    // bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
+                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
                 }
                 else
                 {
                     rigidbody.AddForce(acceleration, ForceMode.Acceleration);
                 }
-
-                bodyData.thrustAcceleration = acceleration;
             }
         }
 
@@ -152,11 +137,13 @@ namespace Decel
             {
                 rigidbody.isKinematic = false;
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rigidbody.detectCollisions = true;
             }
             else
             {
                 rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rigidbody.isKinematic = true;
+                rigidbody.detectCollisions = false;
             }
         }
 

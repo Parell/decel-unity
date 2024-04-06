@@ -207,7 +207,9 @@ namespace Decel
 
         private void FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
         {
-            var bullet = Instantiate(bulletPrefab, firePoint.transform.position, firePoint.transform.rotation);
+            // Switch so it returns the same type
+            var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.transform.position, firePoint.transform.rotation).GetComponent<Bullet>();
+            //var bullet = Instantiate(bulletPrefab, firePoint.transform.position, firePoint.transform.rotation);
             var body = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(body);
 

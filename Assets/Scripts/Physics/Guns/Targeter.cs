@@ -24,17 +24,44 @@ namespace Decel
 
         public int missileAmmo { get; private set; }
 
+        private Transform cameraTransform;
         private Body body;
+        private Mover mover;
 
         private void Start()
         {
+            cameraTransform = Camera.main.transform;
             body = GetComponent<Body>();
+            mover = GetComponent<Mover>();
             missileAmmo = maxMissileAmmo;
         }
+
+        // Point defence cannons target designation
+        // Make targeter modular with statics and seperate functionality
 
         // Missile targeting list here?
         // pdc overrun glich if to close ignore?
         // pdc target velocities that allign and are about to hit 
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                LaunchMissile();
+            }
+
+            if (Input.GetKey(KeyCode.Mouse0))
+            {
+                mover.targetRotation = Quaternion.LookRotation((predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
+                FireLinearGun();
+
+                if (PhysicsManager.timeScaleIndex != 1)
+                {
+                    PhysicsManager.timeScaleIndex = 1;
+                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
+                }
+            }
+        }
 
         private void FixedUpdate()
         {
@@ -107,13 +134,13 @@ namespace Decel
             var position = gunArray[index].gun.transform.position;
             var velocity = gunArray[index].gun.rigidbody.GetPointVelocity(position);
 
-            var predictedPosition = position + velocity + 0.5f * ((Vector3)body.bodyData.acceleration + body.bodyData.thrustAcceleration);
-            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * ((Vector3)target.bodyData.acceleration + target.bodyData.collisionAcceleration);
+            var predictedPosition = position + velocity + 0.5f * (Vector3)body.bodyData.acceleration;
+            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
 
             var timeToHit = (predictedTargetPosition - predictedPosition).magnitude / gunArray[index].gun.muzzleVelocity;
 
             var relitiveVelocity = target.rigidbody.velocity - velocity;
-            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration) + (target.bodyData.thrustAcceleration - body.bodyData.collisionAcceleration);
+            var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
             return target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit;
         }

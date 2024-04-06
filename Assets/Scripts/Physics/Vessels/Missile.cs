@@ -197,6 +197,8 @@ namespace Decel
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
             mover.translation = rcs.normalized;
+
+            // Move projectile
         }
 
         public float ClosestTimeToCPA(Vector3 relPosition, Vector3 relVelocity, Vector3 relAcceleration, float maxTime)

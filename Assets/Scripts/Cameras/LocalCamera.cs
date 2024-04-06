@@ -27,7 +27,7 @@ namespace Decel
             if (lastTarget != target)
             {
                 Vector3 extents = Body.FindBounds(target).extents;
-                minMaxDistance.x = extents.magnitude;
+                //minMaxDistance.x = extents.magnitude;
                 wantedDistance = extents.magnitude + minPadding;
                 currentDistance = wantedDistance;
             }
@@ -41,7 +41,7 @@ namespace Decel
             Input.GetAxisRaw("Mouse Y") * sensitivity.y,
             Input.GetAxisRaw("Mouse X") * sensitivity.x,
             Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.unscaledDeltaTime);
-            float scrollInput = Input.GetAxis("Mouse ScrollWheel");
+            float scrollInput = Input.GetKey(KeyCode.LeftAlt) ? 0 : Input.GetAxis("Mouse ScrollWheel");
 
             transform.Rotate(lookInput);
             scrollSpeed = Mathf.Clamp(currentDistance - minMaxDistance.x + minMaxScrollSpeed.x, minMaxScrollSpeed.x, minMaxScrollSpeed.y);
