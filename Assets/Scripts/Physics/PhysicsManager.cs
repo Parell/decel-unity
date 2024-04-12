@@ -9,6 +9,7 @@ namespace Decel
         public static PhysicsManager Instance;
         [SerializeField] private Body _mainBody;
         [SerializeField] private float _deltaTime;
+        [SerializeField] private float deltaTimeMultiplier;
         [SerializeField] private double _currentTime;
         [SerializeField] private float _timeScale;
         [SerializeField] private float _physicsRange;
@@ -107,19 +108,19 @@ namespace Decel
             {
                 if (_bodies[i] == _mainBody || _bodyData[i].type == BodyType.Bullet) { continue; }
 
-                distances[i] = RaycastDistance(_mainBody, _bodies[i]);
+                _distances[i] = RaycastDistance(_mainBody, _bodies[i]);
             }
 
             oneInPhysicsRange = false;
             for (int j = 0; j < _bodies.Count; j++)
             {
-                if (_bodies[j] == _mainBody || _bodyData[j].type == BodyType.Bullet || distances[j] == 0) { continue; }
+                if (_bodies[j] == _mainBody || _bodyData[j].type == BodyType.Bullet || _distances[j] == 0) { continue; }
 
-                if (distances[j] < _physicsRange)
+                if (_distances[j] <= _physicsRange)
                 {
                     oneInPhysicsRange = true;
 
-                    if (_bodies[j].rigidbody.isKinematic && _bodies[j].bodyData.forceKinematic)
+                    if (_bodies[j].rigidbody.isKinematic && !_bodies[j].bodyData.forceKinematic)
                     {
                         _bodies[j].Collisions(true);
                     }
@@ -157,7 +158,9 @@ namespace Decel
 
         private void Simulate(float fixedDeltaTime)
         {
-            for (int i = 0; i < tightTimeScale; i++)
+            fixedDeltaTime /= deltaTimeMultiplier;
+
+            for (int i = 0; i < tightTimeScale * deltaTimeMultiplier; i++)
             {
                 _currentTime += fixedDeltaTime;
 
@@ -181,9 +184,17 @@ namespace Decel
                         }
                         else
                         {
-                            var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
-                            _bodyData[k].velocity += velocity;
-                            _bodyData[k].position += position;
+                            if (!_bodyData[k].forceKinematic)
+                            {
+                                _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
+                                _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
+                            }
+                            else
+                            {
+                                var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
+                                _bodyData[k].velocity += velocity;
+                                _bodyData[k].position += position;
+                            }
 
                             _bodies[k].rigidbody.rotation = IntegrateRotatation(_bodies[k].rigidbody.rotation, _bodyData[k].angularVelocity, fixedDeltaTime);
                         }
@@ -209,7 +220,7 @@ namespace Decel
             Physics.Simulate(Time.fixedDeltaTime);
         }
 
-        private Vector3d Acceleration(int index, Vector3d position)
+        public Vector3d Acceleration(int index, Vector3d position)
         {
             var acceleration = Vector3d.zero;
             for (int i = 0; i < _bodies.Count; i++)
@@ -248,13 +259,13 @@ namespace Decel
                 k2 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
                 k3 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
                 k4 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * -k3), deltaTime);
-                velocity = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
+                velocity = deltaTime * 0.16666666666f * (k1 + (2 * k2) + (2 * k3) + k4);
 
                 k1 = Velocity(_bodyData[index].position, 0);
                 k2 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
                 k3 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
                 k4 = Velocity(_bodyData[index].position + (deltaTime * -k3), deltaTime);
-                position = deltaTime / 6 * (k1 + (2 * k2) + (2 * k3) + k4);
+                position = deltaTime * 0.16666666666f * (k1 + (2 * k2) + (2 * k3) + k4);
 
                 return (position, velocity);
             }

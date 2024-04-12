@@ -8,6 +8,7 @@ namespace Decel
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
+        public bool inAtmosphere;
 #if UNITY_EDITOR
         private bool inEditor => Application.isEditor && !Application.isPlaying;
         [SerializeField] private Keplerian keplerian;

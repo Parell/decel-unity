@@ -20,6 +20,9 @@ namespace Decel
 
         private void LateUpdate()
         {
+            if (!PredictionManager.Instance) { return; }
+            if (!PredictionManager.Instance.referenceFrameBody) { return; }
+
             var velocity = (Vector3)(body.bodyData.velocity - PredictionManager.Instance.referenceFrameBody.bodyData.velocity);
 
             if (velocity.magnitude < 1f)

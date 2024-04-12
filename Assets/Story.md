@@ -1,22 +1,39 @@
-Old guy feeding cat, cat didnt show, cat hungry, man eat it cat mewo hungrey food "Sorry your to late,I already ate it"
+"Minimalistic dialogue"
 
-{}terraforming robot / farming robot after?
-{}robots has a fungus mind
-{}motives? protect, never rests wishes for a break
-{}damaged arm
-{}rebelion on the surface world
-{}weapon hunters blade
-{}intro made up of time skips, of robots past (300 years)
-{}final time skip show humans running from airstrike
-{}scenes: forest, town, unterraformed world
-{}robot makes funny expressions
+===================================================================================================================================================
 
-"Once I saw a shooting star, it was the sign the humans had arrived"
+ADM robot / Administration robot (Adam):
+    Robot that makes funny expressions.
+Village girl (Nor):
+    Follows you around from time to time.
+Elder farmer (Mon):
+    Old guy feeding cat, cat didnt show, cat hungry, man eats it, cat mewo hungrey food Sorry your to late, I already ate it.
 
-you are hit, lose your right arm, game begins
+===================================================================================================================================================
 
-mistery of what happened to the solar sytem after you were "knocked out" and fixing it?
+Kore:
+    Penguin home base, will fire missiles at your if you aprroch. A burned up wasteland. 
+Olympus:
+    Planet with a castle that sticks through the clouds.
+    Mostly city and forest lands, 2000 centery style city.
+Mimas (Moon):
+    Location of your warship and factory / upgrade shop.
 
-kill an enemy, spare or kill
+===================================================================================================================================================
 
-Linear story of missions at your own pace and order.
+Intro: Village girl goes to find god by the river side, there you get to see the ADM
+
+Small village of humans live in mostly empty main town shaped as a circle, you play as a mindless proctor of this land taking care of equitment and the planet itself.
+
+The other robots where humans trapped in robotic bodies, thought with time their bodies failed, you can find them outside the village
+your are the last robot protecting the village.
+
+Railgun shot to Mimas to get to ship?
+
+Once I saw a shooting star, it was the sign the enemy had arrived
+
+The penguins are your enemy faction, native to the system they wish to take back there home planet, you travel to a shuttle craft you will use to destroy 
+the penguins armada.
+
+20 kill missions
+

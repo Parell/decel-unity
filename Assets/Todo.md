@@ -1,38 +1,58 @@
-//xyz velocities UI
-
 MVP
 
+Finalize main ship
+Ship damage states
+Space station block out
+
+velocity match 
+
 Trajectory prediction
-Particles in scene
-Trail renderers in scene
+Ghost location of planets and objects (use missile closest approch)
+
+Planet generation
+Atmospheres
+Atmosphere clouds
+Atmosphereic rentry effects
+Place on gravity or normal tool
+    - raycast on click position get normal of raycast
+Tree, grass, and rock instancing pool
+    - https://youtu.be/Ww12q6HsmJA?t=1476
+Planet LODs
+
+Trail renderers & Particles in scene
 Pool bullets and missiles
 Seperate distance and velocity from indicators
 Point defence cannons target designation
 Make targeter modular with statics and seperate functionality
 
-Pixel PS3 style dark tone
-Input manager
 Player & animations
-Player magboots only
-Finalize main ship
-Ship damage states
+Player magboots
 Player weapon
-Planet generation with quadshperes
-Atmospheres
-Atmosphere clouds
-Atmosphereic rentry effects
-Tree, grass, and rock instancing pool
-Place on gravity or normal tool
-Planet LODs
-World story building on planets (castle on a hill, mistery, memorabilia of humanity)
-Space station
-Little to no dialogue, do mistery through scene art
-Diffrent indicator images
-Command screen to put in ship commands, read status(heath and fuel), prograde lock, and retrograde lock
-Fun combat music
+
+Indicator images
 Enemy spawner
 Intro cutscene
-3 hour story script
+Combat music
+Click sound
+Close sound
+Story
 Dialouge expressions
 
-"Humans trapped in robotic bodies, hummanity falls apart and there are automatic bot factories that you have to destroy, high skill ceilling"
+===================================================================================================================================================
+
+Humanoid animation set
+Robot animation set
+Penguin animation set
+
+Character models
+Castle
+Village
+
+===================================================================================================================================================
+
+Unit sphere
+Quadtree data structure
+Seam together diffrent depths
+Occlusion culling
+Heightmap for radius
+Normal map generation
