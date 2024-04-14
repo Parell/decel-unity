@@ -1,5 +1,7 @@
 MVP
 
+Penguin enemy spawning and missile lock on indicator
+
 Finalize main ship
 Ship damage states
 Space station block out

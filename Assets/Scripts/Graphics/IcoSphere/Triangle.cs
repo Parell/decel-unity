@@ -6,7 +6,7 @@ namespace Decel
     {
         public int index;
         public int depth;
-        public bool visible;
+        public bool visible = true;
         public Triangle parent;
         // adjacency1 is always between v1 and v2;
         // adjacency2 is always between v2 and v3;
