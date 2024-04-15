@@ -169,10 +169,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0a90af39cfa29274d8f6e8c6fa9d7f08, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  recursiveDepth: 2
+  startingRecursiveDepth: 0
   mesh: {fileID: 0}
   observationCenter: 0
-  searchRadius: 2
+  adjacencySearchRadius: 0
 --- !u!23 &1011651744
 MeshRenderer:
   m_ObjectHideFlags: 0

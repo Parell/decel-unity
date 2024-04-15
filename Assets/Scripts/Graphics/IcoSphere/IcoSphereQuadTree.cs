@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -6,7 +7,7 @@ namespace Decel
 {
     public class IcoSphereQuadTree : MonoBehaviour
     {
-        [SerializeField] private int recursiveDepth = 1;
+        [SerializeField] private int startingRecursiveDepth = 1;
         [SerializeField] private Mesh mesh;
         private Dictionary<int, Triangle> faces;
         private List<int> triangles;
@@ -16,7 +17,7 @@ namespace Decel
         private Dictionary<int, int> IcoSphereToUVMap;
         private HashSet<int> observationGroup;
         [SerializeField] private int observationCenter;
-        [SerializeField] private int searchRadius;
+        [SerializeField] private int adjacencySearchRadius;
         private Transform cameraTransfrom;
 
         private Vector2 atlasUnobservedTriangleA = new Vector2(0.0f, 3222f / 4000f);
@@ -26,6 +27,19 @@ namespace Decel
         private Vector2 atlasObservedTriangleB = new Vector2(1347f / 4000f, 1.0f);
         private Vector2 atlasObservedTriangleC = new Vector2(1795f / 4000f, 3222f / 4000f);
         private int previousObservationCenter;
+
+        // Recursion Threshold
+        private const float r5Threshold = 400;
+        private const float r6Threshold = 100;
+
+        //Adjacency Search Radius
+        private const int r4AdjacencySearchRadius = 1;
+        private const int r5AdjacencySearchRadius = 2;
+
+        private bool updateMesh;
+        private int priorDepth;
+        private int currentDistanceToSurface;
+        private int observerRecursiveDepth;
 
         private void Start()
         {
@@ -42,10 +56,10 @@ namespace Decel
 
         private void Update()
         {
-            var forwardRay = new Ray(cameraTransfrom.position, cameraTransfrom.forward);
+            updateMesh = false;
 
             RaycastHit hit;
-            if (GetComponent<Collider>().Raycast(forwardRay, out hit, 1000))
+            if (GetComponent<Collider>().Raycast(new Ray(cameraTransfrom.position, cameraTransfrom.forward), out hit, 1000))
             {
                 observationCenter = hit.triangleIndex;
             }
@@ -55,16 +69,119 @@ namespace Decel
             {
                 observationGroup.Clear();
 
-                foreach (var triangle in CoupledRingSearch(meshToIcoSphereMap[observationCenter], searchRadius))
+                foreach (var triangle in CoupledRingSearch(meshToIcoSphereMap[observationCenter], adjacencySearchRadius))
                 {
                     observationGroup.Add(triangle.index);
-                    Debug.DrawLine(100 * (triangle.v1 + triangle.v2 + triangle.v3) / 3 + transform.position, cameraTransfrom.position, Color.red, 1);
                 }
+            }
+            previousObservationCenter = hit.triangleIndex;
 
-                //HighlightObservationGroup();
+            currentDistanceToSurface = (int)(cameraTransfrom.position.magnitude - 100);
+
+            if (currentDistanceToSurface >= r5Threshold)
+            {
+                observerRecursiveDepth = startingRecursiveDepth;
+                adjacencySearchRadius = r4AdjacencySearchRadius;
+            }
+            else if (currentDistanceToSurface < r5Threshold && currentDistanceToSurface >= r6Threshold)
+            {
+                observerRecursiveDepth = 1;
+                adjacencySearchRadius = r5AdjacencySearchRadius;
             }
 
-            previousObservationCenter = hit.triangleIndex;
+            // Scan observation group for recursions.
+            foreach (int index in observationGroup)
+            {
+                // If the triangle is of a lesser depth than the observer,
+                if (faces[index].depth < observerRecursiveDepth)
+                {
+                    // Determine the differential
+                    int differential = observerRecursiveDepth - faces[index].depth;
+
+                    Debug.Log(differential);
+
+                    // Recurse the face and its descendants accordingly
+                    FecurseFaceAndDescendants(index, differential);
+                    // The mesh needs to be updated
+                    updateMesh = true;
+                }
+
+                if (priorDepth > observerRecursiveDepth)
+                {
+                    AscendToLevel(observerRecursiveDepth);
+                    updateMesh = true;
+                }
+            }
+
+            priorDepth = observerRecursiveDepth;
+
+            if (updateMesh == true)
+            {
+                GetMeshData();
+                CreateMesh();
+            }
+        }
+
+        private void AscendToLevel(int targetDepth)
+        {
+            foreach (Triangle triangle in faces.Values)
+            {
+                // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
+                if (!triangle.visible || triangle.depth <= targetDepth) { continue; }
+                // If the triangle is below the taret depth, set it to invisible.
+                triangle.visible = false;
+                // Check adjacencies. The adjacencies must be at the same depth. Otherwise, for triangles at the edge
+                // of the observation region, We could set neighboring triangles at a lesser depth to invisible by accident.
+                if (triangle.a1.depth == triangle.depth)
+                {
+                    triangle.a1.visible = false;
+                }
+
+                if (triangle.a2.depth == triangle.depth)
+                {
+                    triangle.a2.visible = false;
+                }
+
+                if (triangle.a3.depth == triangle.depth)
+                {
+                    triangle.a3.visible = false;
+                }
+
+                // Find the parent at the target depth.
+                int currentDepth = triangle.depth;
+                Triangle currentTriangle = triangle;
+                while (currentDepth > targetDepth)
+                {
+                    Triangle parent = currentTriangle.parent;
+                    currentTriangle = parent;
+                    currentDepth = parent.depth;
+                }
+                // Set the parent to visible
+                currentTriangle.visible = true;
+            }
+        }
+
+        // Recurse a single face of the icosphere, and all of its descendants for N generations.
+        // For example, for N=1, we will recurse the face and all of its direct descendants.
+        // For N=2, we will recurse the face, its direct descendants, and its "grand-descendants."
+        public void FecurseFaceAndDescendants(int index, int targetGeneration)
+        {
+            recurseSingleFaceAndDescendants(index, 0, targetGeneration);
+        }
+
+        private void recurseSingleFaceAndDescendants(int index, int currentGeneration, int targetGeneration)
+        {
+            if (currentGeneration < targetGeneration)
+            {
+                // Recurse this face.
+                RecurseFace(index);
+
+                // Recurse descendants.
+                recurseSingleFaceAndDescendants(faces[index].d1.index, currentGeneration + 1, targetGeneration);
+                recurseSingleFaceAndDescendants(faces[index].d2.index, currentGeneration + 1, targetGeneration);
+                recurseSingleFaceAndDescendants(faces[index].d3.index, currentGeneration + 1, targetGeneration);
+                recurseSingleFaceAndDescendants(faces[index].d4.index, currentGeneration + 1, targetGeneration);
+            }
         }
 
         private void CreateIcoSphere()
@@ -73,7 +190,7 @@ namespace Decel
 
             CreateUnitIcosahedron();
 
-            for (int i = 0; i < recursiveDepth; i++)
+            for (int i = 0; i < startingRecursiveDepth; i++)
             {
                 UniformlyRecurseIcoSphere();
             }
@@ -308,13 +425,25 @@ namespace Decel
 
         private void RecurseFace(int index)
         {
+            var recurseFace = faces[index];
+
+            // if it has desendents then simly turn off current and turn on desendants
+            if (recurseFace.d1 != null || recurseFace.d2 != null || recurseFace.d3 != null || recurseFace.d4 != null)
+            {
+                recurseFace.visible = false;
+                recurseFace.d1.visible = true;
+                recurseFace.d2.visible = true;
+                recurseFace.d3.visible = true;
+                recurseFace.d4.visible = true;
+                return;
+            }
+
+            var nextDepth = recurseFace.depth + 1;
+            var latestIndex = faces.Count;
+
             // midpoint a, between v1 and v2, projected to the unit sphere
             // midpoint b, between v2 and v3, projected to the unit sphere
             // midpoint c, between v3 and v1, projected to the unit sphere
-
-            var recurseFace = faces[index];
-            var nextDepth = recurseFace.depth + 1;
-            var latestIndex = faces.Count;
 
             // obtain the midpoints of each side of the triangle
             Vector3 a = AddToUnitIcosahedron(Midpoint(recurseFace.v1, recurseFace.v2));
