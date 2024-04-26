@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Decel
 {
-    public class GunBarrel
+    public class Barrel
     {
         public float recoilLength = 0.3f;
         public float recoverSpeed = 1f;
@@ -12,7 +12,7 @@ namespace Decel
         private Vector3 startLocalPosition;
         private float recoil;
 
-        public GunBarrel(Transform barrel, float recoilLength, float recoverSpeed)
+        public Barrel(Transform barrel, float recoilLength, float recoverSpeed)
         {
             this.barrel = barrel;
             this.recoilLength = recoilLength;
@@ -53,7 +53,7 @@ namespace Decel
         [SerializeField] private List<Transform> recoilingBarrels;
 
         [Header("Firing")]
-        public Bullet bulletPrefab;
+        public Projectile bulletPrefab;
         [SerializeField] private ParticleSystem muzzleFlashPrefab;
         public bool isFiring;
         public bool ignoreOwnRigidbody = true;
@@ -63,7 +63,7 @@ namespace Decel
         public int maxAmmo = 300;
 
         private Dictionary<Transform, ParticleSystem> firePointToMuzzleFlash = new Dictionary<Transform, ParticleSystem>();
-        private List<GunBarrel> barrelVisuals = new List<GunBarrel>();
+        private List<Barrel> barrelVisuals = new List<Barrel>();
         private List<Rigidbody> ignoredRigidbodies = new List<Rigidbody>();
         private List<Collider> ignoredColliders = new List<Collider>();
 
@@ -119,7 +119,7 @@ namespace Decel
         {
             if (barrel == null) { return; }
 
-            var recoilingBarrel = new GunBarrel(barrel, recoilLength, recoilRecoverSpeed);
+            var recoilingBarrel = new Barrel(barrel, recoilLength, recoilRecoverSpeed);
             barrelVisuals.Add(recoilingBarrel);
         }
 
@@ -207,11 +207,13 @@ namespace Decel
 
         private void FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
         {
-            // Switch so it returns the same type
-            var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.transform.position, firePoint.transform.rotation).GetComponent<Bullet>();
-            //var bullet = Instantiate(bulletPrefab, firePoint.transform.position, firePoint.transform.rotation);
+            // Switch so it returns the same type to remove get componet 
+            var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation).GetComponent<Projectile>();
+            bullet.Reset();
             var body = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(body);
+
+            bullet.AddIgnoredRigidbody(body.rigidbody);
 
             if (ignoreOwnRigidbody)
             {

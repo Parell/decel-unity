@@ -261,14 +261,14 @@ namespace Decel
             return position + (velocity * time) + (0.5f * acceleration * Mathf.Pow(time, 2f));
         }
 
-        private void OnCollisionEnter(Collision collision)
-        {
-            if (collision.relativeVelocity.magnitude > 50f)
-            {
-                PhysicsManager.Instance.RemoveBody(body);
-                Destroy(gameObject);
-            }
-        }
+        // private void OnCollisionEnter(Collision collision)
+        // {
+        //     if (collision.relativeVelocity.magnitude > 50f)
+        //     {
+        //         PhysicsManager.Instance.RemoveBody(body);
+        //         Destroy(gameObject);
+        //     }
+        // }
 
         public float SolveTime(float distance, float acceleration, float vel)
         {

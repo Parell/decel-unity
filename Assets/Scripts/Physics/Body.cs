@@ -9,9 +9,9 @@ namespace Decel
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public new Rigidbody rigidbody;
         public bool inAtmosphere;
+        public Keplerian keplerian;
 #if UNITY_EDITOR
         private bool inEditor => Application.isEditor && !Application.isPlaying;
-        [SerializeField] private Keplerian keplerian;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;

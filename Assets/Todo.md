@@ -1,60 +1,43 @@
 MVP
 
-Penguin enemy spawning and missile lock on indicator
+Done:
+6. Pool manager for indicators, missiles, and bullets
 
-Finalize main ship
-Ship damage states
-Space station block out
+Not Done:
+3. Point defence cannons target designation
+1. Finalize story
+4. Enemy spawning
+5. Seperate distance and velocity from indicators
+7. Place on gravity or normal tool / raycast on click position get normal of raycast
+8. Planet generation
+9. Seam together diffrent depths, interpelate high resolution mesh middle point to cornors of lower resolution
+10. Heightmap for radius
+11. Normal map generation
+12. Block out universe
+13. Village
+14. Castle
+15. Space station
+16. Secrets in worlds
+2. Finalize ship
+17. Tree, grass, and rock instancing pool / https://youtu.be/Ww12q6HsmJA?t=1476
+18. Atmospheres
+19. Atmosphere clouds
+20. Trajectory prediction
+21. Trail renderers & Particles in scene
+23. Character models
+24. Missile lock sound
+25. Click sound
+26. Close sound
 
-velocity match 
+BETA
 
-Trajectory prediction
-Ghost location of planets and objects (use missile closest approch)
-
-Planet generation
-Atmospheres
-Atmosphere clouds
-Atmosphereic rentry effects
-Place on gravity or normal tool
-    - raycast on click position get normal of raycast
-Tree, grass, and rock instancing pool
-    - https://youtu.be/Ww12q6HsmJA?t=1476
-Planet LODs
-
-Trail renderers & Particles in scene
-Pool bullets and missiles
-Seperate distance and velocity from indicators
-Point defence cannons target designation
-Make targeter modular with statics and seperate functionality
-
-Player & animations
-Player magboots
-Player weapon
-
-Indicator images
-Enemy spawner
-Intro cutscene
-Combat music
-Click sound
-Close sound
-Story
-Dialouge expressions
-
-===================================================================================================================================================
-
-Humanoid animation set
-Robot animation set
-Penguin animation set
-
-Character models
-Castle
-Village
-
-===================================================================================================================================================
-
-Unit sphere
-Quadtree data structure
-Seam together diffrent depths
-Occlusion culling
-Heightmap for radius
-Normal map generation
+1. Ship damage states
+2. Leaderboard for Best Pilot
+3. Levels have randomness to them
+4. Atmosphereic rentry effects
+5. Ghost location of planets and objects (use missile closest approch)
+6. Player & animations
+7. Dialouge expressions
+8. Indicator images
+9. Intro cutscene
+10. Combat music

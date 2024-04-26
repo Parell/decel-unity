@@ -9,18 +9,15 @@ namespace Decel
         [SerializeField] private float maxHealth;
         private Body body;
 
-        private void Start()
+        public void Rest()
         {
-            body = GetComponent<Body>();
             health = maxHealth;
         }
 
-        public void Update()
+        private void Start()
         {
-            if (Input.GetKeyUp(KeyCode.H))
-            {
-                TakeDamage(1);
-            }
+            body = GetComponent<Body>();
+            Rest();
         }
 
         public void TakeDamage(float damage)
@@ -39,8 +36,9 @@ namespace Decel
                     }
 
                     PhysicsManager.Instance.RemoveBody(body);
-                    Destroy(gameObject);
-                    // Trigger ship damaged version dont destroy
+                    PoolManager.Deallocate(gameObject);
+
+                    //Spawn damaged state
                 }
             }
         }

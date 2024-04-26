@@ -14,7 +14,7 @@ namespace Decel
         [SerializeField] private int steps;
         [SerializeField] private BodyData[] plotBodyData;
         [SerializeField] public Body referenceFrameBody;
-        private Task currentTask;
+        //private Task currentTask;
         private CancellationTokenSource cancellationTokenSource;
         private LineRenderer[] lineRenderers;
 #if UNITY_EDITOR
@@ -31,7 +31,7 @@ namespace Decel
             cancellationTokenSource?.Cancel();
         }
 
-        private async void FixedUpdate()
+        private void FixedUpdate()
         {
             if (plotTime <= 0 || stepSize <= 0)
             {
@@ -40,27 +40,27 @@ namespace Decel
             }
             steps = Mathf.RoundToInt(plotTime / stepSize);
 
-            if (currentTask == null)
-            {
-                Debug.Log("Start");
-                if (!PhysicsManager.Instance) { return; }
+            // if (currentTask == null)
+            // {
+            //     //Debug.Log("Start");
+            //     if (!PhysicsManager.Instance) { return; }
 
-                lineRenderers = new LineRenderer[PhysicsManager.bodies.Count];
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (PhysicsManager.bodies[i].TryGetComponent(out LineRenderer lineRenderer))
-                    {
-                        lineRenderers[i] = lineRenderer;
-                    }
-                }
+            //     lineRenderers = new LineRenderer[PhysicsManager.bodies.Count];
+            //     for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            //     {
+            //         if (PhysicsManager.bodies[i].TryGetComponent(out LineRenderer lineRenderer))
+            //         {
+            //             lineRenderers[i] = lineRenderer;
+            //         }
+            //     }
 
 
 
-                cancellationTokenSource = new CancellationTokenSource();
-                currentTask = Task.Run(() => UpdatePlot(), cancellationTokenSource.Token);
+            //     cancellationTokenSource = new CancellationTokenSource();
+            //     currentTask = Task.Run(() => UpdatePlot(), cancellationTokenSource.Token);
 
-                await currentTask;
-            }
+            //await currentTask;
+            //}
         }
 
 #if UNITY_EDITOR
@@ -125,7 +125,7 @@ namespace Decel
                 }
             }
 
-            currentTask = null;
+            //currentTask = null;
         }
     }
 }

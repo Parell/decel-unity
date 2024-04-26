@@ -7,6 +7,8 @@ namespace Decel
         public bool controlable;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
+        public bool canFireMissile;
+        public bool canFireLinear;
 
         private float lastTapTime;
         private Transform cameraTransform;
@@ -17,7 +19,6 @@ namespace Decel
         {
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
-            mover.targetRotation = transform.rotation;
             body = GetComponent<Body>();
         }
 
@@ -26,6 +27,10 @@ namespace Decel
             if (!controlable) { return; }
 
             MoveInput();
+
+            canFireMissile = Input.GetKey(KeyCode.Space);
+
+            canFireLinear = Input.GetKey(KeyCode.Mouse0);
         }
 
         private void MoveInput()

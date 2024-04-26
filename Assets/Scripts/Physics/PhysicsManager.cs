@@ -53,6 +53,11 @@ namespace Decel
             get { return Instance._currentTime; }
         }
 
+        public static float physicsRange
+        {
+            get { return Instance._physicsRange; }
+        }
+
         public static float timeScale
         {
             get { return Instance._timeScale; }
@@ -108,7 +113,13 @@ namespace Decel
             {
                 if (_bodies[i] == _mainBody || _bodyData[i].type == BodyType.Bullet) { continue; }
 
-                _distances[i] = RaycastDistance(_mainBody, _bodies[i]);
+                if (_bodyData[i].type == BodyType.Celestial)
+                {
+                    _distances[i] = RaycastDistance(_mainBody, _bodies[i]);
+                    continue;
+                }
+
+                _distances[i] = (_mainBody.rigidbody.position - _bodies[i].rigidbody.position).magnitude;
             }
 
             oneInPhysicsRange = false;
@@ -317,7 +328,7 @@ namespace Decel
         {
             var offset = _mainBody.bodyData.velocity;
 
-            if (offset.magnitude > 1)
+            if (offset.magnitude > 10)
             {
                 for (int i = 0; i < _bodies.Count; i++)
                 {
@@ -377,7 +388,7 @@ namespace Decel
         {
             if (otherBody == null) { return Mathf.Infinity; }
             Vector3 currentPosition = body.rigidbody.position;
-            Ray ray = new Ray(currentPosition, otherBody.rigidbody.position - currentPosition);
+            Ray ray = new Ray(currentPosition, (otherBody.rigidbody.position - currentPosition).normalized);
             RaycastHit hit;
             if (otherBody.GetComponentInChildren<Collider>().Raycast(ray, out hit, Mathf.Infinity))
             {

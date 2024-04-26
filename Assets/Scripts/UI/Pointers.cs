@@ -18,7 +18,7 @@ namespace Decel
             body = PhysicsManager.mainBody;
         }
 
-        private void LateUpdate()
+        private void Update()
         {
             if (!PredictionManager.Instance) { return; }
             if (!PredictionManager.Instance.referenceFrameBody) { return; }

@@ -11,9 +11,9 @@ GameObject:
   - component: {fileID: 2775282376616275446}
   - component: {fileID: 5094250208921630975}
   - component: {fileID: 3117692909429485421}
-  - component: {fileID: 353385400646325765}
+  - component: {fileID: 5495312862989652411}
   m_Layer: 0
-  m_Name: Cube
+  m_Name: Mesh
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -26,8 +26,8 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4183209259249528239}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -2.01}
   m_LocalScale: {x: 0.8, y: 0.8, z: 4}
   m_Children: []
   m_Father: {fileID: 5391425665080809205}
@@ -82,7 +82,7 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &353385400646325765
+--- !u!65 &5495312862989652411
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -106,10 +106,10 @@ GameObject:
   - component: {fileID: 5391425665080809205}
   - component: {fileID: 5391425665080809201}
   - component: {fileID: 5391425665080809202}
-  - component: {fileID: 5391425665080809203}
+  - component: {fileID: 7092097529013853462}
   - component: {fileID: 5391425665080809204}
-  - component: {fileID: -3549824016646951733}
-  - component: {fileID: 4286528150200534285}
+  - component: {fileID: 5391425665080809203}
+  - component: {fileID: 1258766243599355676}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Untagged
@@ -124,7 +124,7 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5391425665080809206}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
@@ -161,8 +161,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   bodyData:
-    type: 2
     index: 0
+    type: 2
     mass: 1
     position:
       x: 0
@@ -172,17 +172,17 @@ MonoBehaviour:
       x: 0
       y: 0
       z: 0
-    angularVelocity: {x: 0, y: 0, z: 0}
     acceleration:
       x: 0
       y: 0
       z: 0
-    netAcceleration: {x: 0, y: 0, z: 0}
-    forceKinematic: 0
-    localBody: {fileID: 0}
+    angularVelocity: {x: 0, y: 0, z: 0}
     localPosition: {x: 0, y: 0, z: 0}
+    localBody: {fileID: 0}
+    forceKinematic: 0
   scaledTransform: {fileID: 0}
   rigidbody: {fileID: 0}
+  inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 0}
     a: 0
@@ -195,7 +195,7 @@ MonoBehaviour:
     trueAnomaly: 0
     t: 0
     sphereOfInfluence: 0
---- !u!114 &5391425665080809203
+--- !u!114 &7092097529013853462
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -204,32 +204,23 @@ MonoBehaviour:
   m_GameObject: {fileID: 5391425665080809206}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
+  m_Script: {fileID: 11500000, guid: f77a5803d4a4a354eba53c6e3872fa91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  controlThruster:
-    isp: 1
-    acceleration: 0
-    massFlowRate: 0
-    force: 0
-  mainThruster:
-    isp: 100
-    acceleration: 40
-    massFlowRate: 0
-    force: 0
-  translation: {x: 0, y: 0, z: 0}
-  mainEngine: 0
-  rotationGains:
-    kp: 0
-    kd: 0
-    ki: 0
-    frequency: 5
-    damping: 1
-  rotation: {x: 0, y: 0, z: 0, w: 0}
-  targetRotation: {x: 0, y: 0, z: 0, w: 0}
-  force: {x: 0, y: 0, z: 0}
-  torque: {x: 0, y: 0, z: 0}
-  acceleration: {x: 0, y: 0, z: 0}
+  impactFXPrefab: {fileID: 0}
+  explodeFXPrefab: {fileID: 0}
+  childTrails: []
+  body: {fileID: 5391425665080809202}
+  rayHitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  timeToLive: 60
+  length: 4
+  isThick: 1
+  diameter: 2
+  explodeOnImpact: 0
+  explodeOnTimeout: 0
+  showDebugVisuals: 0
 --- !u!114 &5391425665080809204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -261,25 +252,42 @@ MonoBehaviour:
   interceptor: 0
   selfDestruct: 0
   selfDestructTimer: 0
---- !u!114 &-3549824016646951733
+--- !u!114 &5391425665080809203
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5391425665080809206}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 478a95f459875de41bda5c2b96d1a886, type: 3}
+  m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _targetColor: {r: 1, g: 1, b: 1, a: 1}
-  _needBoxIndicator: 1
-  _needArrowIndicator: 0
-  _needDistanceText: 0
-  _needVelocityText: 0
-  indicator: {fileID: 0}
---- !u!114 &4286528150200534285
+  controlThruster:
+    isp: 1
+    acceleration: 0
+    massFlowRate: 0
+    force: 0
+  mainThruster:
+    isp: 100
+    acceleration: 5
+    massFlowRate: 0
+    force: 0
+  translation: {x: 0, y: 0, z: 0}
+  mainEngine: 0
+  rotationGains:
+    kp: 0
+    kd: 0
+    ki: 0
+    frequency: 5
+    damping: 1
+  rotation: {x: 0, y: 0, z: 0, w: 0}
+  targetRotation: {x: 0, y: 0, z: 0, w: 0}
+  force: {x: 0, y: 0, z: 0}
+  torque: {x: 0, y: 0, z: 0}
+  acceleration: {x: 0, y: 0, z: 0}
+--- !u!114 &1258766243599355676
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -293,4 +301,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isPlayer: 0
   health: 0
-  maxHealth: 5
+  maxHealth: 3

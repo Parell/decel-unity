@@ -26,6 +26,8 @@ namespace Decel
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
 
+            targetRotation = transform.rotation;
+
             rotationGains.kp = 6f * rotationGains.frequency * (6f * rotationGains.frequency) * 0.25f;
             rotationGains.kd = 4.5f * rotationGains.frequency * rotationGains.damping;
         }

@@ -22,7 +22,7 @@ namespace Decel.UI
             var body = PhysicsManager.mainBody;
             var referenceBody = PredictionManager.Instance.referenceFrameBody;
 
-            var velocity = (referenceBody.rigidbody.velocity - body.rigidbody.velocity).magnitude;
+            var velocity = (referenceBody.bodyData.velocity - body.bodyData.velocity).magnitude;
 
             if (velocity >= 1000)
             {
@@ -30,7 +30,7 @@ namespace Decel.UI
             }
             else
             {
-                velocityText.text = velocity.ToString("###0.00 m/s");
+                velocityText.text = velocity.ToString("###0.0 m/s");
             }
 
 
