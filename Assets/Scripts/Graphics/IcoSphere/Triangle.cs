@@ -25,6 +25,7 @@ namespace Decel
         public Vector3 v1;
         public Vector3 v2;
         public Vector3 v3;
+        public Vector3 center;
 
         public Triangle(int index, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
         {
@@ -33,6 +34,7 @@ namespace Decel
             this.v1 = v1;
             this.v2 = v2;
             this.v3 = v3;
+            center = (v1 + v2 + v3) * 0.33333333333333333333f;
         }
 
         public Triangle(int index, Triangle parent, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
@@ -43,6 +45,7 @@ namespace Decel
             this.v1 = v1;
             this.v2 = v2;
             this.v3 = v3;
+            center = (v1 + v2 + v3) * 0.33333333333333333333f;
         }
     }
 }

@@ -10,8 +10,8 @@ namespace Decel
         [System.Serializable]
         private class GunHolder
         {
-            public Gun gun;
             public GunAim aimer;
+            public Gun gun;
             public bool directAim;
             public bool burstShot;
             public Body target;
@@ -21,6 +21,7 @@ namespace Decel
         [SerializeField] private Gun[] linearGuns;
         [SerializeField] private Gun missileGun;
         [SerializeField] private Body linearTarget;
+        [SerializeField] private LayerMask layerMask;
 
         private Transform cameraTransform;
         private Mover mover;
@@ -73,7 +74,7 @@ namespace Decel
                 {
                     var predictedPosition = PredictProjectile(linearGuns[i], linearTarget);
 
-                    mover.targetRotation = Quaternion.LookRotation((predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
+                    mover.targetRotation = Quaternion.LookRotation((predictedPosition.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
 
                     linearGuns[i].FireSingleShot();
                 }
@@ -95,9 +96,7 @@ namespace Decel
                 if (bodies[i].bodyData.type == BodyType.Missile || bodies[i].bodyData.type == BodyType.Vessel)
                 {
                     int range = 1000 * 1000;
-
                     var distance = (bodies[i].rigidbody.position - body.rigidbody.position).sqrMagnitude;
-
                     if (distance > range) { continue; }
 
                     targetDataList.Add(bodies[i]);
@@ -106,62 +105,111 @@ namespace Decel
 
             for (int j = 0; j < pointDefenseGuns.Length; j++)
             {
-                if (targetDataList.Count <= 0) { return; }
+                pointDefenseGuns[j].target = null;
+                if (targetDataList.Count == 0) { return; }
 
-                float[] distanceAfterAim = new float[targetDataList.Count];
+                float[] timeAfterAim = new float[targetDataList.Count];
+                var output = new (Vector3 predictedPosition, float timeToHit)[targetDataList.Count];
 
                 for (int k = 0; k < targetDataList.Count; k++)
                 {
                     var target = targetDataList[k];
 
-                    // occluded by objects
+                    if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue; }
 
-                    if (Vector3.Dot(target.rigidbody.velocity, body.rigidbody.velocity) > 0) { continue; }
+                    output[k] = PredictProjectile(pointDefenseGuns[j].gun, target);
 
-                    var timeToAim = Vector3.Angle(pointDefenseGuns[j].gun.transform.forward, PredictProjectile(pointDefenseGuns[j].gun, target)) / (0.5f * (pointDefenseGuns[j].aimer.ElevationSpeed + pointDefenseGuns[j].aimer.TraverseSpeed));
+                    var timeToAim = Vector3.Angle(pointDefenseGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (pointDefenseGuns[j].aimer.ElevationSpeed + pointDefenseGuns[j].aimer.TraverseSpeed));
 
-                    distanceAfterAim[k] = (target.rigidbody.position + target.rigidbody.velocity * timeToAim + 0.5f * (Vector3)target.bodyData.acceleration * timeToAim * timeToAim - pointDefenseGuns[j].gun.transform.position).sqrMagnitude;
+                    timeAfterAim[k] = output[k].timeToHit + timeToAim;
                 }
 
-                var index = 0;
-                var closestDistance = Mathf.Infinity;
-                for (int l = 0; l < distanceAfterAim.Length; l++)
+                var index = -1;
+                var shortestTime = Mathf.Infinity;
+                for (int l = 0; l < timeAfterAim.Length; l++)
                 {
-                    if (distanceAfterAim[l] < closestDistance)
+                    if (timeAfterAim[l] < shortestTime)
                     {
                         index = l;
-                        closestDistance = distanceAfterAim[l];
+                        shortestTime = timeAfterAim[l];
                     }
                 }
-
                 pointDefenseGuns[j].target = targetDataList[index];
-                targetDataList.RemoveAt(index);
 
-                var predictedPosition = PredictProjectile(pointDefenseGuns[j].gun, pointDefenseGuns[j].target);
+                if (targetDataList.Count > pointDefenseGuns.Length)
+                {
+                    targetDataList.RemoveAt(index);
+                }
 
-                pointDefenseGuns[j].aimer.aimPosition = predictedPosition;
-
-                pointDefenseGuns[j].gun.FireSingleShot();
-
-                // shoot directly if laser
-                // shoot with prediction
+                pointDefenseGuns[j].aimer.aimPosition = output[index].predictedPosition;
+                if (pointDefenseGuns[j].aimer.isAimed)
+                {
+                    pointDefenseGuns[j].gun.FireSingleShot();
+                }
             }
         }
 
-        private Vector3 PredictProjectile(Gun linearLauncher, Body target)
+        private (Vector3 predictedPosition, float timeToHit) PredictProjectile(Gun gun, Body target)
         {
-            var position = linearLauncher.transform.position;
-            var velocity = linearLauncher.rigidbody.GetPointVelocity(position);
+            var position = gun.transform.position;
+            var velocity = gun.rigidbody.GetPointVelocity(position);
 
             var predictedPosition = position + velocity + 0.5f * (Vector3)body.bodyData.acceleration;
             var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
 
-            var timeToHit = (predictedTargetPosition - predictedPosition).magnitude / linearLauncher.muzzleVelocity;
-
+            var relitivePosition = predictedTargetPosition - predictedPosition;
             var relitiveVelocity = target.rigidbody.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
-            return target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit;
+            var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+
+            return (target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
+        }
+
+        public float TimeToHit(Vector3 relPosition, Vector3 relVelocity, float muzzleVelocity)
+        {
+            float velocitySquared = relVelocity.sqrMagnitude;
+            if (velocitySquared < 0.001f)
+                return 0f;
+
+            float a = velocitySquared - muzzleVelocity * muzzleVelocity;
+
+            //handle similar velocities
+            if (Mathf.Abs(a) < 0.001f)
+            {
+                float t = -relPosition.sqrMagnitude /
+                (
+                    2f * Vector3.Dot
+                    (
+                        relVelocity,
+                        relPosition
+                    )
+                );
+                return Mathf.Max(t, 0f); //don't shoot back in time
+            }
+
+            float b = 2f * Vector3.Dot(relVelocity, relPosition);
+            float c = relPosition.sqrMagnitude;
+            float determinant = b * b - 4f * a * c;
+
+            if (determinant > 0f)
+            { //determinant > 0; two intercept paths (most common)
+                float t1 = (-b + Mathf.Sqrt(determinant)) / (2f * a),
+                        t2 = (-b - Mathf.Sqrt(determinant)) / (2f * a);
+                if (t1 > 0f)
+                {
+                    if (t2 > 0f)
+                        return Mathf.Min(t1, t2); //both are positive
+                    else
+                        return t1; //only t1 is positive
+                }
+                else
+                    return Mathf.Max(t2, 0f); //don't shoot back in time
+            }
+            else if (determinant < 0f) //determinant < 0; no intercept path
+                return 0f;
+            else //determinant = 0; one intercept path, pretty much never happens
+                return Mathf.Max(-b / (2f * a), 0f); //don't shoot back in time
         }
     }
 }

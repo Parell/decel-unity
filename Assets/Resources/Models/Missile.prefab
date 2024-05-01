@@ -213,11 +213,11 @@ MonoBehaviour:
   body: {fileID: 5391425665080809202}
   rayHitLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
+    m_Bits: 65
   timeToLive: 60
   length: 4
   isThick: 1
-  diameter: 2
+  diameter: 4
   explodeOnImpact: 0
   explodeOnTimeout: 0
   showDebugVisuals: 0
@@ -271,7 +271,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 100
-    acceleration: 5
+    acceleration: 60
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}

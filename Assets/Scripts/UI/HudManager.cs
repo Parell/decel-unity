@@ -7,7 +7,6 @@ namespace Decel.UI
     public class HudManager : MonoBehaviour
     {
         [SerializeField] private Text velocityText;
-        [SerializeField] private Text velocityAxisText;
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
         private int referenceFrameValue;

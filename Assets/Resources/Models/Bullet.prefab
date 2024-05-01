@@ -115,11 +115,11 @@ MonoBehaviour:
   body: {fileID: 3264090851633551014}
   rayHitLayers:
     serializedVersion: 2
-    m_Bits: 4294967295
-  timeToLive: 10
-  length: 1
-  isThick: 0
-  diameter: 1
+    m_Bits: 65
+  timeToLive: 2
+  length: 5
+  isThick: 1
+  diameter: 5
   explodeOnImpact: 0
   explodeOnTimeout: 0
   showDebugVisuals: 0

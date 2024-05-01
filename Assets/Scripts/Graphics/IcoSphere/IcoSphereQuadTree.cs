@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -7,6 +8,7 @@ namespace Decel
 {
     public class IcoSphereQuadTree : MonoBehaviour
     {
+        [SerializeField] private float radius = 1;
         [SerializeField] private int startingRecursiveDepth = 1;
         [SerializeField] private Mesh mesh;
         private Dictionary<int, Triangle> faces;
@@ -26,20 +28,12 @@ namespace Decel
         private Vector2 atlasObservedTriangleA = new Vector2(898f / 4000f, 3222f / 4000f);
         private Vector2 atlasObservedTriangleB = new Vector2(1347f / 4000f, 1.0f);
         private Vector2 atlasObservedTriangleC = new Vector2(1795f / 4000f, 3222f / 4000f);
-        private int previousObservationCenter;
-
-        // Recursion Threshold
-        private const float r5Threshold = 400;
-        private const float r6Threshold = 100;
-
-        //Adjacency Search Radius
-        private const int r4AdjacencySearchRadius = 1;
-        private const int r5AdjacencySearchRadius = 2;
 
         private bool updateMesh;
+        private int latestIndex;
+        private Vector3 previousCameraLocalPosition;
+        private int targetDepth;
         private int priorDepth;
-        private int currentDistanceToSurface;
-        private int observerRecursiveDepth;
 
         private void Start()
         {
@@ -58,62 +52,77 @@ namespace Decel
         {
             updateMesh = false;
 
-            RaycastHit hit;
-            if (GetComponent<Collider>().Raycast(new Ray(cameraTransfrom.position, cameraTransfrom.forward), out hit, 1000))
-            {
-                observationCenter = hit.triangleIndex;
-            }
+            // use for scaled space?
+            // assumes sphere, inaccurate at low depths
+            //var currentDistanceToSurface = (int)Mathf.Clamp((transform.position - cameraTransfrom.position).magnitude - radius, 0, Mathf.Infinity);
 
-            // If the observation center has changed, update ring 1
-            if (observationCenter != previousObservationCenter)
-            {
-                observationGroup.Clear();
+            // var cameraLocalPosition = transform.InverseTransformPoint(cameraTransfrom.position);
+            // if (cameraLocalPosition != previousCameraLocalPosition)
+            // {
+            var temporaryFaces = new Dictionary<int, Triangle>();
 
-                foreach (var triangle in CoupledRingSearch(meshToIcoSphereMap[observationCenter], adjacencySearchRadius))
+            foreach (var triangle in faces.Values)
+            {
+                if (triangle.visible)
                 {
-                    observationGroup.Add(triangle.index);
+                    temporaryFaces.Add(triangle.index, triangle);
                 }
             }
-            previousObservationCenter = hit.triangleIndex;
 
-            currentDistanceToSurface = (int)(cameraTransfrom.position.magnitude - 100);
+            foreach (var triangle in temporaryFaces.Values)
+            {
+                var trianglePosition = transform.position + triangle.center * radius;
+                var distance = (trianglePosition - cameraTransfrom.position).magnitude;
 
-            if (currentDistanceToSurface >= r5Threshold)
-            {
-                observerRecursiveDepth = startingRecursiveDepth;
-                adjacencySearchRadius = r4AdjacencySearchRadius;
-            }
-            else if (currentDistanceToSurface < r5Threshold && currentDistanceToSurface >= r6Threshold)
-            {
-                observerRecursiveDepth = 1;
-                adjacencySearchRadius = r5AdjacencySearchRadius;
-            }
-
-            // Scan observation group for recursions.
-            foreach (int index in observationGroup)
-            {
-                // If the triangle is of a lesser depth than the observer,
-                if (faces[index].depth < observerRecursiveDepth)
+                if (distance >= 200)
                 {
-                    // Determine the differential
-                    int differential = observerRecursiveDepth - faces[index].depth;
+                    targetDepth = startingRecursiveDepth;
+                    //Debug.DrawLine(cameraTransfrom.position, trianglePosition);
+                }
+                if (distance < 200)
+                {
+                    targetDepth = startingRecursiveDepth + 1;
+                }
+                if (distance < 100)
+                {
+                    targetDepth = startingRecursiveDepth + 2;
+                }
+                if (distance < 50)
+                {
+                    targetDepth = startingRecursiveDepth + 3;
+                }
+                if (distance < 25)
+                {
+                    targetDepth = startingRecursiveDepth + 4;
+                }
 
-                    Debug.Log(differential);
-
-                    // Recurse the face and its descendants accordingly
-                    FecurseFaceAndDescendants(index, differential);
-                    // The mesh needs to be updated
+                if (triangle.depth < targetDepth)
+                {
+                    var diffrence = targetDepth - triangle.depth;
+                    RecurseFaceAndDescendants(triangle.index, diffrence);
                     updateMesh = true;
+                    continue;
                 }
 
-                if (priorDepth > observerRecursiveDepth)
-                {
-                    AscendToLevel(observerRecursiveDepth);
-                    updateMesh = true;
-                }
+                //Only works if you calculate and find all target depths before this is run, set target depth in triangle
+
+                // if (triangle.parent.d1.depth > targetDepth && triangle.parent.d2.depth > targetDepth && triangle.parent.d3.depth > targetDepth
+                // && triangle.parent.d4.depth > targetDepth)
+                // {
+                //     AscendFaceToDepth(triangle.index, targetDepth);
+                //     updateMesh = true;
+                //     continue;
+                // }
             }
 
-            priorDepth = observerRecursiveDepth;
+            if (priorDepth > targetDepth)
+            {
+                AscendToLevel(targetDepth); // Broken, ascends everything why?
+                updateMesh = true;
+            }
+            priorDepth = targetDepth;
+            // }
+            // previousCameraLocalPosition = cameraLocalPosition;
 
             if (updateMesh == true)
             {
@@ -122,158 +131,19 @@ namespace Decel
             }
         }
 
-        private void AscendToLevel(int targetDepth)
-        {
-            foreach (Triangle triangle in faces.Values)
-            {
-                // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
-                if (!triangle.visible || triangle.depth <= targetDepth) { continue; }
-                // If the triangle is below the taret depth, set it to invisible.
-                triangle.visible = false;
-                // Check adjacencies. The adjacencies must be at the same depth. Otherwise, for triangles at the edge
-                // of the observation region, We could set neighboring triangles at a lesser depth to invisible by accident.
-                if (triangle.a1.depth == triangle.depth)
-                {
-                    triangle.a1.visible = false;
-                }
-
-                if (triangle.a2.depth == triangle.depth)
-                {
-                    triangle.a2.visible = false;
-                }
-
-                if (triangle.a3.depth == triangle.depth)
-                {
-                    triangle.a3.visible = false;
-                }
-
-                // Find the parent at the target depth.
-                int currentDepth = triangle.depth;
-                Triangle currentTriangle = triangle;
-                while (currentDepth > targetDepth)
-                {
-                    Triangle parent = currentTriangle.parent;
-                    currentTriangle = parent;
-                    currentDepth = parent.depth;
-                }
-                // Set the parent to visible
-                currentTriangle.visible = true;
-            }
-        }
-
-        // Recurse a single face of the icosphere, and all of its descendants for N generations.
-        // For example, for N=1, we will recurse the face and all of its direct descendants.
-        // For N=2, we will recurse the face, its direct descendants, and its "grand-descendants."
-        public void FecurseFaceAndDescendants(int index, int targetGeneration)
-        {
-            recurseSingleFaceAndDescendants(index, 0, targetGeneration);
-        }
-
-        private void recurseSingleFaceAndDescendants(int index, int currentGeneration, int targetGeneration)
-        {
-            if (currentGeneration < targetGeneration)
-            {
-                // Recurse this face.
-                RecurseFace(index);
-
-                // Recurse descendants.
-                recurseSingleFaceAndDescendants(faces[index].d1.index, currentGeneration + 1, targetGeneration);
-                recurseSingleFaceAndDescendants(faces[index].d2.index, currentGeneration + 1, targetGeneration);
-                recurseSingleFaceAndDescendants(faces[index].d3.index, currentGeneration + 1, targetGeneration);
-                recurseSingleFaceAndDescendants(faces[index].d4.index, currentGeneration + 1, targetGeneration);
-            }
-        }
-
         private void CreateIcoSphere()
         {
             faces = new Dictionary<int, Triangle>();
 
             CreateUnitIcosahedron();
+            latestIndex = faces.Count;
 
             for (int i = 0; i < startingRecursiveDepth; i++)
             {
-                UniformlyRecurseIcoSphere();
+                UniformlyRecurse();
             }
 
             PurgeAncestry();
-        }
-
-        private void GetMeshData()
-        {
-            vertices = new List<Vector3>();
-            triangles = new List<int>();
-            UV = new List<Vector2>();
-
-            meshToIcoSphereMap = new Dictionary<int, Triangle>();
-            IcoSphereToUVMap = new Dictionary<int, int>();
-
-            int currentMeshTriangle = 0;
-
-            foreach (var triangle in faces.Values)
-            {
-                // if the triangle is not visible, do not render it
-                if (!triangle.visible)
-                {
-                    continue;
-                }
-
-                vertices.Add(100 * new Vector3(triangle.v1.x, triangle.v1.y, triangle.v1.z));
-                vertices.Add(100 * new Vector3(triangle.v2.x, triangle.v2.y, triangle.v2.z));
-                vertices.Add(100 * new Vector3(triangle.v3.x, triangle.v3.y, triangle.v3.z));
-
-                // maintain a mapping of mesh triangle indices to abstract triangle indices
-                meshToIcoSphereMap.Add(currentMeshTriangle, triangle);
-
-                triangles.Add(currentMeshTriangle * 3);
-                triangles.Add((currentMeshTriangle * 3) + 1);
-                triangles.Add((currentMeshTriangle * 3) + 2);
-
-                // create a mapping from the abstract triangle index to the UV index
-                IcoSphereToUVMap.Add(triangle.index, UV.Count);
-
-                // set UVs, maintaining track of which triangle corresponds to which UV index
-                UV.Add(atlasUnobservedTriangleA);
-                UV.Add(atlasUnobservedTriangleB);
-                UV.Add(atlasUnobservedTriangleC);
-
-                currentMeshTriangle++;
-            }
-        }
-
-        private void CreateMesh()
-        {
-            if (vertices.Count > 65534)
-            {
-                Debug.Log("Max 16bit vertex count of 65534 excceded by " + (vertices.Count - 65534));
-            }
-
-            mesh.Clear();
-            mesh.indexFormat = IndexFormat.UInt16;
-            mesh.vertices = vertices.ToArray();
-            mesh.triangles = triangles.ToArray();
-            mesh.uv = UV.ToArray();
-            GetComponent<MeshCollider>().sharedMesh = mesh;
-        }
-
-        // this purges any triangles which are not currently visible, freeing up memory
-        // this should only be called at the completion of construction, 
-        // when the icosphere is of a uniform recursive depth, will break if called after asymmetric recursion
-        private void PurgeAncestry()
-        {
-            var facesToPurge = new List<int>();
-
-            foreach (var triangle in faces.Values)
-            {
-                if (!triangle.visible)
-                {
-                    facesToPurge.Add(triangle.index);
-                }
-            }
-
-            foreach (var face in facesToPurge)
-            {
-                faces.Remove(face);
-            }
         }
 
         private void CreateUnitIcosahedron()
@@ -423,11 +293,112 @@ namespace Decel
             return new Vector3(vector.x / length, vector.y / length, vector.z / length);
         }
 
+        // this purges any triangles which are not currently visible, freeing up memory
+        // this should only be called at the completion of construction, 
+        // when the icosphere is of a uniform recursive depth, will break if called after asymmetric recursion
+        private void PurgeAncestry()
+        {
+            var facesToPurge = new List<int>();
+
+            foreach (var triangle in faces.Values)
+            {
+                if (!triangle.visible)
+                {
+                    facesToPurge.Add(triangle.index);
+                }
+            }
+
+            foreach (var face in facesToPurge)
+            {
+                faces.Remove(face);
+            }
+        }
+
+        private void GetMeshData()
+        {
+            vertices = new List<Vector3>();
+            triangles = new List<int>();
+            UV = new List<Vector2>();
+
+            meshToIcoSphereMap = new Dictionary<int, Triangle>();
+            IcoSphereToUVMap = new Dictionary<int, int>();
+
+            int currentMeshTriangle = 0;
+
+            foreach (var triangle in faces.Values)
+            {
+                // if the triangle is not visible, do not render it
+                if (!triangle.visible)
+                {
+                    continue;
+                }
+
+                vertices.Add(radius * new Vector3(triangle.v1.x, triangle.v1.y, triangle.v1.z));
+                vertices.Add(radius * new Vector3(triangle.v2.x, triangle.v2.y, triangle.v2.z));
+                vertices.Add(radius * new Vector3(triangle.v3.x, triangle.v3.y, triangle.v3.z));
+
+                // maintain a mapping of mesh triangle indices to abstract triangle indices
+                meshToIcoSphereMap.Add(currentMeshTriangle, triangle);
+
+                triangles.Add(currentMeshTriangle * 3);
+                triangles.Add((currentMeshTriangle * 3) + 1);
+                triangles.Add((currentMeshTriangle * 3) + 2);
+
+                // create a mapping from the abstract triangle index to the UV index
+                IcoSphereToUVMap.Add(triangle.index, UV.Count);
+
+                // set UVs, maintaining track of which triangle corresponds to which UV index
+                UV.Add(atlasUnobservedTriangleA);
+                UV.Add(atlasUnobservedTriangleB);
+                UV.Add(atlasUnobservedTriangleC);
+
+                currentMeshTriangle++;
+            }
+        }
+
+        private void CreateMesh()
+        {
+            if (vertices.Count > 65534)
+            {
+                Debug.Log("Max 16bit vertex count of 65534 excceded by " + (vertices.Count - 65534));
+            }
+
+            mesh.Clear();
+            mesh.indexFormat = IndexFormat.UInt32;
+            mesh.vertices = vertices.ToArray();
+            mesh.triangles = triangles.ToArray();
+            mesh.uv = UV.ToArray();
+            GetComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        private Vector3 Midpoint(Vector3 p1, Vector3 p2)
+        {
+            return new Vector3((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f, (p1.z + p2.z) / 2f);
+        }
+
+        private void UniformlyRecurse()
+        {
+            var temporaryFaces = new Dictionary<int, Triangle>();
+
+            foreach (var triangle in faces.Values)
+            {
+                if (triangle.visible)
+                {
+                    temporaryFaces.Add(triangle.index, triangle);
+                }
+            }
+
+            foreach (var triangle in temporaryFaces.Values)
+            {
+                RecurseFace(triangle.index);
+            }
+        }
+
         private void RecurseFace(int index)
         {
             var recurseFace = faces[index];
 
-            // if it has desendents then simly turn off current and turn on desendants
+            // if it has desendents then simply turn off current and turn on decendants
             if (recurseFace.d1 != null || recurseFace.d2 != null || recurseFace.d3 != null || recurseFace.d4 != null)
             {
                 recurseFace.visible = false;
@@ -439,7 +410,6 @@ namespace Decel
             }
 
             var nextDepth = recurseFace.depth + 1;
-            var latestIndex = faces.Count;
 
             // midpoint a, between v1 and v2, projected to the unit sphere
             // midpoint b, between v2 and v3, projected to the unit sphere
@@ -477,27 +447,91 @@ namespace Decel
             recurseFace.visible = false;
         }
 
-        private Vector3 Midpoint(Vector3 p1, Vector3 p2)
+        // Recurse a single face of the icosphere, and all of its descendants for N generations.
+        // For example, for N=1, we will recurse the face and all of its direct descendants.
+        // For N=2, we will recurse the face, its direct descendants, and its "grand-descendants."
+        public void RecurseFaceAndDescendants(int index, int targetGeneration)
         {
-            return new Vector3((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f, (p1.z + p2.z) / 2f);
+            RecurseSingleFaceAndDescendants(index, 0, targetGeneration);
         }
 
-        private void UniformlyRecurseIcoSphere()
+        private void RecurseSingleFaceAndDescendants(int index, int currentGeneration, int targetGeneration)
         {
-            var temporaryFaces = new Dictionary<int, Triangle>();
+            if (currentGeneration < targetGeneration)
+            {
+                // Recurse this face.
+                RecurseFace(index);
 
+                // Recurse descendants.
+                RecurseSingleFaceAndDescendants(faces[index].d1.index, currentGeneration + 1, targetGeneration);
+                RecurseSingleFaceAndDescendants(faces[index].d2.index, currentGeneration + 1, targetGeneration);
+                RecurseSingleFaceAndDescendants(faces[index].d3.index, currentGeneration + 1, targetGeneration);
+                RecurseSingleFaceAndDescendants(faces[index].d4.index, currentGeneration + 1, targetGeneration);
+            }
+        }
+
+        private void AscendToLevel(int targetDepth)
+        {
             foreach (var triangle in faces.Values)
             {
-                if (triangle.visible)
+                // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
+                if (!triangle.visible || triangle.depth <= targetDepth) { continue; }
+                // If the triangle is below the taret depth, set it to invisible.
+                triangle.visible = false;
+                // Check adjacencies. The adjacencies must be at the same depth. Otherwise, for triangles at the edge
+                // of the observation region, We could set neighboring triangles at a lesser depth to invisible by accident.
+                if (triangle.a1.depth == triangle.depth)
                 {
-                    temporaryFaces.Add(triangle.index, triangle);
+                    triangle.a1.visible = false;
                 }
-            }
 
-            foreach (var triangle in temporaryFaces.Values)
-            {
-                RecurseFace(triangle.index);
+                if (triangle.a2.depth == triangle.depth)
+                {
+                    triangle.a2.visible = false;
+                }
+
+                if (triangle.a3.depth == triangle.depth)
+                {
+                    triangle.a3.visible = false;
+                }
+
+                // Find the parent at the target depth, recursive moves up tree
+                var currentDepth = triangle.depth;
+                var currentTriangle = triangle;
+                while (currentDepth > targetDepth)
+                {
+                    var parent = currentTriangle.parent;
+                    currentTriangle = parent;
+                    currentDepth = parent.depth;
+                }
+                // Set the parent to visible
+                currentTriangle.visible = true;
             }
+        }
+
+        private void AscendFaceToDepth(int index, int targetDepth)
+        {
+            var triangle = faces[index];
+
+            // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
+            if (!triangle.visible || triangle.depth <= targetDepth) { return; }
+            // If the triangle is below the taret depth, set it to invisible.
+            triangle.visible = false;
+            // Check adjacencies. The adjacencies must be at the same depth. Otherwise, for triangles at the edge
+            // of the observation region, We could set neighboring triangles at a lesser depth to invisible by accident.
+
+
+            // Find the parent at the target depth, recursive moves up tree
+            var currentDepth = triangle.depth;
+            var currentTriangle = triangle;
+            while (currentDepth > targetDepth)
+            {
+                var parent = currentTriangle.parent;
+                currentTriangle = parent;
+                currentDepth = parent.depth;
+            }
+            // Set the parent to visible
+            currentTriangle.visible = true;
         }
 
         // 1: descendant has co-descendants of matching recursive depth, co-descendants will be the descendants of the parent triangle’s adjacencies
@@ -831,138 +865,138 @@ namespace Decel
             return adjacency;
         }
 
-        private HashSet<Triangle> CoupledRingSearch(Triangle center, int radius)
-        {
-            // Initialize Collections
-            HashSet<Triangle> adjacencies = new HashSet<Triangle>();
-            HashSet<Triangle> ring1 = new HashSet<Triangle>();
-            HashSet<Triangle> ring2 = new HashSet<Triangle>();
+        // private HashSet<Triangle> CoupledRingSearch(Triangle center, int radius)
+        // {
+        //     // Initialize Collections
+        //     HashSet<Triangle> adjacencies = new HashSet<Triangle>();
+        //     HashSet<Triangle> ring1 = new HashSet<Triangle>();
+        //     HashSet<Triangle> ring2 = new HashSet<Triangle>();
 
-            // Add the origin to the collection of all adjacencies and make it ring 1
-            adjacencies.Add(center);
-            ring1.Add(center);
+        //     // Add the origin to the collection of all adjacencies and make it ring 1
+        //     adjacencies.Add(center);
+        //     ring1.Add(center);
 
-            // Begin coupled ring search
-            Ring1Search(adjacencies, ring1, ring2, radius, 0);
+        //     // Begin coupled ring search
+        //     Ring1Search(adjacencies, ring1, ring2, radius, 0);
 
-            return adjacencies;
-        }
+        //     return adjacencies;
+        // }
 
-        // Search ring 1 for adjacencies.
-        private void Ring1Search(HashSet<Triangle> allAdjacencies, HashSet<Triangle> ring1, HashSet<Triangle> ring2, int radius, int currentBreadth)
-        {
-            // If we have not yet reached the search radius,
-            if (currentBreadth < radius)
-            {
-                // Set up a buffer
-                HashSet<Triangle> buffer = new HashSet<Triangle>();
+        // // Search ring 1 for adjacencies.
+        // private void Ring1Search(HashSet<Triangle> allAdjacencies, HashSet<Triangle> ring1, HashSet<Triangle> ring2, int radius, int currentBreadth)
+        // {
+        //     // If we have not yet reached the search radius,
+        //     if (currentBreadth < radius)
+        //     {
+        //         // Set up a buffer
+        //         HashSet<Triangle> buffer = new HashSet<Triangle>();
 
-                // For each triangle in ring 1,
-                foreach (Triangle t in ring1)
-                {
-                    // Add adjacencies (duplicates will be skipped).
-                    if (t.a1.visible)
-                    {
-                        // Add adjacency 1 to all adjacencies.
-                        allAdjacencies.Add(t.a1);
+        //         // For each triangle in ring 1,
+        //         foreach (Triangle t in ring1)
+        //         {
+        //             // Add adjacencies (duplicates will be skipped).
+        //             if (t.a1.visible)
+        //             {
+        //                 // Add adjacency 1 to all adjacencies.
+        //                 allAdjacencies.Add(t.a1);
 
-                        // If adjacency 1 is not present in ring 2, save it to be added to the next ring 2.
-                        if (!ring2.Contains(t.a1))
-                        {
-                            // Save adjacency 1 to be added to Ring 2.
-                            buffer.Add(t.a1);
-                        }
-                    }
-                    if (t.a2.visible)
-                    {
-                        // Add adjacency 2 to all adjacencies.
-                        allAdjacencies.Add(t.a2);
+        //                 // If adjacency 1 is not present in ring 2, save it to be added to the next ring 2.
+        //                 if (!ring2.Contains(t.a1))
+        //                 {
+        //                     // Save adjacency 1 to be added to Ring 2.
+        //                     buffer.Add(t.a1);
+        //                 }
+        //             }
+        //             if (t.a2.visible)
+        //             {
+        //                 // Add adjacency 2 to all adjacencies.
+        //                 allAdjacencies.Add(t.a2);
 
-                        // If adjacency 2 is not present in ring 2, save it to be added to the next ring 2.
-                        if (!ring2.Contains(t.a2))
-                        {
-                            // Save adjacency 2 to be added to Ring 2.
-                            buffer.Add(t.a2);
-                        }
-                    }
-                    if (t.a3.visible)
-                    {
-                        // Add adjacency 3 to all adjacencies.
-                        allAdjacencies.Add(t.a3);
+        //                 // If adjacency 2 is not present in ring 2, save it to be added to the next ring 2.
+        //                 if (!ring2.Contains(t.a2))
+        //                 {
+        //                     // Save adjacency 2 to be added to Ring 2.
+        //                     buffer.Add(t.a2);
+        //                 }
+        //             }
+        //             if (t.a3.visible)
+        //             {
+        //                 // Add adjacency 3 to all adjacencies.
+        //                 allAdjacencies.Add(t.a3);
 
-                        // If adjacency 3 is not present in ring 2, save it to be added to the next ring 2.
-                        if (!ring2.Contains(t.a3))
-                        {
-                            // Save adjacency 3 to be added to Ring 2.
-                            buffer.Add(t.a3);
-                        }
-                    }
-                }
+        //                 // If adjacency 3 is not present in ring 2, save it to be added to the next ring 2.
+        //                 if (!ring2.Contains(t.a3))
+        //                 {
+        //                     // Save adjacency 3 to be added to Ring 2.
+        //                     buffer.Add(t.a3);
+        //                 }
+        //             }
+        //         }
 
-                // Now that we are done with the old Ring 2, we can clear it and reset it to the new ring 2.
-                ring2.Clear();
-                ring2 = buffer;
+        //         // Now that we are done with the old Ring 2, we can clear it and reset it to the new ring 2.
+        //         ring2.Clear();
+        //         ring2 = buffer;
 
-                // Initiate Ring 2 Search.
-                Ring2Search(allAdjacencies, ring1, ring2, radius, currentBreadth + 1);
-            }
-        }
+        //         // Initiate Ring 2 Search.
+        //         Ring2Search(allAdjacencies, ring1, ring2, radius, currentBreadth + 1);
+        //     }
+        // }
 
-        // Search Ring 2 for adjacencies.
-        private void Ring2Search(HashSet<Triangle> allAdjacencies, HashSet<Triangle> ring1, HashSet<Triangle> ring2, int radius, int currentBreadth)
-        {
-            // If we have not yet reached the search radius,
-            if (currentBreadth < radius)
-            {
-                // Set up a buffer
-                HashSet<Triangle> buffer = new HashSet<Triangle>();
+        // // Search Ring 2 for adjacencies.
+        // private void Ring2Search(HashSet<Triangle> allAdjacencies, HashSet<Triangle> ring1, HashSet<Triangle> ring2, int radius, int currentBreadth)
+        // {
+        //     // If we have not yet reached the search radius,
+        //     if (currentBreadth < radius)
+        //     {
+        //         // Set up a buffer
+        //         HashSet<Triangle> buffer = new HashSet<Triangle>();
 
-                // For each triangle in ring 2,
-                foreach (Triangle t in ring2)
-                {
-                    // Add adjacencies (duplicates will be skipped).
-                    if (t.a1.visible)
-                    {
-                        // Add adjacency 1 to all adjacencies.
-                        allAdjacencies.Add(t.a1);
+        //         // For each triangle in ring 2,
+        //         foreach (Triangle t in ring2)
+        //         {
+        //             // Add adjacencies (duplicates will be skipped).
+        //             if (t.a1.visible)
+        //             {
+        //                 // Add adjacency 1 to all adjacencies.
+        //                 allAdjacencies.Add(t.a1);
 
-                        // If adjacency 1 is not present in ring 1, save it to be added to the next ring 1.
-                        if (!ring1.Contains(t.a1))
-                        {
-                            buffer.Add(t.a1);
-                        }
-                    }
-                    if (t.a2.visible)
-                    {
-                        // Add adjacency 2 to all adjacencies.
-                        allAdjacencies.Add(t.a2);
+        //                 // If adjacency 1 is not present in ring 1, save it to be added to the next ring 1.
+        //                 if (!ring1.Contains(t.a1))
+        //                 {
+        //                     buffer.Add(t.a1);
+        //                 }
+        //             }
+        //             if (t.a2.visible)
+        //             {
+        //                 // Add adjacency 2 to all adjacencies.
+        //                 allAdjacencies.Add(t.a2);
 
-                        // If adjacency 2 is not present in ring 1, save it to be added to the next ring 1.
-                        if (!ring1.Contains(t.a2))
-                        {
-                            buffer.Add(t.a2);
-                        }
-                    }
-                    if (t.a3.visible)
-                    {
-                        // Add adjacency 3 to all adjacencies.
-                        allAdjacencies.Add(t.a3);
+        //                 // If adjacency 2 is not present in ring 1, save it to be added to the next ring 1.
+        //                 if (!ring1.Contains(t.a2))
+        //                 {
+        //                     buffer.Add(t.a2);
+        //                 }
+        //             }
+        //             if (t.a3.visible)
+        //             {
+        //                 // Add adjacency 3 to all adjacencies.
+        //                 allAdjacencies.Add(t.a3);
 
-                        // If adjacency 3 is not present in ring 1, save it to be added to the next ring 1.
-                        if (!ring1.Contains(t.a3))
-                        {
-                            buffer.Add(t.a3);
-                        }
-                    }
-                }
+        //                 // If adjacency 3 is not present in ring 1, save it to be added to the next ring 1.
+        //                 if (!ring1.Contains(t.a3))
+        //                 {
+        //                     buffer.Add(t.a3);
+        //                 }
+        //             }
+        //         }
 
-                // Now that we are done with the old ring 1, we can clear it and reset it to the new ring 1.
-                ring1.Clear();
-                ring1 = buffer;
+        //         // Now that we are done with the old ring 1, we can clear it and reset it to the new ring 1.
+        //         ring1.Clear();
+        //         ring1 = buffer;
 
-                // Initialize Ring 1 search
-                Ring1Search(allAdjacencies, ring1, ring2, radius, currentBreadth + 1);
-            }
-        }
+        //         // Initialize Ring 1 search
+        //         Ring1Search(allAdjacencies, ring1, ring2, radius, currentBreadth + 1);
+        //     }
+        // }
     }
 }

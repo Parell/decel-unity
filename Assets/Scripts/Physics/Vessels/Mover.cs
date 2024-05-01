@@ -1,3 +1,5 @@
+using System;
+//using MathNet.Numerics.LinearAlgebra;
 using UnityEngine;
 
 namespace Decel
@@ -18,11 +20,13 @@ namespace Decel
         private Vector3 lastVelocity;
         private Body body;
         private new Rigidbody rigidbody;
+        private Thruster[] thrusters;
 
         private void Start()
         {
             body = GetComponent<Body>();
             rigidbody = body.rigidbody;
+            thrusters = GetComponentsInChildren<Thruster>();
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
 
@@ -51,6 +55,37 @@ namespace Decel
             }
 
             body.AddForce(transform.TransformVector(force));
+
+            float[,] trusterMatrix = new float[6, thrusters.Length];
+
+            // A, int[,] numbers = { {force x, force y, force z, torque x, torque y, torque z}, thrusters.count... }; // populate matrix
+            for (int i = 0; i < thrusters.Length; i++)
+            {
+                trusterMatrix[0, i] = thrusters[i].force.x;
+                trusterMatrix[1, i] = thrusters[i].force.y;
+                trusterMatrix[2, i] = thrusters[i].force.z;
+                trusterMatrix[3, i] = thrusters[i].torque.x;
+                trusterMatrix[4, i] = thrusters[i].torque.x;
+                trusterMatrix[5, i] = thrusters[i].torque.x;
+            }
+
+            // B, put target data in a simular [6,1] matrix {force x, force y, force z, torque x, torque y, torque z}
+            float[,] targetMatrix = new float[6, 1];
+
+            targetMatrix[0, 0] = force.x;
+            targetMatrix[1, 0] = force.y;
+            targetMatrix[2, 0] = force.z;
+            targetMatrix[3, 0] = torque.x;
+            targetMatrix[4, 0] = torque.x;
+            targetMatrix[5, 0] = torque.x;
+
+
+
+            //solve a system of equations with least squares linear optimization using A & B matricies
+
+            // should approuch or minimize error
+
+            // with bounds for max and min thrusts?
         }
 
         private void UpdateRotation()

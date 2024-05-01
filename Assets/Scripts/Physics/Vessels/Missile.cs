@@ -197,8 +197,6 @@ namespace Decel
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
             mover.translation = rcs.normalized;
-
-            // Move projectile
         }
 
         public float ClosestTimeToCPA(Vector3 relPosition, Vector3 relVelocity, Vector3 relAcceleration, float maxTime)
@@ -260,15 +258,6 @@ namespace Decel
         {
             return position + (velocity * time) + (0.5f * acceleration * Mathf.Pow(time, 2f));
         }
-
-        // private void OnCollisionEnter(Collision collision)
-        // {
-        //     if (collision.relativeVelocity.magnitude > 50f)
-        //     {
-        //         PhysicsManager.Instance.RemoveBody(body);
-        //         Destroy(gameObject);
-        //     }
-        // }
 
         public float SolveTime(float distance, float acceleration, float vel)
         {
