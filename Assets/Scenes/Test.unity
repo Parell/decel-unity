@@ -170,7 +170,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 100
-  startingRecursiveDepth: 1
+  startingRecursiveDepth: 0
   mesh: {fileID: 0}
   observationCenter: 0
   adjacencySearchRadius: 0
