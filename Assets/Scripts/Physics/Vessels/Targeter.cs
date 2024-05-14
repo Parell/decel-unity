@@ -23,14 +23,14 @@ namespace Decel
         [SerializeField] private Body linearTarget;
         [SerializeField] private LayerMask layerMask;
 
-        private Transform cameraTransform;
+        private Camera mainCamera;
         private Mover mover;
         private Vessel vessel;
         private Body body;
 
         private void Start()
         {
-            cameraTransform = Camera.main.transform;
+            mainCamera = Camera.main;
             mover = GetComponent<Mover>();
             vessel = GetComponent<Vessel>();
             body = GetComponent<Body>();
@@ -38,15 +38,41 @@ namespace Decel
 
         private void FixedUpdate()
         {
+            var bodies = PhysicsManager.bodies;
+            var targets = new List<Body>();
+
+            for (int i = 0; i < bodies.Count; i++)
+            {
+                if (bodies[i] == body || bodies[i].bodyData.type == BodyType.Bullet || bodies[i].bodyData.type == BodyType.Celestial) { continue; }
+
+                targets.Add(bodies[i]);
+            }
+
+            var closestDistance = Mathf.Infinity;
+            for (int j = 0; j < targets.Count; j++)
+            {
+                var viewportPosition = mainCamera.WorldToViewportPoint(targets[j].rigidbody.position);
+
+                if (viewportPosition.z < 0) { continue; }
+
+                var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
+
+                if (distance < closestDistance)
+                {
+                    linearTarget = targets[j];
+                    closestDistance = distance;
+                }
+            }
+
             if (vessel.canFireLinear)
             {
                 FireLinear();
 
-                if (PhysicsManager.timeScaleIndex != 1)
-                {
-                    PhysicsManager.timeScaleIndex = 1;
-                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
-                }
+                // if (PhysicsManager.timeScaleIndex != 1)
+                // {
+                //     PhysicsManager.timeScaleIndex = 1;
+                //     PhysicsManager.timeScale = PhysicsManager.timeScales[1];
+                // }
             }
 
             if (vessel.canFireMissile)
@@ -59,8 +85,6 @@ namespace Decel
 
         private void FireLinear()
         {
-            //SearchForTargets()
-
             if (linearTarget == null)
             {
                 for (int i = 0; i < linearGuns.Length; i++)
@@ -74,7 +98,7 @@ namespace Decel
                 {
                     var predictedPosition = PredictProjectile(linearGuns[i], linearTarget);
 
-                    mover.targetRotation = Quaternion.LookRotation((predictedPosition.predictedPosition - body.rigidbody.position).normalized, cameraTransform.up);
+                    mover.targetRotation = Quaternion.LookRotation((predictedPosition.predictedPosition - body.rigidbody.position).normalized, mainCamera.transform.up);
 
                     linearGuns[i].FireSingleShot();
                 }
@@ -93,7 +117,7 @@ namespace Decel
 
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies[i].bodyData.type == BodyType.Missile || bodies[i].bodyData.type == BodyType.Vessel)
+                if (bodies[i].bodyData.type == BodyType.Missile)
                 {
                     int range = 1000 * 1000;
                     var distance = (bodies[i].rigidbody.position - body.rigidbody.position).sqrMagnitude;
@@ -115,7 +139,7 @@ namespace Decel
                 {
                     var target = targetDataList[k];
 
-                    if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue; }
+                    //if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue; }
 
                     output[k] = PredictProjectile(pointDefenseGuns[j].gun, target);
 

@@ -153,8 +153,6 @@ namespace Decel
             }
             else
             {
-                //move bullet
-
                 var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.position, (Vector3)body.bodyData.velocity, deltaTime);
 
                 if (hitSomething)

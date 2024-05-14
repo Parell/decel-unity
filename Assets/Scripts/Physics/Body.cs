@@ -90,6 +90,7 @@ namespace Decel
         public void AddForce(Vector3 force)
         {
             var acceleration = force / (float)bodyData.mass;
+            var timeScale = PhysicsManager.timeScale;
 
             if (this == PhysicsManager.mainBody)
             {
@@ -99,7 +100,7 @@ namespace Decel
 
                     if (body.rigidbody.isKinematic)
                     {
-                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime;
+                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
                     }
                     else
                     {
@@ -111,7 +112,7 @@ namespace Decel
             {
                 if (rigidbody.isKinematic)
                 {
-                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
+                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
                 }
                 else
                 {

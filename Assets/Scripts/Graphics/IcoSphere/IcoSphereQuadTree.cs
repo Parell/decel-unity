@@ -17,10 +17,7 @@ namespace Decel
         private List<Vector2> UV;
         private Dictionary<int, Triangle> meshToIcoSphereMap;
         private Dictionary<int, int> IcoSphereToUVMap;
-        [SerializeField] private int observationCenter;
-        [SerializeField] private int adjacencySearchRadius;
         private Transform cameraTransfrom;
-
         private Vector2 atlasUnobservedTriangleA = new Vector2(0.0f, 3222f / 4000f);
         private Vector2 atlasUnobservedTriangleB = new Vector2(449f / 4000f, 1.0f);
         private Vector2 atlasUnobservedTriangleC = new Vector2(898f / 4000f, 3222f / 4000f);
@@ -55,39 +52,37 @@ namespace Decel
 
                 foreach (var triangle in faces.Values)
                 {
-                    if (triangle.visible)
+                    if (!triangle.visible) { continue; }
+
+                    var trianglePosition = triangle.center * radius;
+                    var distance = (trianglePosition - cameraLocalPosition).magnitude;
+
+                    if (distance >= 400)
                     {
-                        var trianglePosition = transform.position + triangle.center * radius;
-                        var distance = (trianglePosition - cameraTransfrom.position).magnitude;
-
-                        if (distance >= 400)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth;
-                            //Debug.DrawLine(cameraTransfrom.position, trianglePosition);
-                        }
-                        if (distance < 400)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth + 1;
-                        }
-                        if (distance < 200)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth + 2;
-                        }
-                        if (distance < 100)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth + 3;
-                        }
-                        if (distance < 50)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth + 4;
-                        }
-                        if (distance < 25)
-                        {
-                            triangle.wantedDepth = startingRecursiveDepth + 5;
-                        }
-
-                        temporaryFaces.Add(triangle.index, triangle);
+                        triangle.wantedDepth = startingRecursiveDepth;
                     }
+                    if (distance < 400)
+                    {
+                        triangle.wantedDepth = startingRecursiveDepth + 1;
+                    }
+                    if (distance < 200)
+                    {
+                        triangle.wantedDepth = startingRecursiveDepth + 2;
+                    }
+                    if (distance < 100)
+                    {
+                        triangle.wantedDepth = startingRecursiveDepth + 3;
+                    }
+                    if (distance < 50)
+                    {
+                        triangle.wantedDepth = startingRecursiveDepth + 4;
+                    }
+                    if (distance < 25)
+                    {
+                        triangle.wantedDepth = startingRecursiveDepth + 5;
+                    }
+
+                    temporaryFaces.Add(triangle.index, triangle);
                 }
 
                 foreach (var triangle in temporaryFaces.Values)
@@ -105,7 +100,7 @@ namespace Decel
                         if (triangle.parent.d1.depth > triangle.parent.d1.wantedDepth && triangle.parent.d2.depth > triangle.parent.d2.wantedDepth
                         && triangle.parent.d3.depth > triangle.parent.d3.wantedDepth && triangle.parent.d4.depth > triangle.parent.d4.wantedDepth)
                         {
-                            AscendFace(triangle.index, triangle.depth - 1);
+                            AscendFace(triangle.index);
                             updateMesh = true;
                             continue;
                         }
@@ -114,11 +109,40 @@ namespace Decel
             }
             previousCameraLocalPosition = cameraLocalPosition;
 
+            foreach (var triangle in faces.Values)
+            {
+                if (!triangle.visible) { continue; }
+
+                // dosent work cause as we fill out the layers the ajacency isant based on visable ajacencies
+                if (triangle.depth > GetVisableParent(triangle.a1).depth || triangle.depth > GetVisableParent(triangle.a2).depth || triangle.depth > GetVisableParent(triangle.a3).depth)
+                {
+                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
+                }
+            }
+
             if (updateMesh == true)
             {
                 GetMeshData();
                 CreateMesh();
             }
+        }
+
+        private Triangle GetVisableParent(Triangle triangle)
+        {
+            //Search up till you find a visable parent of ajacencies
+            //Search down till you find a visable parent of decendence/
+
+            if (triangle.visible) { return triangle; }
+            //if (triangle.d1 != null || triangle.d2 != null || triangle.d3 != null || triangle.d4 != null) { return triangle; }
+
+            var currentTriangle = triangle;
+            for (int i = 0; i < triangle.depth - startingRecursiveDepth; i++)
+            {
+                currentTriangle = triangle.parent;
+                if (currentTriangle.visible) { return currentTriangle; }
+            }
+
+            return currentTriangle;
         }
 
         private void CreateIcoSphere()
@@ -284,7 +308,7 @@ namespace Decel
         }
 
         // this purges any triangles which are not currently visible, freeing up memory
-        // this should only be called at the completion of construction, 
+        // this should only be called at the completion of construction,
         // when the icosphere is of a uniform recursive depth, will break if called after asymmetric recursion
         private void PurgeAncestry()
         {
@@ -460,26 +484,17 @@ namespace Decel
             }
         }
 
-        private void AscendFace(int index, int targetDepth)
+        // currently goes down 1 depth, make it do multiple
+        private void AscendFace(int index)
         {
             var triangle = faces[index];
 
             // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
-            if (!triangle.visible || triangle.depth <= targetDepth) { return; }
+            if (!triangle.visible || triangle.depth <= triangle.depth - 1) { return; }
             // If the triangle is below the taret depth, set it to invisible.
             triangle.visible = false;
 
-            // Find the parent at the target depth, recursive moves up tree
-            var currentDepth = triangle.depth;
-            var currentTriangle = triangle;
-            while (currentDepth > targetDepth)
-            {
-                var parent = currentTriangle.parent;
-                currentTriangle = parent;
-                currentDepth = parent.depth;
-            }
-            // Set the parent to visible
-            currentTriangle.visible = true;
+            triangle.parent.visible = true;
         }
 
         // 1: descendant has co-descendants of matching recursive depth, co-descendants will be the descendants of the parent triangle’s adjacencies
@@ -527,7 +542,7 @@ namespace Decel
                 // if we have reached a more shallow depth, this triangle is t's neighbor
                 t.a1 = deepestDescendantOfParentalNeighbor1;
 
-                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update  
+                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update
                 // it's adjacency is at a level more shallow than t
             }
             else
@@ -596,7 +611,7 @@ namespace Decel
                 // if we have reached a more shallow depth, this triangle is t's neighbor
                 t.a1 = deepestDescendantOfParentalNeighbor1;
 
-                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update  
+                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update
                 // it's adjacency is at a level more shallow than t
             }
             else
@@ -665,7 +680,7 @@ namespace Decel
                 // if we have reached a more shallow depth, this triangle is t's neighbor
                 t.a2 = deepestDescendantOfParentalNeighbor2;
 
-                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update  
+                // in this case, the deepest descendant of parental neighbor 1 needs no adjacency update
                 // it's adjacency is at a level more shallow than t
             }
             else

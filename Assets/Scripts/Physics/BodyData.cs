@@ -4,7 +4,7 @@ namespace Decel
 {
     public enum BodyType
     {
-        Celestial, Vessel, Missile, Bullet, Particle, Trail, Line
+        Celestial, Vessel, Missile, Bullet, Other
     }
 
     [System.Serializable]

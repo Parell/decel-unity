@@ -1,5 +1,4 @@
 using System;
-//using MathNet.Numerics.LinearAlgebra;
 using UnityEngine;
 
 namespace Decel
@@ -79,7 +78,17 @@ namespace Decel
             targetMatrix[4, 0] = torque.x;
             targetMatrix[5, 0] = torque.x;
 
-
+            if (thrusters.Length > 0)
+            {
+                if (mainEngine)
+                {
+                    thrusters[0].StartThruster();
+                }
+                else
+                {
+                    thrusters[0].StopThruster();
+                }
+            }
 
             //solve a system of equations with least squares linear optimization using A & B matricies
 

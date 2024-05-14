@@ -170,10 +170,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 100
-  startingRecursiveDepth: 0
+  startingRecursiveDepth: 1
   mesh: {fileID: 0}
-  observationCenter: 0
-  adjacencySearchRadius: 0
 --- !u!23 &1011651744
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -193,7 +191,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cd5e07efa7575fe4e9215eec3b85ae5b, type: 2}
+  - {fileID: 2100000, guid: fa8b369babe22854c82f14d0df8c28c0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -298,18 +296,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b23a3bda797b8054dbdd750e993af45e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  target: {fileID: 0}
+  target: {fileID: 1011651742}
   offset: {x: 0, y: 0, z: 0}
   sensitivity: {x: 1, y: 1, z: 60}
   scrollSpeed: 0
-  minMaxScrollSpeed: {x: 0, y: 0}
+  minMaxScrollSpeed: {x: 10, y: 1000}
   wantedDistance: 0
   currentDistance: 0
   minPadding: 0
-  minMaxDistance: {x: 0, y: 0}
+  minMaxDistance: {x: 100, y: 1000}
   pullLayerMask:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 1
 --- !u!20 &1328155199
 Camera:
   m_ObjectHideFlags: 0
@@ -361,7 +359,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1328155197}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -105}
+  m_LocalPosition: {x: 0, y: 0, z: -527.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
@@ -465,8 +463,6 @@ MonoBehaviour:
   radius: 100
   startingRecursiveDepth: 0
   mesh: {fileID: 0}
-  observationCenter: 0
-  adjacencySearchRadius: 0
 --- !u!4 &1429189882
 Transform:
   m_ObjectHideFlags: 0

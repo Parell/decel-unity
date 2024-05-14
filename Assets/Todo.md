@@ -6,7 +6,6 @@ Done:
 3. Finalize ship
 
 Not Done:
-1. Finalize story
 4. Enemy spawning
 5. Seperate distance and velocity from indicators
 7. Line from center to normalized vector of mouse input
@@ -18,9 +17,6 @@ Not Done:
 11. Normal map generation
 17. Tree, grass, and rock instancing pool / https://youtu.be/Ww12q6HsmJA?t=1476
 
-13. Village
-14. Castle
-15. Space station
 20. Trajectory prediction
 21. Trail renderers & Particles in scene
 

@@ -24,13 +24,22 @@ namespace Decel
 
         private void Update()
         {
-            if (!controlable) { return; }
+            if (!controlable)
+            {
+                // Find enemy player
+                // Dont fall into gravity wells
+                // Reundevue with team mates
+                // deside which weapon to use on range and ammo
+                // weapon desides wanted range from target
+            }
+            else
+            {
+                MoveInput();
 
-            MoveInput();
+                canFireMissile = Input.GetKey(KeyCode.Space);
 
-            canFireMissile = Input.GetKey(KeyCode.Space);
-
-            canFireLinear = Input.GetKey(KeyCode.Mouse0);
+                canFireLinear = Input.GetKey(KeyCode.Mouse0);
+            }
         }
 
         private void MoveInput()
