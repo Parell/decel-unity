@@ -34,10 +34,8 @@ namespace Decel
         //Deallocate every object from every pool, useful on scene changes
         public static void ClearAllPools()
         {
-            foreach (KeyValuePair<GameObject, Pool> tuple in poolByGameObject)
-            {
-                Deallocate(tuple.Key);
-            }
+            poolByGameObject = new Dictionary<GameObject, Pool>();
+            poolByPrefab = new Dictionary<GameObject, Pool>();
         }
     }
 

@@ -228,6 +228,7 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 2);
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             titleScreen.SetActive(false);
+            PoolManager.ClearAllPools();
             HudScreen(true);
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
         }

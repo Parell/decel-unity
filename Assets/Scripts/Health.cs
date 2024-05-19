@@ -34,9 +34,11 @@ namespace Decel
                     {
                         MenuManager.Instance.DeathScreen();
                     }
-
-                    PhysicsManager.Instance.RemoveBody(body);
-                    PoolManager.Deallocate(gameObject);
+                    else
+                    {
+                        PhysicsManager.Instance.RemoveBody(body);
+                        PoolManager.Deallocate(gameObject);
+                    }
 
                     //Spawn damaged state
                 }

@@ -271,7 +271,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 100
-    acceleration: 20
+    acceleration: 50
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
