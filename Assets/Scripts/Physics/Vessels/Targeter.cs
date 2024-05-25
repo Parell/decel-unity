@@ -185,7 +185,8 @@ namespace Decel
             var relitiveVelocity = target.rigidbody.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
-            var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+            //var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+            var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
             return (target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }

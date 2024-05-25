@@ -6,7 +6,7 @@ namespace Decel
     public class Celestial : MonoBehaviour
     {
         [SerializeField] private float surfaceGravity = Constant.G0;
-        [SerializeField] private float radius = 1;
+        public float radius = 1;
         [SerializeField] private Mesh mesh;
         [SerializeField] private Material material;
         [SerializeField] private GameObject localMesh;

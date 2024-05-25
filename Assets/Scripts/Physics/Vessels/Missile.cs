@@ -37,57 +37,57 @@ namespace Decel
 
         public void FindClosestTarget()
         {
-            if (interceptor == true)
+            // if (interceptor == true)
+            // {
+            //     List<Tuple<Vector3, Missile>> tuples = new List<Tuple<Vector3, Missile>>();
+
+            //     for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            //     {
+            //         if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
+            //         {
+            //             if (missile == this) { continue; }
+            //             if (missile.launcherBody == launcherBody) { continue; }
+
+            //             tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.bodies[i].transform.position, missile));
+            //         }
+            //     }
+
+            //     tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+
+            //     if (tuples.Count > 0)
+            //     {
+            //         target = tuples[0].Item2.body;
+            //         if (target != null)
+            //         {
+            //             targetMover = target.GetComponent<Mover>();
+            //         }
+            //     }
+            // }
+            // else
+            // {
+            List<Tuple<Vector3, Vessel>> tuples = new List<Tuple<Vector3, Vessel>>();
+
+            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
-                List<Tuple<Vector3, Missile>> tuples = new List<Tuple<Vector3, Missile>>();
-
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+                if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
                 {
-                    if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
-                    {
-                        if (missile == this) { continue; }
-                        if (missile.launcherBody == launcherBody) { continue; }
+                    if (vessel.body == launcherBody) { continue; }
 
-                        tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.bodies[i].transform.position, missile));
-                    }
-                }
-
-                tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
-
-                if (tuples.Count > 0)
-                {
-                    target = tuples[0].Item2.body;
-                    if (target != null)
-                    {
-                        targetMover = target.GetComponent<Mover>();
-                    }
+                    tuples.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
                 }
             }
-            else
+
+            tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+
+            if (tuples.Count > 0)
             {
-                List<Tuple<Vector3, Vessel>> tuples = new List<Tuple<Vector3, Vessel>>();
-
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+                target = tuples[0].Item2.body;
+                if (target != null)
                 {
-                    if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
-                    {
-                        if (vessel.body == launcherBody) { continue; }
-
-                        tuples.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
-                    }
-                }
-
-                tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
-
-                if (tuples.Count > 0)
-                {
-                    target = tuples[0].Item2.body;
-                    if (target != null)
-                    {
-                        targetMover = target.GetComponent<Mover>();
-                    }
+                    targetMover = target.GetComponent<Mover>();
                 }
             }
+            // }
         }
 
         public void FindTarget()
@@ -190,9 +190,11 @@ namespace Decel
             targetVectorNormal = interceptVector.normalized;
 
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            drift = accuracy > 0.99f && (Vector3.Dot(relVel, targetVectorNormal) > 1000);
+            //drift = accuracy > 0.99f && (Vector3.Dot(relVel, targetVectorNormal) > 100);
 
-            rcs = Vector3.ProjectOnPlane(relVel, transform.forward) * -1f;
+            rcs = Vector3.ProjectOnPlane(relVel, transform.up);
+
+            //Debug.DrawLine(transform.position, relVel);
 
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);

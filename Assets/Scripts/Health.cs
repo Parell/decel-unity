@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace Decel
 {
@@ -7,16 +8,15 @@ namespace Decel
         public bool isPlayer;
         [SerializeField] private float health;
         [SerializeField] private float maxHealth;
-        private Body body;
+        [SerializeField] private UnityEvent damageEvents;
 
         public void Rest()
         {
             health = maxHealth;
         }
 
-        private void Start()
+        private void OnEnable()
         {
-            body = GetComponent<Body>();
             Rest();
         }
 
@@ -34,13 +34,8 @@ namespace Decel
                     {
                         MenuManager.Instance.DeathScreen();
                     }
-                    else
-                    {
-                        PhysicsManager.Instance.RemoveBody(body);
-                        PoolManager.Deallocate(gameObject);
-                    }
 
-                    //Spawn damaged state
+                    damageEvents.Invoke();
                 }
             }
         }

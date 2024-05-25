@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.00036792218, g: 0.00027299684, b: 0.00034624897, a: 1}
+  m_IndirectSpecularColor: {r: 0.00042381365, g: 0.00042381365, b: 0.00042381365, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -139,7 +139,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &36168777
 Transform:
   m_ObjectHideFlags: 0
@@ -628,7 +628,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 1
-    acceleration: 15
+    acceleration: 40
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
@@ -732,7 +732,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 425103738}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 375f1f49c80fb6e4eb297a966050a9c2, type: 3}
   m_Name: 
@@ -740,6 +740,9 @@ MonoBehaviour:
   isPlayer: 1
   health: 0
   maxHealth: 3
+  damageEvents:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &425103745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -763,8 +766,7 @@ MonoBehaviour:
     directAim: 0
     burstShot: 0
     target: {fileID: 0}
-  linearGuns:
-  - {fileID: 36168778}
+  linearGuns: []
   missileGun: {fileID: 2141982071}
   linearTarget: {fileID: 0}
   layerMask:
@@ -978,7 +980,7 @@ MonoBehaviour:
   wantedDistance: 0
   currentDistance: 0
   minPadding: 20
-  minMaxDistance: {x: 10, y: 1000000}
+  minMaxDistance: {x: 100, y: 1000000}
   pullLayerMask:
     serializedVersion: 2
     m_Bits: 1
@@ -1804,7 +1806,7 @@ ParticleSystem:
     serializedVersion: 6
     enabled: 1
     type: 4
-    angle: 19.44
+    angle: 10
     length: 5
     boxThickness: {x: 0, y: 0, z: 0}
     radiusThickness: 0
@@ -6023,7 +6025,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 867266803}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -107.7, y: 0, z: 0}
+  m_LocalPosition: {x: -107.700035, y: 0, z: 0}
   m_LocalScale: {x: 3.0000002, y: 3.0000002, z: 3.0000002}
   m_Children: []
   m_Father: {fileID: 772982690}
@@ -6105,7 +6107,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 988946081}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -107700, y: 0, z: 0}
+  m_LocalPosition: {x: -107700.03, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 206029394}
@@ -6146,7 +6148,7 @@ MonoBehaviour:
     type: 0
     mass: 1.3484491482010803e+18
     position:
-      x: -107699.99694824219
+      x: -107700.03509521484
       y: 0
       z: 0
     velocity:
@@ -6166,16 +6168,16 @@ MonoBehaviour:
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 846973254}
-    a: 107902.77016582702
-    e: 0.001879221611023052
+    a: 107902.84674735635
+    e: 0.0018795764732359999
     w: 90.0000007648485
     lAN: 180.000001529697
     i: 179.99998015215937
     meanAnomaly: 180.000001529697
     eAnomaly: 180.000001529697
     trueAnomaly: 0
-    t: 2227.0440527349324
-    sphereOfInfluence: 15462.770837593236
+    t: 2227.0464236259127
+    sphereOfInfluence: 15462.781811942054
 --- !u!54 &988946085
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -6273,14 +6275,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 425103739}
     m_Modifications:
-    - target: {fileID: 3376240622060921301, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 4801572401882049667, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
     - target: {fileID: 6193520595012406751, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
       propertyPath: m_RootOrder
       value: 3
@@ -6327,15 +6321,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6825238796229384037, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
       propertyPath: m_Name
-      value: Railgun_1
-      objectReference: {fileID: 0}
-    - target: {fileID: 6825238796229384037, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 7123228896214920455, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
+      value: Railgun
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
@@ -6587,6 +6573,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: -516098083770646512, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 439516310653078524, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Convex
       value: 1
@@ -6629,14 +6619,6 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 425103739}
     m_Modifications:
-    - target: {fileID: 3376240622060921301, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 4801572401882049667, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
     - target: {fileID: 6193520595012406751, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
       propertyPath: m_RootOrder
       value: 2
@@ -6685,14 +6667,6 @@ PrefabInstance:
       propertyPath: m_Name
       value: Railgun
       objectReference: {fileID: 0}
-    - target: {fileID: 6825238796229384037, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
-    - target: {fileID: 7123228896214920455, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
-      propertyPath: m_Layer
-      value: 6
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ab4fadcdf629ca845a41fb35a2f9d2ba, type: 3}
 --- !u!4 &1409772956 stripped
@@ -6733,6 +6707,7 @@ GameObject:
   - component: {fileID: 1419782209}
   - component: {fileID: 1419782210}
   - component: {fileID: 1419782212}
+  - component: {fileID: 1419782211}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -6773,6 +6748,19 @@ MonoBehaviour:
   _timeScale: 1
   _physicsRange: 10000
   _bodyData: []
+--- !u!114 &1419782211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1419782208}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3a5b0bbc1135bc4ba1d60a8d5f42926, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  starBody: {fileID: 846973254}
 --- !u!114 &1419782212
 MonoBehaviour:
   m_ObjectHideFlags: 0

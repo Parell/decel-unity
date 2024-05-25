@@ -6,20 +6,18 @@ namespace Decel
     public class Projectile : MonoBehaviour
     {
         [Header("Prefabs")]
-        [SerializeField] private ParticleSystem impactFXPrefab;
-        [SerializeField] private ParticleSystem explodeFXPrefab;
+        [SerializeField] private Body explosionFXPrefab;
+        [SerializeField] private Body impactFXPrefab;
         [SerializeField] private List<TrailRenderer> childTrails = new List<TrailRenderer>();
         [Header("Motion")]
         [SerializeField] private Body body;
-        public LayerMask rayHitLayers = -1;
-        public float timeToLive = 5f;
-        public float length = 1f;
+        [SerializeField] private LayerMask rayHitLayers = -1;
+        [SerializeField] private float timeToLive = 5f;
+        [SerializeField] private float length = 1f;
         [Header("Collisions")]
-        public bool isThick;
-        public float diameter = 1f;
-        [Header("Explosions")]
-        public bool explodeOnImpact;
-        public bool explodeOnTimeout;
+        [SerializeField] private bool bounce;
+        [SerializeField] private bool isThick;
+        [SerializeField] private float diameter = 1f;
 #if UNITY_EDITOR
         [Header("Debug")]
         [SerializeField] private bool showDebugVisuals;
@@ -38,11 +36,6 @@ namespace Decel
             secondsSinceFired = initalSecondsSinceFired;
             ignoredRigidbodies.Clear();
             ignoredColliders.Clear();
-
-            if (TryGetComponent(out Health health))
-            {
-                health.Rest();
-            }
         }
 
         private void Awake()
@@ -107,26 +100,33 @@ namespace Decel
             }
         }
 
-        public void DestroyFromExplosion(Vector3 explodePosition, Quaternion explodeRotation)
+        public void DestroyFromCollision(Vector3 impactedPosition, Quaternion impactRotation)
         {
-            if (explodeFXPrefab != null)
+            if (impactFXPrefab != null)
             {
-                Instantiate(explodeFXPrefab, explodePosition, explodeRotation).Play();
+                var particle = PoolManager.Allocate(null, impactFXPrefab.gameObject, impactedPosition, impactRotation).GetComponent<ParticleSystem>();
+                var particleBody = particle.GetComponent<Body>();
+                particle.Play();
+                PhysicsManager.Instance.AddBody(particleBody);
+                particleBody.bodyData.velocity = body.bodyData.velocity;
+                particleBody.bodyData.position = body.bodyData.position;
             }
 
-            HandleExplosionDamage(explodePosition);
+            if (explosionFXPrefab != null)
+            {
+                var particle = PoolManager.Allocate(null, explosionFXPrefab.gameObject, impactedPosition, impactRotation);
+                var particleBody = particle.GetComponent<Body>();
+                PhysicsManager.Instance.AddBody(particleBody);
+                particleBody.bodyData.velocity = body.bodyData.velocity;
+                particleBody.bodyData.position = body.bodyData.position;
+            }
 
             DestroySilently();
         }
 
-        public void DestroyFromImpact(Vector3 impactedPoint, Quaternion impactRotation)
+        public void DestroyFromCollision()
         {
-            if (impactFXPrefab != null)
-            {
-                Instantiate(impactFXPrefab, impactedPoint, impactRotation).Play();
-            }
-
-            DestroySilently();
+            DestroyFromCollision(transform.position, Quaternion.LookRotation(body.rigidbody.velocity.normalized));
         }
 
         public void DestroySilently()
@@ -142,31 +142,27 @@ namespace Decel
 
             if (secondsSinceFired > timeToLive)
             {
-                if (explodeOnTimeout)
-                {
-                    DestroyFromExplosion(transform.position, transform.rotation);
-                }
-                else
-                {
-                    DestroySilently();
-                }
+                DestroySilently();
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection((Vector3)body.bodyData.position, (Vector3)body.bodyData.velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection(body.rigidbody.position, body.rigidbody.velocity, deltaTime);
 
                 if (hitSomething)
                 {
-                    HandleImpactDamage(hitInfo);
-                    HandleExplosionDamage(hitInfo.point);
-
-                    if (explodeOnImpact)
+                    if (bounce && Vector3.Angle(body.rigidbody.velocity.normalized, hitInfo.normal) > 45)
                     {
-                        DestroyFromExplosion(hitInfo.point, transform.rotation);
+                        var bounceVelocity = Vector3.Reflect(body.rigidbody.velocity, hitInfo.normal);
+                        body.bodyData.velocity = (Vector3d)bounceVelocity;
+                        transform.rotation = Quaternion.LookRotation(bounceVelocity);
+
+                        HandleImpactDamage(hitInfo);
                     }
                     else
                     {
-                        DestroyFromImpact(hitInfo.point, transform.rotation);
+                        HandleImpactDamage(hitInfo);
+
+                        DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rigidbody.velocity.normalized));
                     }
                 }
             }
@@ -178,10 +174,6 @@ namespace Decel
             {
                 health.TakeDamage(1);
             }
-        }
-
-        private void HandleExplosionDamage(Vector3 explodePos)
-        {
         }
 
         private (bool hitSomething, RaycastHit hitInfo) RunHitDetection(Vector3 position, Vector3 velocity, float deltaTime)
@@ -226,7 +218,7 @@ namespace Decel
         {
             int hitCount = Physics.RaycastNonAlloc(
                 origin: position,
-                direction: velocity,
+                direction: velocity.normalized,
                 maxDistance: length + velocity.magnitude * deltaTime,
                 layerMask: rayHitLayers,
                 results: raycastHits);

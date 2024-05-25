@@ -14,7 +14,6 @@ namespace Decel
         public GameObject saveLoadScreen;
         [SerializeField] private GameObject hudScreen;
         [SerializeField] private GameObject deathScreen;
-        private int lastTimeScale;
 
         private void Start()
         {

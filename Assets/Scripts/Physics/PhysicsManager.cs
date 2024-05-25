@@ -115,7 +115,7 @@ namespace Decel
 
                 if (_bodyData[i].type == BodyType.Celestial)
                 {
-                    _distances[i] = RaycastDistance(_mainBody, _bodies[i]);
+                    _distances[i] = RaycastDistance(_mainBody.rigidbody.position, _bodies[i]);
                     continue;
                 }
 
@@ -384,12 +384,18 @@ namespace Decel
             body.bodyData.index = _bodies.IndexOf(body);
         }
 
-        public float RaycastDistance(Body body, Body otherBody)
+        public float RaycastDistance(Vector3 currentPosition, Body otherBody)
         {
             if (otherBody == null) { return Mathf.Infinity; }
-            Vector3 currentPosition = body.rigidbody.position;
             Ray ray = new Ray(currentPosition, (otherBody.rigidbody.position - currentPosition).normalized);
             RaycastHit hit;
+
+            var collider = otherBody.GetComponentInChildren<Collider>();
+            if (collider == null)
+            {
+                Debug.Log(otherBody.gameObject.GetInstanceID() + " has no collider");
+                return Mathf.Infinity;
+            }
             if (otherBody.GetComponentInChildren<Collider>().Raycast(ray, out hit, Mathf.Infinity))
             {
                 return hit.distance;

@@ -55,28 +55,28 @@ namespace Decel
 
             body.AddForce(transform.TransformVector(force));
 
-            float[,] trusterMatrix = new float[6, thrusters.Length];
+            // float[,] trusterMatrix = new float[6, thrusters.Length];
 
-            // A, int[,] numbers = { {force x, force y, force z, torque x, torque y, torque z}, thrusters.count... }; // populate matrix
-            for (int i = 0; i < thrusters.Length; i++)
-            {
-                trusterMatrix[0, i] = thrusters[i].force.x;
-                trusterMatrix[1, i] = thrusters[i].force.y;
-                trusterMatrix[2, i] = thrusters[i].force.z;
-                trusterMatrix[3, i] = thrusters[i].torque.x;
-                trusterMatrix[4, i] = thrusters[i].torque.x;
-                trusterMatrix[5, i] = thrusters[i].torque.x;
-            }
+            // // A, int[,] numbers = { {force x, force y, force z, torque x, torque y, torque z}, thrusters.count... }; // populate matrix
+            // for (int i = 0; i < thrusters.Length; i++)
+            // {
+            //     trusterMatrix[0, i] = thrusters[i].force.x;
+            //     trusterMatrix[1, i] = thrusters[i].force.y;
+            //     trusterMatrix[2, i] = thrusters[i].force.z;
+            //     trusterMatrix[3, i] = thrusters[i].torque.x;
+            //     trusterMatrix[4, i] = thrusters[i].torque.x;
+            //     trusterMatrix[5, i] = thrusters[i].torque.x;
+            // }
 
-            // B, put target data in a simular [6,1] matrix {force x, force y, force z, torque x, torque y, torque z}
-            float[,] targetMatrix = new float[6, 1];
+            // // B, put target data in a simular [6,1] matrix {force x, force y, force z, torque x, torque y, torque z}
+            // float[,] targetMatrix = new float[6, 1];
 
-            targetMatrix[0, 0] = force.x;
-            targetMatrix[1, 0] = force.y;
-            targetMatrix[2, 0] = force.z;
-            targetMatrix[3, 0] = torque.x;
-            targetMatrix[4, 0] = torque.x;
-            targetMatrix[5, 0] = torque.x;
+            // targetMatrix[0, 0] = force.x;
+            // targetMatrix[1, 0] = force.y;
+            // targetMatrix[2, 0] = force.z;
+            // targetMatrix[3, 0] = torque.x;
+            // targetMatrix[4, 0] = torque.x;
+            // targetMatrix[5, 0] = torque.x;
 
             if (thrusters.Length > 0)
             {
