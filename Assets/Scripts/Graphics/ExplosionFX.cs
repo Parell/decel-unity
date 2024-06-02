@@ -4,9 +4,16 @@ namespace Decel
 {
     public class ExplosionFX : MonoBehaviour
     {
-        [SerializeField] private float scale;
-        [SerializeField] private float maxScale = 20;
-        [SerializeField] private float speed = 20;
+
+        [SerializeField] private Vector2 scaleRange;
+        [SerializeField] private float speed;
+        private float maxScale;
+        private float scale;
+
+        private void Start()
+        {
+            maxScale = Random.Range(scaleRange.x, scaleRange.y);
+        }
 
         private void OnEnable()
         {

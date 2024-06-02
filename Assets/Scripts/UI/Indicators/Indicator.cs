@@ -17,8 +17,8 @@ namespace Decel
 
         private void Awake()
         {
-            indicatorImage = gameObject.GetComponent<Image>();
-            text = gameObject.GetComponentInChildren<Text>();
+            indicatorImage = GetComponent<Image>();
+            text = GetComponentInChildren<Text>();
         }
 
         public void SetImageColor(Color color)

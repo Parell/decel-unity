@@ -2,22 +2,22 @@
 
 namespace Decel
 {
-    public class GunAim : MonoBehaviour
+    public class Turret : MonoBehaviour
     {
         [Header("Rotations")]
         [SerializeField] private Transform aimBase;
         [SerializeField] private Transform barrels;
         [Header("Elevation")]
-        public float ElevationSpeed = 30f;
-        public float MaxElevation = 60f;
-        public float MaxDepression = 5f;
+        public float elevationSpeed = 30f;
+        public float maxElevation = 60f;
+        public float maxDepression = 5f;
         [Header("Traverse")]
-        public float TraverseSpeed = 60f;
+        public float traverseSpeed = 60f;
         [SerializeField] private bool hasLimitedTraverse;
-        [Range(0, 179)] public float LeftLimit = 120f;
-        [Range(0, 179)] public float RightLimit = 120f;
+        [Range(0, 179)] public float leftLimit = 120f;
+        [Range(0, 179)] public float rightLimit = 120f;
         [Header("Behavior")]
-        public bool IsIdle;
+        public bool isIdle;
         public Vector3 aimPosition;
         [SerializeField] private float aimedThreshold = 5f;
         private float limitedTraverseAngle;
@@ -43,7 +43,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            if (IsIdle)
+            if (isIdle)
             {
                 if (!isBarrelAtRest && !isBaseAtRest)
                 {
@@ -71,7 +71,7 @@ namespace Decel
 
         private float GetTurretAngleToTarget(Vector3 targetPosition)
         {
-            float angle = 999f;
+            float angle = 999;
 
             if (hasBarrels)
             {
@@ -97,8 +97,8 @@ namespace Decel
             if (hasLimitedTraverse)
             {
                 limitedTraverseAngle = Mathf.MoveTowards(
-                    limitedTraverseAngle, 0f,
-                    TraverseSpeed * Time.deltaTime);
+                    limitedTraverseAngle, 0,
+                    traverseSpeed * Time.deltaTime);
 
                 if (Mathf.Abs(limitedTraverseAngle) > Mathf.Epsilon)
                 {
@@ -114,14 +114,14 @@ namespace Decel
                 aimBase.rotation = Quaternion.RotateTowards(
                     aimBase.rotation,
                     transform.rotation,
-                    TraverseSpeed * Time.deltaTime);
+                    traverseSpeed * Time.deltaTime);
 
                 isBaseAtRest = Mathf.Abs(aimBase.localEulerAngles.y) < Mathf.Epsilon;
             }
 
             if (hasBarrels)
             {
-                elevation = Mathf.MoveTowards(elevation, 0f, ElevationSpeed * Time.deltaTime);
+                elevation = Mathf.MoveTowards(elevation, 0, elevationSpeed * Time.deltaTime);
                 if (Mathf.Abs(elevation) > Mathf.Epsilon)
                 {
                     barrels.localEulerAngles = Vector3.right * -elevation;
@@ -145,8 +145,8 @@ namespace Decel
             float targetElevation = Vector3.Angle(flattenedVecForBarrels, localTargetPos);
             targetElevation *= Mathf.Sign(localTargetPos.y);
 
-            targetElevation = Mathf.Clamp(targetElevation, -MaxDepression, MaxElevation);
-            elevation = Mathf.MoveTowards(elevation, targetElevation, ElevationSpeed * Time.deltaTime);
+            targetElevation = Mathf.Clamp(targetElevation, -maxDepression, maxElevation);
+            elevation = Mathf.MoveTowards(elevation, targetElevation, elevationSpeed * Time.deltaTime);
 
             if (Mathf.Abs(elevation) > Mathf.Epsilon)
             {
@@ -173,11 +173,11 @@ namespace Decel
                 Vector3 turretForward = transform.forward;
                 float targetTraverse = Vector3.SignedAngle(turretForward, flattenedVecForBase, turretUp);
 
-                targetTraverse = Mathf.Clamp(targetTraverse, -LeftLimit, RightLimit);
+                targetTraverse = Mathf.Clamp(targetTraverse, -leftLimit, rightLimit);
                 limitedTraverseAngle = Mathf.MoveTowards(
                     limitedTraverseAngle,
                     targetTraverse,
-                    TraverseSpeed * Time.deltaTime);
+                    traverseSpeed * Time.deltaTime);
 
                 if (Mathf.Abs(limitedTraverseAngle) > Mathf.Epsilon)
                 {
@@ -189,7 +189,7 @@ namespace Decel
                 aimBase.rotation = Quaternion.RotateTowards(
                     Quaternion.LookRotation(aimBase.forward, turretUp),
                     Quaternion.LookRotation(flattenedVecForBase, turretUp),
-                    TraverseSpeed * Time.deltaTime);
+                    traverseSpeed * Time.deltaTime);
             }
 
 #if UNITY_EDITOR
@@ -213,9 +213,9 @@ namespace Decel
             if (aimBase != null)
             {
                 const float kArcSize = 10f;
-                Color colorTraverse = new Color(1f, .5f, .5f, .1f);
-                Color colorElevation = new Color(.5f, 1f, .5f, .1f);
-                Color colorDepression = new Color(.5f, .5f, 1f, .1f);
+                Color colorTraverse = new Color(1f, 0.5f, 0.5f, 0.1f);
+                Color colorElevation = new Color(0.5f, 1f, 0.5f, 0.1f);
+                Color colorDepression = new Color(0.5f, 0.5f, 1f, 0.1f);
 
                 Transform arcRoot = barrels != null ? barrels : aimBase;
 
@@ -225,11 +225,11 @@ namespace Decel
                 {
                     UnityEditor.Handles.DrawSolidArc(
                         arcRoot.position, aimBase.up,
-                        transform.forward, RightLimit,
+                        transform.forward, rightLimit,
                         kArcSize);
                     UnityEditor.Handles.DrawSolidArc(
                         arcRoot.position, aimBase.up,
-                        transform.forward, -LeftLimit,
+                        transform.forward, -leftLimit,
                         kArcSize);
                 }
                 else
@@ -246,14 +246,14 @@ namespace Decel
                     UnityEditor.Handles.color = colorElevation;
                     UnityEditor.Handles.DrawSolidArc(
                         barrels.position, barrels.right,
-                        aimBase.forward, -MaxElevation,
+                        aimBase.forward, -maxElevation,
                         kArcSize);
 
                     // Blue depression arc
                     UnityEditor.Handles.color = colorDepression;
                     UnityEditor.Handles.DrawSolidArc(
                         barrels.position, barrels.right,
-                        aimBase.forward, MaxDepression,
+                        aimBase.forward, maxDepression,
                         kArcSize);
                 }
             }

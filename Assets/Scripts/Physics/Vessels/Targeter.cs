@@ -3,14 +3,12 @@ using UnityEngine;
 
 namespace Decel
 {
-    // contols targets for weapons, and inputs for when to shoot
-
     public class Targeter : MonoBehaviour
     {
         [System.Serializable]
         private class GunHolder
         {
-            public GunAim aimer;
+            public Turret turret;
             public Gun gun;
             public bool directAim;
             public bool burstShot;
@@ -143,7 +141,7 @@ namespace Decel
 
                     output[k] = PredictProjectile(pointDefenseGuns[j].gun, target);
 
-                    var timeToAim = Vector3.Angle(pointDefenseGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (pointDefenseGuns[j].aimer.ElevationSpeed + pointDefenseGuns[j].aimer.TraverseSpeed));
+                    var timeToAim = Vector3.Angle(pointDefenseGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (pointDefenseGuns[j].turret.elevationSpeed + pointDefenseGuns[j].turret.traverseSpeed));
 
                     timeAfterAim[k] = output[k].timeToHit + timeToAim;
                 }
@@ -165,8 +163,8 @@ namespace Decel
                     targetDataList.RemoveAt(index);
                 }
 
-                pointDefenseGuns[j].aimer.aimPosition = output[index].predictedPosition;
-                if (pointDefenseGuns[j].aimer.isAimed)
+                pointDefenseGuns[j].turret.aimPosition = output[index].predictedPosition;
+                if (pointDefenseGuns[j].turret.isAimed)
                 {
                     pointDefenseGuns[j].gun.FireSingleShot();
                 }
@@ -185,8 +183,8 @@ namespace Decel
             var relitiveVelocity = target.rigidbody.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
-            //var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
-            var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
+            var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+            //var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
             return (target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }

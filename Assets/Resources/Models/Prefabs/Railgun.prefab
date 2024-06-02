@@ -211,7 +211,7 @@ MonoBehaviour:
   aimBase: {fileID: 5871348592942522775}
   barrels: {fileID: 6978321925535059334}
   ElevationSpeed: 200
-  MaxElevation: 51.93
+  MaxElevation: 60
   MaxDepression: 10
   TraverseSpeed: 200
   hasLimitedTraverse: 0
@@ -267,7 +267,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 0.01
-  muzzleVelocity: 500
+  muzzleVelocity: 1000
   deviation: 10
   isSequentialFiring: 0
   firePoints:

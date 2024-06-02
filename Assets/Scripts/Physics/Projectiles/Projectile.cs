@@ -150,10 +150,10 @@ namespace Decel
 
                 if (hitSomething)
                 {
-                    if (bounce && Vector3.Angle(body.rigidbody.velocity.normalized, hitInfo.normal) > 45)
+                    if (bounce && Vector3.Angle(hitInfo.normal, -body.rigidbody.velocity.normalized) > 45)
                     {
                         var bounceVelocity = Vector3.Reflect(body.rigidbody.velocity, hitInfo.normal);
-                        body.bodyData.velocity = (Vector3d)bounceVelocity;
+                        body.bodyData.velocity = (Vector3d)bounceVelocity * 0.5f;
                         transform.rotation = Quaternion.LookRotation(bounceVelocity);
 
                         HandleImpactDamage(hitInfo);

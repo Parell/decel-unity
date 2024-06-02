@@ -10,18 +10,8 @@ namespace Decel
         [SerializeField] private bool _needDistanceText = true;
         [SerializeField] private bool _needVelocityText = true;
         [HideInInspector] public Indicator indicator;
-        //[HideInInspector] public Body body;
 
         private void OnEnable()
-        {
-            //body = GetComponent<Body>();
-
-            if (IndicatorManager.indicatorTargetStateChanged != null)
-            {
-                IndicatorManager.indicatorTargetStateChanged.Invoke(this, true);
-            }
-        }
-        private void Start()
         {
             if (IndicatorManager.indicatorTargetStateChanged != null)
             {

@@ -29,9 +29,13 @@ namespace Decel
 
         private void Update()
         {
-            // Test
-            force = body.transform.InverseTransformDirection(-transform.forward) * mover.controlThruster.force;
-            localPosition = body.rigidbody.centerOfMass - transform.localPosition; // make var
+            CalculateThrustEffect();
+        }
+
+        private void CalculateThrustEffect()
+        {
+            force = transform.localRotation * Vector3.back * mover.controlThruster.force;
+            localPosition = transform.localPosition - body.rigidbody.centerOfMass;
             torque = Vector3.Cross(force, localPosition);
         }
 
@@ -49,6 +53,9 @@ namespace Decel
                 //}
                 particle.Play();
                 isOn = true;
+
+                // body.rigidbody.AddTorque(torque);
+                // body.AddForce(transform.TransformVector(force));
             }
         }
 

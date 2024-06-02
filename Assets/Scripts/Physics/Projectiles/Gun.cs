@@ -207,7 +207,6 @@ namespace Decel
 
         private void FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
         {
-            // Switch so it returns the same type to remove get componet 
             var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation).GetComponent<Projectile>();
             bullet.Reset();
             var body = bullet.GetComponent<Body>();

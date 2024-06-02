@@ -6,73 +6,57 @@ namespace Decel.UI
 {
     public class HudManager : MonoBehaviour
     {
+        [SerializeField] private int refreshRate = 2;
         [SerializeField] private Text velocityText;
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
         private int referenceFrameValue;
-        private List<(string text, Body body)> frameSelectionData;
+        private List<(string text, Body body)> referenceFrames;
 
         private void Update()
         {
-            if (!PhysicsManager.Instance || !PredictionManager.Instance) { return; }
-
-            timeScaleText.text = "TIME SCALE " + PhysicsManager.timeScale.ToString("###0.0");
-
-            var body = PhysicsManager.mainBody;
-            var referenceBody = PredictionManager.Instance.referenceFrameBody;
-
-            var velocity = (referenceBody.bodyData.velocity - body.bodyData.velocity).magnitude;
-
-            if (velocity >= 1000)
+            if (Time.frameCount % refreshRate == 0)
             {
-                velocityText.text = (velocity / 1000).ToString("###0.00 km/s");
+                if (!PhysicsManager.Instance || !PredictionManager.Instance) { return; }
+
+                Body body = PhysicsManager.mainBody;
+                Body referenceBody = PredictionManager.Instance.referenceFrameBody;
+                var velocity = (referenceBody.bodyData.velocity - body.bodyData.velocity).magnitude;
+
+                timeScaleText.text = "TIME SCALE " + PhysicsManager.timeScale.ToString("###0.0");
+
+                if (velocity >= 1000) { velocityText.text = (velocity / 1000).ToString("###0.00 km/s"); }
+                else { velocityText.text = velocity.ToString("###0.0 m/s"); }
+
+                UpdateSelections();
+
+                int delta = 0;
+                if (Input.GetKey(KeyCode.LeftAlt))
+                {
+                    delta = (int)Input.mouseScrollDelta.y;
+                }
+
+                referenceFrameValue = Mathf.Clamp(referenceFrameValue += delta, 0, referenceFrames.Count - 1);
+                referenceFrameText.text = referenceFrames[referenceFrameValue].text.ToUpper();
             }
-            else
-            {
-                velocityText.text = velocity.ToString("###0.0 m/s");
-            }
-
-
-            TargetSelection();
-
-            var delta = 0f;
-            if (Input.GetKey(KeyCode.LeftAlt))
-            {
-                delta = Input.mouseScrollDelta.y;
-            }
-
-            referenceFrameValue = Mathf.Clamp(referenceFrameValue += (int)delta, 0, frameSelectionData.Count - 1);
-            referenceFrameText.text = frameSelectionData[referenceFrameValue].text.ToUpper();
         }
 
-        private void TargetSelection()
+        private void UpdateSelections()
         {
             var bodies = PhysicsManager.bodies;
 
-            frameSelectionData = new List<(string text, Body body)>();
+            referenceFrames = new List<(string text, Body body)>();
 
             for (int i = 0; i < bodies.Count; i++)
             {
                 if (bodies[i] == PhysicsManager.mainBody || bodies[i].bodyData.type != BodyType.Celestial) { continue; }
 
-                frameSelectionData.Add((bodies[i].name.ToUpper(), bodies[i]));
+                referenceFrames.Add((bodies[i].name.ToUpper(), bodies[i]));
             }
 
-            if (PredictionManager.Instance.referenceFrameBody == null)
-            {
-                referenceFrameValue = 0;
-            }
+            if (PredictionManager.Instance.referenceFrameBody == null) { referenceFrameValue = 0; }
 
-            PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(frameSelectionData[referenceFrameValue].body)];
-        }
-
-        public void TrajectoryLines(bool state)
-        {
-            // var travectoryLines = FindObjectsOfType<TrajectoryLine>();
-            // foreach (var travectoryLine in travectoryLines)
-            // {
-            //    travectoryLine.visable = state;
-            // }
+            PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(referenceFrames[referenceFrameValue].body)];
         }
     }
 }

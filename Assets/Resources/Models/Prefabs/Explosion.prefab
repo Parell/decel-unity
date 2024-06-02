@@ -159,5 +159,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9220b151a28679b4bb7c9d48562c8f47, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  scale: 0
-  maxScale: 50
+  scaleRange: {x: 20, y: 40}
+  speed: 40

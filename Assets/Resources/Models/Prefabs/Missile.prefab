@@ -4919,6 +4919,7 @@ GameObject:
   - component: {fileID: 5391425665080809204}
   - component: {fileID: 5391425665080809203}
   - component: {fileID: 6742323511321069127}
+  - component: {fileID: -2832195903045920406}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Untagged
@@ -5131,6 +5132,24 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &-2832195903045920406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5391425665080809206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 478a95f459875de41bda5c2b96d1a886, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _targetColor: {r: 1, g: 1, b: 1, a: 1}
+  _needBoxIndicator: 1
+  _needArrowIndicator: 1
+  _needDistanceText: 0
+  _needVelocityText: 0
+  indicator: {fileID: 0}
 --- !u!1 &6374940531713159280
 GameObject:
   m_ObjectHideFlags: 0

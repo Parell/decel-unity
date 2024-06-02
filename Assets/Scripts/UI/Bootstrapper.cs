@@ -7,7 +7,7 @@ namespace Decel
     public class Bootstrapper : MonoBehaviour
     {
         [SerializeField] private new bool enabled = true;
-        [SerializeField] private bool immediatelyStart;
+        [SerializeField] private bool startImmediately = true;
         private FadeManager loadingManager;
 
         private void Awake()
@@ -16,7 +16,7 @@ namespace Decel
             loadingManager = FadeManager.Instance;
             if (loadingManager == null)
             {
-                if (immediatelyStart)
+                if (startImmediately)
                 {
                     DontDestroyOnLoad(gameObject);
                     var enumerator = ColdStartup();

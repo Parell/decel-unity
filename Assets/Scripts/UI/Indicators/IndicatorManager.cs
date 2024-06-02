@@ -20,7 +20,7 @@ namespace Decel
         private void OnEnable()
         {
             mainCamera = Camera.main;
-            screenCenter = new Vector3(Screen.width, Screen.height, 0) / 2;
+            screenCenter = new Vector3(Screen.width, Screen.height, 0) * 0.5f;
             screenBounds = screenCenter * screenBoundOffset;
 
             indicatorTargetStateChanged += IndicatorTargetStateChanged;
@@ -86,8 +86,7 @@ namespace Decel
 
             if (indicator == null)
             {
-                // Switch so it returns the same type
-                indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
+                indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
 
                 indicator.transform.SetParent(transform, false);
                 indicator.Activate(true);
@@ -97,9 +96,7 @@ namespace Decel
                 if (indicator.type != type)
                 {
                     indicator.Activate(false);
-
-                    indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity).GetComponent<Indicator>();
-
+                    indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
                     indicator.transform.SetParent(transform, false);
                     indicator.Activate(true);
                 }

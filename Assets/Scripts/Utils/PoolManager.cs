@@ -6,10 +6,9 @@ namespace Decel
 {
     public static class PoolManager
     {
-        public static Dictionary<GameObject, Pool> poolByPrefab = new Dictionary<GameObject, Pool>();   //used to find which pool belongs to which prefab
-        public static Dictionary<GameObject, Pool> poolByGameObject = new Dictionary<GameObject, Pool>();   //used to find which pool a gameobject belongs to
+        public static Dictionary<GameObject, Pool> poolByPrefab = new Dictionary<GameObject, Pool>();
+        public static Dictionary<GameObject, Pool> poolByGameObject = new Dictionary<GameObject, Pool>();
 
-        //Allocate (enable and init) a gameobject, if the pool doesnt exist, it will be created, if the pool is full, it will be extended
         public static GameObject Allocate(GameObject parent, GameObject prefab, Vector3 position, Quaternion rotation)
         {
             if (!poolByPrefab.ContainsKey(prefab))
@@ -20,7 +19,11 @@ namespace Decel
             return poolByPrefab[prefab].Allocate(position, rotation);
         }
 
-        //Deallocate (disable and cleanup) a gameobject, if the object doesnt belong to a pool, destroy is used instead
+        public static GameObject Allocate(GameObject parent, GameObject prefab)
+        {
+            return Allocate(parent, prefab, Vector3.zero, Quaternion.identity);
+        }
+
         public static void Deallocate(GameObject obj)
         {
             if (!poolByGameObject.ContainsKey(obj))
@@ -31,7 +34,6 @@ namespace Decel
             poolByGameObject[obj].Deallocate(obj);
         }
 
-        //Deallocate every object from every pool, useful on scene changes
         public static void ClearAllPools()
         {
             poolByGameObject = new Dictionary<GameObject, Pool>();
@@ -41,67 +43,58 @@ namespace Decel
 
     public class Pool
     {
-        public GameObject pooledPrefab;
-        public int initSize;
-        public List<GameObject> enabled = new List<GameObject>();
-        public ConcurrentQueue<GameObject> disabled = new ConcurrentQueue<GameObject>();
+        public int initalSize;
         public GameObject parent;
+        public GameObject pooledPrefab;
+        public List<GameObject> enabledGameObjects = new List<GameObject>();
+        public ConcurrentQueue<GameObject> disabledGameObjects = new ConcurrentQueue<GameObject>();
 
-        public Pool(GameObject poolParent, GameObject pooledPrefab, int initSize)
+        public Pool(GameObject poolParent, GameObject pooledPrefab, int initalSize)
         {
             this.pooledPrefab = pooledPrefab;
-            this.initSize = initSize;
-            if (!poolParent)
-            {
-                parent = new GameObject(this.pooledPrefab.name);
-            }
-            else
-            {
-                parent = poolParent;
-            }
+            this.initalSize = initalSize;
 
-            for (int i = 0; i <= this.initSize; i++)
+            if (!poolParent) { parent = new GameObject(this.pooledPrefab.name); }
+            else { parent = poolParent; }
+
+            for (int i = 0; i <= this.initalSize; i++)
             {
-                var go = Object.Instantiate(this.pooledPrefab);
-                disabled.Enqueue(go);
-                go.transform.SetParent(parent.transform);
-                go.SetActive(false);
-                PoolManager.poolByGameObject.Add(go, this);
+                var gameObject = Object.Instantiate(this.pooledPrefab);
+                disabledGameObjects.Enqueue(gameObject);
+                gameObject.transform.SetParent(parent.transform);
+                gameObject.SetActive(false);
+                PoolManager.poolByGameObject.Add(gameObject, this);
             }
         }
 
-        public void Deallocate(GameObject obj)
+        public void Deallocate(GameObject gameObject)
         {
-            obj.SendMessage("OnDeallocate", SendMessageOptions.DontRequireReceiver);
-            obj.SetActive(false);
-            enabled.Remove(obj);
-            disabled.Enqueue(obj);
+            gameObject.SendMessage("OnDeallocate", SendMessageOptions.DontRequireReceiver);
+            gameObject.SetActive(false);
+            enabledGameObjects.Remove(gameObject);
+            disabledGameObjects.Enqueue(gameObject);
         }
 
         public GameObject Allocate(Vector3 position, Quaternion rotation)
         {
-            GameObject obj;
+            GameObject gameObject;
 
-            if (!disabled.TryDequeue(out obj))
-            {
-                obj = ExtendPool();
-            }
+            if (!disabledGameObjects.TryDequeue(out gameObject)) { gameObject = ExtendPool(); }
 
-            obj.SetActive(true);
-            enabled.Add(obj);
-            obj.transform.SetPositionAndRotation(position, rotation);
-            obj.SendMessage("OnAllocate", SendMessageOptions.DontRequireReceiver);
-            return obj;
+            gameObject.SetActive(true);
+            enabledGameObjects.Add(gameObject);
+            gameObject.transform.SetPositionAndRotation(position, rotation);
+            gameObject.SendMessage("OnAllocate", SendMessageOptions.DontRequireReceiver);
+            return gameObject;
         }
 
         private GameObject ExtendPool()
         {
-            GameObject obj = Object.Instantiate(pooledPrefab);
-            enabled.Add(obj);
-            PoolManager.poolByGameObject.Add(obj, this);
-            obj.transform.SetParent(parent.transform);
-
-            return obj;
+            GameObject gameObject = Object.Instantiate(pooledPrefab);
+            enabledGameObjects.Add(gameObject);
+            PoolManager.poolByGameObject.Add(gameObject, this);
+            gameObject.transform.SetParent(parent.transform);
+            return gameObject;
         }
     }
 

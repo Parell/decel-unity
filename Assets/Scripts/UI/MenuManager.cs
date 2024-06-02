@@ -136,8 +136,9 @@ namespace Decel
 
         private IEnumerator DeathEnumerator()
         {
-            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 8);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
             deathScreen.SetActive(true);
+            hudScreen.SetActive(false);
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
 
             bool PressAnyKey()

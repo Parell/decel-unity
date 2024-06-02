@@ -109,13 +109,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f77a5803d4a4a354eba53c6e3872fa91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  explosionFXPrefab: {fileID: 0}
   impactFXPrefab: {fileID: 0}
   childTrails: []
   body: {fileID: 3264090851633551014}
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
-  timeToLive: 2
+  timeToLive: 1
   length: 5
   bounce: 1
   isThick: 1

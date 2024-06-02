@@ -43,7 +43,7 @@ namespace Decel
             acceleration = (rigidbody.velocity - lastVelocity) / Time.fixedDeltaTime;
             lastVelocity = rigidbody.velocity;
 
-            UpdateRotation();
+            RotationPID();
 
             rigidbody.AddTorque(torque);
 
@@ -55,49 +55,193 @@ namespace Decel
 
             body.AddForce(transform.TransformVector(force));
 
-            // float[,] trusterMatrix = new float[6, thrusters.Length];
+            // float[,] B = new float[3, 1];
 
-            // // A, int[,] numbers = { {force x, force y, force z, torque x, torque y, torque z}, thrusters.count... }; // populate matrix
+            // B[0, 0] = force.x;
+            // B[1, 0] = force.y;
+            // B[2, 0] = force.z;
+
+            // float[,] A = new float[3, thrusters.Length];
+
             // for (int i = 0; i < thrusters.Length; i++)
             // {
-            //     trusterMatrix[0, i] = thrusters[i].force.x;
-            //     trusterMatrix[1, i] = thrusters[i].force.y;
-            //     trusterMatrix[2, i] = thrusters[i].force.z;
-            //     trusterMatrix[3, i] = thrusters[i].torque.x;
-            //     trusterMatrix[4, i] = thrusters[i].torque.x;
-            //     trusterMatrix[5, i] = thrusters[i].torque.x;
+            //     A[0, i] = thrusters[i].force.x;
+            //     A[1, i] = thrusters[i].force.y;
+            //     A[2, i] = thrusters[i].force.z;
+            //     // A[3, i] = thrusters[i].torque.x;
+            //     // A[4, i] = thrusters[i].torque.y;
+            //     // A[5, i] = thrusters[i].torque.z;
             // }
 
-            // // B, put target data in a simular [6,1] matrix {force x, force y, force z, torque x, torque y, torque z}
-            // float[,] targetMatrix = new float[6, 1];
+            // float[,] TransposeMatrix(float[,] matrix)
+            // {
+            //     int rows = A.GetLength(0);
+            //     int columns = A.GetLength(1);
 
-            // targetMatrix[0, 0] = force.x;
-            // targetMatrix[1, 0] = force.y;
-            // targetMatrix[2, 0] = force.z;
-            // targetMatrix[3, 0] = torque.x;
-            // targetMatrix[4, 0] = torque.x;
-            // targetMatrix[5, 0] = torque.x;
+            //     float[,] resultingMatrix = new float[columns, rows];
 
-            if (thrusters.Length > 0)
-            {
-                if (mainEngine)
-                {
-                    thrusters[0].StartThruster();
-                }
-                else
-                {
-                    thrusters[0].StopThruster();
-                }
-            }
+            //     for (int i = 0; i < rows; i++)
+            //     {
+            //         for (int j = 0; j < columns; j++)
+            //         {
+            //             resultingMatrix[j, i] = A[i, j];
+            //         }
+            //     }
 
-            //solve a system of equations with least squares linear optimization using A & B matricies
+            //     return resultingMatrix;
+            // }
 
-            // should approuch or minimize error
+            // float[,] MultiplyMatrix(float[,] A, float[,] B)
+            // {
+            //     int rA = A.GetLength(0);
+            //     int cA = A.GetLength(1);
+            //     int rB = B.GetLength(0);
+            //     int cB = B.GetLength(1);
 
-            // with bounds for max and min thrusts?
+            //     if (cA != rB)
+            //     {
+            //         Console.WriteLine("Matrixes can't be multiplied!!");
+            //         return null;
+            //     }
+            //     else
+            //     {
+            //         float temp;
+            //         float[,] resultingMatrix = new float[rA, cB];
+
+            //         for (int i = 0; i < rA; i++)
+            //         {
+            //             for (int j = 0; j < cB; j++)
+            //             {
+            //                 temp = 0;
+            //                 for (int k = 0; k < cA; k++)
+            //                 {
+            //                     temp += A[i, k] * B[k, j];
+            //                 }
+            //                 resultingMatrix[i, j] = temp;
+            //             }
+            //         }
+
+            //         return resultingMatrix;
+            //     }
+            // }
+
+            // float[,] AugmentMatrixColumnWise(float[,] A, float[,] B)
+            // {
+            //     int rowsA = A.GetLength(0);
+            //     int columnsA = A.GetLength(1);
+            //     int rowsB = B.GetLength(0);
+            //     int columnsB = B.GetLength(1);
+
+            //     if (rowsA != rowsB)
+            //     {
+            //         Debug.Log("Matrix instances cannot be joined as they don't have the same number of rows.");
+            //     }
+
+            //     if (columnsB != 1)
+            //     {
+            //         Debug.Log("Constant matrix column is bigger then 1");
+            //     }
+
+            //     float[,] resultingMatrix = new float[rowsA, columnsA + columnsB];
+
+            //     for (int i = 0; i < rowsA; i++)
+            //     {
+            //         for (int j = 0; j < columnsA + columnsB; j++)
+            //         {
+            //             if (j == columnsA)
+            //             {
+            //                 resultingMatrix[i, j] = B[i, 0];
+            //             }
+            //             else
+            //             {
+            //                 resultingMatrix[i, j] = A[i, j];
+            //             }
+            //         }
+            //     }
+            //     return resultingMatrix;
+            // }
+
+            // float[,] rref(float[,] matrix)
+            // {
+            //     int lead = 0, rowCount = matrix.GetLength(0), columnCount = matrix.GetLength(1);
+            //     for (int r = 0; r < rowCount; r++)
+            //     {
+            //         if (columnCount <= lead) { break; }
+            //         int i = r;
+            //         while (matrix[i, lead] == 0)
+            //         {
+            //             i++;
+            //             if (i == rowCount)
+            //             {
+            //                 i = r;
+            //                 lead++;
+            //                 if (columnCount == lead)
+            //                 {
+            //                     lead--;
+            //                     break;
+            //                 }
+            //             }
+            //         }
+            //         for (int j = 0; j < columnCount; j++)
+            //         {
+            //             float temp = matrix[r, j];
+            //             matrix[r, j] = matrix[i, j];
+            //             matrix[i, j] = temp;
+            //         }
+
+            //         float div = matrix[r, lead];
+            //         if (div != 0)
+            //         {
+            //             for (int j = 0; j < columnCount; j++)
+            //             {
+            //                 matrix[r, j] /= div;
+            //             }
+            //         }
+
+            //         for (int j = 0; j < rowCount; j++)
+            //         {
+            //             if (j != r)
+            //             {
+            //                 float sub = matrix[j, lead];
+            //                 for (int k = 0; k < columnCount; k++)
+            //                 {
+            //                     matrix[j, k] -= sub * matrix[r, k];
+            //                 }
+            //             }
+            //         }
+            //         lead++;
+            //     }
+            //     return matrix;
+            // }
+
+            // float[,] transposedA = TransposeMatrix(A);
+
+            // float[,] transposedAA = MultiplyMatrix(transposedA, A);
+
+            // float[,] transposedAB = MultiplyMatrix(transposedA, B);
+
+            // float[,] augmentedAB = AugmentMatrixColumnWise(transposedAA, transposedAB);
+
+            // var output = rref(augmentedAB);
+
+            // Debug.Log("\n" + output[0, 0] + " " + output[0, 1] + " " + output[0, 2] + " | " + output[1, 0] + " " + output[1, 1] + " " + output[1, 2]);
+
+            //Debug.Log(output.GetLength(0) + " " + output.GetLength(1));
+
+            // for (int j = 0; j < thrusters.Length; j++)
+            // {
+            //     if (output[j, output.GetLength(1) - 1] > 0)
+            //     {
+            //         thrusters[j].StartThruster();
+            //     }
+            //     else
+            //     {
+            //         thrusters[j].StopThruster();
+            //     }
+            // }
         }
 
-        private void UpdateRotation()
+        private void RotationPID()
         {
             Quaternion wantedRotation = targetRotation * Quaternion.Inverse(rotation);
             if (wantedRotation.w < 0)

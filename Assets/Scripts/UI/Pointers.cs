@@ -7,9 +7,7 @@ namespace Decel
         [SerializeField] private Transform forwardArrow;
         [SerializeField] private Transform progradeArrow;
         [SerializeField] private Transform retrogradeArrow;
-        //[SerializeField] private Transform predictionArrow;
         [SerializeField] private float distance;
-        //[SerializeField] private Targeter targeter;
 
         private Body body;
 
@@ -20,8 +18,7 @@ namespace Decel
 
         private void Update()
         {
-            if (!PredictionManager.Instance) { return; }
-            if (!PredictionManager.Instance.referenceFrameBody) { return; }
+            if (!PredictionManager.Instance || !PredictionManager.Instance.referenceFrameBody) { return; }
 
             var velocity = (Vector3)(body.bodyData.velocity - PredictionManager.Instance.referenceFrameBody.bodyData.velocity);
 
@@ -36,24 +33,15 @@ namespace Decel
                 retrogradeArrow.gameObject.SetActive(true);
             }
 
+            var offset = body.transform.position;
             velocity = velocity.normalized;
-            var offset = body.rigidbody.position;
 
             var position = body.transform.forward * distance + offset;
             forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
-
             position = velocity * distance + offset;
             progradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
-
             position = -velocity * distance + offset;
             retrogradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
-
-            // if (targeter)
-            // {
-            //     var direction = (targeter.predictedPosition - body.rigidbody.position).normalized;
-            //     position = direction * distance + offset;
-            //     predictionArrow.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
-            // }
         }
     }
 }
