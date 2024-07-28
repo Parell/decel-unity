@@ -5011,6 +5011,7 @@ MonoBehaviour:
     trueAnomaly: 0
     t: 0
     sphereOfInfluence: 0
+  lineRenderer: {fileID: 0}
 --- !u!114 &7092097529013853462
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5102,6 +5103,8 @@ MonoBehaviour:
   force: {x: 0, y: 0, z: 0}
   torque: {x: 0, y: 0, z: 0}
   acceleration: {x: 0, y: 0, z: 0}
+  deadband: 0
+  torqueEffectiveness: []
 --- !u!114 &6742323511321069127
 MonoBehaviour:
   m_ObjectHideFlags: 0

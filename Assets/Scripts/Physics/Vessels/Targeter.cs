@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Resources;
 using UnityEngine;
 
 namespace Decel
@@ -10,17 +11,15 @@ namespace Decel
         {
             public Turret turret;
             public Gun gun;
-            public bool directAim;
-            public bool burstShot;
             public Body target;
         }
 
         [SerializeField] private GunHolder[] pointDefenseGuns;
-        [SerializeField] private Gun[] linearGuns;
-        [SerializeField] private Gun missileGun;
+        [SerializeField] private GunHolder[] laserDefenseGuns;
+        [SerializeField] private GunHolder[] linearGuns;
+        [SerializeField] private GunHolder[] missileGuns;
         [SerializeField] private Body linearTarget;
         [SerializeField] private LayerMask layerMask;
-
         private Camera mainCamera;
         private Mover mover;
         private Vessel vessel;
@@ -34,81 +33,104 @@ namespace Decel
             body = GetComponent<Body>();
         }
 
-        private void FixedUpdate()
+        private void Update()
         {
-            var bodies = PhysicsManager.bodies;
-            var targets = new List<Body>();
+            // if (linearTarget == null)
+            // {
+            //     predictedGameObject.SetActive(false);
+            // }
+            // else
+            // {
+            //     predictedGameObject.SetActive(true);
+            //     var predictedPosition = PredictProjectile(linearGuns[0], linearTarget);
 
-            for (int i = 0; i < bodies.Count; i++)
+            //     predictedGameObject.transform.position = predictedPosition.predictedPosition;
+            // }
+
+            FireLinearGuns();
+
+            if (vessel.fireMissile)
             {
-                if (bodies[i] == body || bodies[i].bodyData.type == BodyType.Bullet || bodies[i].bodyData.type == BodyType.Celestial) { continue; }
-
-                targets.Add(bodies[i]);
+                FireMissileGuns();
             }
 
-            var closestDistance = Mathf.Infinity;
-            for (int j = 0; j < targets.Count; j++)
+            FindTargetsAndFirePointDefenceGuns();
+        }
+
+        private void FireLinearGuns()
+        {
+            linearTarget = null;
+            List<Body> bodies = PhysicsManager.bodies;
+
+            List<Body> targets = new List<Body>();
+            for (int u = 0; u < bodies.Count; u++)
             {
-                var viewportPosition = mainCamera.WorldToViewportPoint(targets[j].rigidbody.position);
+                if (bodies[u] == body) { continue; }
 
-                if (viewportPosition.z < 0) { continue; }
-
-                var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
-
-                if (distance < closestDistance)
+                if (bodies[u].bodyData.type == BodyType.Celestial || bodies[u].bodyData.type == BodyType.Missile)
                 {
-                    linearTarget = targets[j];
-                    closestDistance = distance;
+                    targets.Add(bodies[u]);
                 }
             }
 
-            if (vessel.canFireLinear)
+            Body ReturnClosestToScreenCenter()
             {
-                FireLinear();
+                int closestIndex = -1;
+                float closestDistance = Mathf.Infinity;
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidbody.position);
 
-                // if (PhysicsManager.timeScaleIndex != 1)
-                // {
-                //     PhysicsManager.timeScaleIndex = 1;
-                //     PhysicsManager.timeScale = PhysicsManager.timeScales[1];
-                // }
+                    if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
+
+                    var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
+
+                    if (distance < closestDistance)
+                    {
+                        closestDistance = distance;
+                        closestIndex = i;
+                    }
+                }
+
+                return targets[closestIndex];
             }
 
-            if (vessel.canFireMissile)
-            {
-                FireMissile();
-            }
-
-            FirePointDefence();
-        }
-
-        private void FireLinear()
-        {
-            if (linearTarget == null)
+            if (vessel.fireLinear)
             {
                 for (int i = 0; i < linearGuns.Length; i++)
                 {
-                    linearGuns[i].FireSingleShot();
-                }
-            }
-            else
-            {
-                for (int i = 0; i < linearGuns.Length; i++)
-                {
-                    var predictedPosition = PredictProjectile(linearGuns[i], linearTarget);
+                    if (linearGuns[i].target == null)
+                    {
+                        linearGuns[i].gun.FireSingleShot();
+                    }
+                    else
+                    {
+                        var data = PredictProjectile(linearGuns[i].gun, linearGuns[i].target);
 
-                    mover.targetRotation = Quaternion.LookRotation((predictedPosition.predictedPosition - body.rigidbody.position).normalized, mainCamera.transform.up);
+                        mover.targetRotation = Quaternion.LookRotation((data.predictedPosition - body.rigidbody.position).normalized, mainCamera.transform.up);
 
-                    linearGuns[i].FireSingleShot();
+                        linearGuns[i].gun.FireSingleShot();
+                    }
                 }
             }
         }
 
-        private void FireMissile()
+        private void FireMissileGuns()
         {
-            missileGun.FireSingleShot();
+            for (int i = 0; i < missileGuns.Length; i++)
+            {
+                if (missileGuns[i].turret == null)
+                {
+                    missileGuns[i].gun.FireSingleShot();
+                }
+                else
+                {
+                    // Predict target position aim then fire
+                }
+            }
         }
 
-        private void FirePointDefence()
+        private void FindTargetsAndFirePointDefenceGuns()
         {
             var bodies = PhysicsManager.bodies;
             var targetDataList = new List<Body>();
@@ -117,7 +139,7 @@ namespace Decel
             {
                 if (bodies[i].bodyData.type == BodyType.Missile)
                 {
-                    int range = 1000 * 1000;
+                    int range = 2000 * 2000;
                     var distance = (bodies[i].rigidbody.position - body.rigidbody.position).sqrMagnitude;
                     if (distance > range) { continue; }
 
@@ -137,7 +159,8 @@ namespace Decel
                 {
                     var target = targetDataList[k];
 
-                    //if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue; }
+                    // predict were the barrel will be when aimed see if its visable
+                    //if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue;  timeAfterAim[k] = Mathf.Infinity}
 
                     output[k] = PredictProjectile(pointDefenseGuns[j].gun, target);
 

@@ -2,9 +2,8 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class ExplosionFX : MonoBehaviour
+    public class ExplosionEffect : MonoBehaviour
     {
-
         [SerializeField] private Vector2 scaleRange;
         [SerializeField] private float speed;
         private float maxScale;

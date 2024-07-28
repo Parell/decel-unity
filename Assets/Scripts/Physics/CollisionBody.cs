@@ -30,8 +30,8 @@ namespace Decel
         {
             if (!rigidbody.isKinematic)
             {
-                bodyData.localPosition = Vector3.zero;
                 bodyData.localBody = null;
+                bodyData.localPosition = Vector3.zero;
             }
 
             ResolveCollision(collision.impulse, true, true);

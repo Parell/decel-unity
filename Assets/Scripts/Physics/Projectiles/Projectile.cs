@@ -8,7 +8,7 @@ namespace Decel
         [Header("Prefabs")]
         [SerializeField] private Body explosionFXPrefab;
         [SerializeField] private Body impactFXPrefab;
-        [SerializeField] private List<TrailRenderer> childTrails = new List<TrailRenderer>();
+        [SerializeField] private List<TrailRenderer> childLines = new List<TrailRenderer>();
         [Header("Motion")]
         [SerializeField] private Body body;
         [SerializeField] private LayerMask rayHitLayers = -1;
@@ -66,6 +66,11 @@ namespace Decel
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
 
             isFired = true;
+
+            foreach (var trail in childLines)
+            {
+                trail.emitting = true;
+            }
         }
 
         public void AddIgnoredRigidbody(Rigidbody rigidbody)
@@ -279,7 +284,7 @@ namespace Decel
 
         private void CleanUpTrails()
         {
-            foreach (var trail in childTrails)
+            foreach (var trail in childLines)
             {
                 trail.transform.SetParent(null);
                 trail.emitting = false;

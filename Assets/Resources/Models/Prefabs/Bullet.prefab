@@ -97,6 +97,7 @@ MonoBehaviour:
     trueAnomaly: 0
     t: 0
     sphereOfInfluence: 0
+  lineRenderer: {fileID: 0}
 --- !u!114 &872040399451420079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -111,12 +112,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   explosionFXPrefab: {fileID: 0}
   impactFXPrefab: {fileID: 0}
-  childTrails: []
+  childLines: []
   body: {fileID: 3264090851633551014}
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
-  timeToLive: 1
+  timeToLive: 4
   length: 5
   bounce: 1
   isThick: 1

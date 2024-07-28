@@ -35,37 +35,9 @@ namespace Decel
             mover = GetComponent<Mover>();
         }
 
-        public void FindClosestTarget()
+        public void FindTarget()
         {
-            // if (interceptor == true)
-            // {
-            //     List<Tuple<Vector3, Missile>> tuples = new List<Tuple<Vector3, Missile>>();
-
-            //     for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            //     {
-            //         if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
-            //         {
-            //             if (missile == this) { continue; }
-            //             if (missile.launcherBody == launcherBody) { continue; }
-
-            //             tuples.Add(new Tuple<Vector3, Missile>(PhysicsManager.bodies[i].transform.position, missile));
-            //         }
-            //     }
-
-            //     tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
-
-            //     if (tuples.Count > 0)
-            //     {
-            //         target = tuples[0].Item2.body;
-            //         if (target != null)
-            //         {
-            //             targetMover = target.GetComponent<Mover>();
-            //         }
-            //     }
-            // }
-            // else
-            // {
-            List<Tuple<Vector3, Vessel>> tuples = new List<Tuple<Vector3, Vessel>>();
+            List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
 
             for (int i = 0; i < PhysicsManager.bodies.Count; i++)
             {
@@ -73,68 +45,67 @@ namespace Decel
                 {
                     if (vessel.body == launcherBody) { continue; }
 
-                    tuples.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
+                    data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
                 }
             }
 
-            tuples = tuples.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+            data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
 
-            if (tuples.Count > 0)
+            if (data.Count > 0)
             {
-                target = tuples[0].Item2.body;
+                target = data[0].Item2.body;
                 if (target != null)
                 {
                     targetMover = target.GetComponent<Mover>();
                 }
             }
-            // }
         }
 
-        public void FindTarget()
-        {
-            if (interceptor == true)
-            {
-                List<Tuple<Vector3, int, Missile>> tuples = new List<Tuple<Vector3, int, Missile>>();
+        // public void FindTarget()
+        // {
+        //     if (interceptor == true)
+        //     {
+        //         List<Tuple<Vector3, int, Missile>> tuples = new List<Tuple<Vector3, int, Missile>>();
 
-                for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-                {
-                    if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
-                    {
-                        if (missile == this) { continue; }
-                        if (missile.launcherBody == launcherBody) { continue; }
+        //         for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+        //         {
+        //             if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
+        //             {
+        //                 if (missile == this) { continue; }
+        //                 if (missile.launcherBody == launcherBody) { continue; }
 
-                        int amountIncoming = 0;
-                        for (int k = 0; k < PhysicsManager.bodies.Count; k++)
-                        {
-                            if (PhysicsManager.bodies[k].TryGetComponent(out Missile incomingMissile))
-                            {
-                                if (incomingMissile.target == missile.body)
-                                {
-                                    amountIncoming++;
-                                }
-                            }
-                        }
+        //                 int amountIncoming = 0;
+        //                 for (int k = 0; k < PhysicsManager.bodies.Count; k++)
+        //                 {
+        //                     if (PhysicsManager.bodies[k].TryGetComponent(out Missile incomingMissile))
+        //                     {
+        //                         if (incomingMissile.target == missile.body)
+        //                         {
+        //                             amountIncoming++;
+        //                         }
+        //                     }
+        //                 }
 
-                        tuples.Add(new Tuple<Vector3, int, Missile>(PhysicsManager.bodies[i].transform.position, amountIncoming, missile));
-                    }
-                }
+        //                 tuples.Add(new Tuple<Vector3, int, Missile>(PhysicsManager.bodies[i].transform.position, amountIncoming, missile));
+        //             }
+        //         }
 
-                tuples = tuples.OrderBy(j => j.Item2).ThenBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+        //         tuples = tuples.OrderBy(j => j.Item2).ThenBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
 
-                if (tuples.Count > 0)
-                {
-                    target = tuples[0].Item3.body;
-                    if (target != null)
-                    {
-                        targetMover = target.GetComponent<Mover>();
-                    }
-                }
-            }
-            else
-            {
-                FindClosestTarget();
-            }
-        }
+        //         if (tuples.Count > 0)
+        //         {
+        //             target = tuples[0].Item3.body;
+        //             if (target != null)
+        //             {
+        //                 targetMover = target.GetComponent<Mover>();
+        //             }
+        //         }
+        //     }
+        //     else
+        //     {
+        //         FindClosestTarget();
+        //     }
+        // }
 
         private void FixedUpdate()
         {
@@ -153,7 +124,7 @@ namespace Decel
             {
                 if (Time.frameCount % 10 == 0)
                 {
-                    FindClosestTarget();
+                    FindTarget();
                 }
 
                 mover.mainEngine = false;

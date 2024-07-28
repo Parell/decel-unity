@@ -5,10 +5,12 @@ namespace Decel
     public class Vessel : MonoBehaviour
     {
         public bool controlable;
+        public bool autoControl;
+        [Space]
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        public bool canFireMissile;
-        public bool canFireLinear;
+        public bool fireMissile;
+        public bool fireLinear;
 
         private float lastTapTime;
         private Transform cameraTransform;
@@ -24,9 +26,12 @@ namespace Decel
 
         private void Update()
         {
-            if (!controlable)
+            if (!controlable) { return; }
+
+            if (autoControl)
             {
-                // Find enemy player
+                // carry out commands / station keeping
+                // Find enemy
                 // Dont fall into gravity wells
                 // Reundevue with team mates
                 // deside which weapon to use on range and ammo
@@ -36,9 +41,9 @@ namespace Decel
             {
                 MoveInput();
 
-                canFireMissile = Input.GetKey(KeyCode.Space);
+                fireMissile = Input.GetKey(KeyCode.Space);
 
-                canFireLinear = Input.GetKey(KeyCode.Mouse0);
+                fireLinear = Input.GetKey(KeyCode.Mouse0);
             }
         }
 

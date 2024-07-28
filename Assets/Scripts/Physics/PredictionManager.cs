@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -12,14 +13,17 @@ namespace Decel
         [SerializeField] private float plotTime;
         [SerializeField] private float stepSize;
         [SerializeField] private int steps;
-        [SerializeField] private BodyData[] plotBodyData;
-        [SerializeField] public Body referenceFrameBody;
-        //private Task currentTask;
-        private CancellationTokenSource cancellationTokenSource;
-        private LineRenderer[] lineRenderers;
-#if UNITY_EDITOR
-        private bool inEditor => Application.isEditor && !Application.isPlaying;
-#endif
+        public bool updatePlot;
+        [SerializeField] private BodyData[] copiedBodyData;
+        public Body referenceFrameBody;
+        private Task currentTask;
+        //private CancellationTokenSource cancellationTokenSource;
+
+        //private LineRenderer[] lineRenderers;
+        //private Vector3[][] plotData;
+        // #if UNITY_EDITOR
+        //         private bool inEditor => Application.isEditor && !Application.isPlaying;
+        // #endif
 
         private void Start()
         {
@@ -28,104 +32,91 @@ namespace Decel
 
         private void OnDestroy()
         {
-            cancellationTokenSource?.Cancel();
+            //cancellationTokenSource?.Cancel();
         }
 
-        private void FixedUpdate()
-        {
-            if (plotTime <= 0 || stepSize <= 0)
-            {
-                steps = 0;
-                return;
-            }
-            steps = Mathf.RoundToInt(plotTime / stepSize);
-
-            // if (currentTask == null)
-            // {
-            //     //Debug.Log("Start");
-            //     if (!PhysicsManager.Instance) { return; }
-
-            //     lineRenderers = new LineRenderer[PhysicsManager.bodies.Count];
-            //     for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            //     {
-            //         if (PhysicsManager.bodies[i].TryGetComponent(out LineRenderer lineRenderer))
-            //         {
-            //             lineRenderers[i] = lineRenderer;
-            //         }
-            //     }
-
-
-
-            //     cancellationTokenSource = new CancellationTokenSource();
-            //     currentTask = Task.Run(() => UpdatePlot(), cancellationTokenSource.Token);
-
-            //await currentTask;
-            //}
-        }
-
-#if UNITY_EDITOR
+        //#if UNITY_EDITOR
         private void Update()
         {
-            if (inEditor)
-            {
-                if (plotTime <= 0 || stepSize <= 0)
-                {
-                    steps = 0;
-                    return;
-                }
-                steps = Mathf.RoundToInt(plotTime / stepSize);
-            }
+            //&& updatePlot == true
+            //if (inEditor == false && currentTask == null)
+            //{
+            // if (plotTime <= 0 || stepSize == 0)
+            // {
+            //     steps = 0;
+            // }
+            // else
+            // {
+            //     steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
+            // }
+
+            // var bodyData = PhysicsManager.bodyData;
+            // copiedBodyData = new BodyData[bodyData.Count];
+            // var plotData = new Vector3[bodyData.Count][];
+
+            // for (int i = 0; i < bodyData.Count; i++)
+            // {
+            //     if (bodyData[i].type == BodyType.Vessel || bodyData[i].type == BodyType.Celestial)
+            //     {
+            //         copiedBodyData[i] = new BodyData(bodyData[i].index, bodyData[i].type, bodyData[i].mass, bodyData[i].position, bodyData[i].velocity, bodyData[i].angularVelocity, bodyData[i].forceKinematic);
+            //         plotData[i] = new Vector3[steps];
+            //     }
+            // }
+
+            // for (int i = 0; i < copiedBodyData.Length; i++)
+            // {
+            //     int index = copiedBodyData[i].index;
+
+            //     for (int step = 0; step < steps; step++)
+            //     {
+            //         copiedBodyData[index].acceleration = PhysicsManager.Instance.Acceleration(index, copiedBodyData[index].position);
+
+            //         copiedBodyData[index].velocity += copiedBodyData[index].acceleration * stepSize;
+            //         copiedBodyData[index].position += (copiedBodyData[index].velocity - referenceFrameBody.bodyData.velocity) * stepSize;
+
+            //         plotData[index][step] = (Vector3)copiedBodyData[index].position;
+            //     }
+            // }
+
+            // cancellationTokenSource = new CancellationTokenSource();
+            // currentTask = Task.Run(() => SimulatePlot(), cancellationTokenSource.Token);
+            // await currentTask;
+
+            // for (int i = 0; i < copiedBodyData.Length; i++)
+            // {
+            //     int index = copiedBodyData[i].index;
+
+            //     var lineRenderer = PhysicsManager.bodies[index].lineRenderer;
+
+            //     if (lineRenderer == null) { continue; }
+
+            //     lineRenderer.positionCount = steps;
+            //     lineRenderer.SetPositions(plotData[index]);
+            // }
+
+            // currentTask = null;
+            // updatePlot = false;
+            //}
         }
-#endif
-
-        private void UpdatePlot()
-        {
-            int length = PhysicsManager.bodyData.Count;
-            plotBodyData = new BodyData[length];
-            Vector3[][] plotPoints = new Vector3[length][];
-
-            //Initalize
-            for (int i = 0; i < length; i++)
-            {
-                //if (PhysicsManager.bodyData[i].type != BodyType.Vessel) { continue; }
-
-                // save a body as the main body to use in each step of the offset? probaly dont have to and just offset on the trail renderers position
-
-                BodyData data = PhysicsManager.bodyData[i];
-                plotBodyData[i] = new BodyData(data.index, data.mass, data.position, data.velocity, Vector3.zero, false);
-                plotPoints[i] = new Vector3[steps];
-            }
-
-            //Calculate
-            for (int step = 0; step < steps; step++)
-            {
-                for (int i = 0; i < length; i++)
-                {
-                    plotBodyData[i].acceleration = PhysicsManager.Instance.Acceleration(i, plotBodyData[i].position);
-
-                    // affected by accuracy 
-                    plotBodyData[i].velocity += plotBodyData[i].acceleration * stepSize;
-                    plotBodyData[i].position += plotBodyData[i].velocity * stepSize;
-
-                    Vector3d nextPosition = plotBodyData[i].position;
-
-                    plotPoints[i][step] = (Vector3)(nextPosition);
-                }
-            }
-
-            //Plot
-            for (int i = 0; i < length; i++)
-            {
-                if (lineRenderers[i] != null)
-                {
-                    Vector3[] newPlotPoints = plotPoints[i];
-
-                    lineRenderers[i].positionCount = newPlotPoints.Length;
-                    lineRenderers[i].SetPositions(newPlotPoints);
-                }
-            }
-
-            //currentTask = null;
-        }
+        //#endif
     }
 }
+
+// lineRenderers = new LineRenderer[plotBodyData.Count];
+
+// for (int i = 0; i < plotBodyData.Count; i++)
+// {
+//     if (PhysicsManager.bodies[plotBodyData[i].index].TryGetComponent(out LineRenderer lineRenderer))
+//     {
+//         lineRenderers[i] = lineRenderer;
+//     }
+
+//     if (lineRenderers[i] == null) { continue; }
+
+//     Vector3[] plotPositions = plotData[i];
+
+//     lineRenderers[i].positionCount = plotData.Length;
+//     lineRenderers[i].SetPositions(plotPositions);
+// }
+
+// updatePlot = false;

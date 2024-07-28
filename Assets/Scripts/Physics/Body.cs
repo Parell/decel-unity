@@ -10,6 +10,8 @@ namespace Decel
         [HideInInspector] public new Rigidbody rigidbody;
         public bool inAtmosphere;
         public Keplerian keplerian;
+        public LineRenderer lineRenderer;
+
 #if UNITY_EDITOR
         private bool inEditor => Application.isEditor && !Application.isPlaying;
         private Vector3 lastTransformPostion;

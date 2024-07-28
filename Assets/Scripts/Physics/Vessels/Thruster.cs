@@ -27,17 +27,17 @@ namespace Decel
             //}
         }
 
-        private void Update()
-        {
-            CalculateThrustEffect();
-        }
+        // private void Update()
+        // {
+        //     CalculateThrustEffect();
+        // }
 
-        private void CalculateThrustEffect()
-        {
-            force = transform.localRotation * Vector3.back * mover.controlThruster.force;
-            localPosition = transform.localPosition - body.rigidbody.centerOfMass;
-            torque = Vector3.Cross(force, localPosition);
-        }
+        // private void CalculateThrustEffect()
+        // {
+        //     force = transform.localRotation * Vector3.back * mover.controlThruster.force;
+        //     localPosition = transform.localPosition - body.rigidbody.centerOfMass;
+        //     torque = Vector3.Cross(force, localPosition);
+        // }
 
         public void StartThruster()
         {

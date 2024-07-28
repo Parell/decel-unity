@@ -20,7 +20,6 @@ namespace Decel
         private int _timeScaleIndex = 1;
         private float[] _timeScales = { 0, 1, 5, 10, 20 };
         private bool oneInPhysicsRange;
-        private float[] _distances;
 
         public static Body mainBody
         {
@@ -36,11 +35,6 @@ namespace Decel
         public static List<BodyData> bodyData
         {
             get { return Instance._bodyData; }
-        }
-
-        public static float[] distances
-        {
-            get { return Instance._distances; }
         }
 
         public static float deltaTime
@@ -107,27 +101,22 @@ namespace Decel
 
         private void UpdateStates()
         {
-            _distances = new float[_bodies.Count];
-
-            for (int i = 0; i < _bodies.Count; i++)
-            {
-                if (_bodies[i] == _mainBody || _bodyData[i].type == BodyType.Bullet) { continue; }
-
-                if (_bodyData[i].type == BodyType.Celestial)
-                {
-                    _distances[i] = RaycastDistance(_mainBody.rigidbody.position, _bodies[i]);
-                    continue;
-                }
-
-                _distances[i] = (_mainBody.rigidbody.position - _bodies[i].rigidbody.position).magnitude;
-            }
-
             oneInPhysicsRange = false;
             for (int j = 0; j < _bodies.Count; j++)
             {
-                if (_bodies[j] == _mainBody || _bodyData[j].type == BodyType.Bullet || _distances[j] == 0) { continue; }
+                float distance;
+                if (_bodies[j] == _mainBody || _bodyData[j].type == BodyType.Bullet) { continue; }
 
-                if (_distances[j] <= _physicsRange)
+                if (_bodyData[j].type == BodyType.Celestial)
+                {
+                    distance = RaycastDistance(_mainBody.rigidbody.position, _bodies[j]);
+                }
+                else
+                {
+                    distance = (_mainBody.rigidbody.position - _bodies[j].rigidbody.position).magnitude;
+                }
+
+                if (distance <= _physicsRange)
                 {
                     oneInPhysicsRange = true;
 
@@ -145,24 +134,54 @@ namespace Decel
                 }
             }
 
-            if (oneInPhysicsRange || _timeScale <= 1)
+            if (oneInPhysicsRange)
             {
+                // if (_mainBody.bodyData.localBody != null) // needs to check rotational velocity is small
+                // {
+                //     if (_timeScale > 1)
+                //     {
+                //         if (!_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                //         {
+                //             _mainBody.Collisions(false);
+                //         }
+                //     }
+                //     else
+                //     {
+                //         if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                //         {
+                //             _mainBody.Collisions(true);
+                //         }
+                //     }
+                // }
+                // else
+                // {
                 if (_timeScale > 1)
                 {
                     _timeScaleIndex = 1;
                     _timeScale = _timeScales[1];
                 }
 
-                if (_mainBody.rigidbody.isKinematic)
+                if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
                 {
                     _mainBody.Collisions(true);
                 }
+                // }
             }
-            else if (!oneInPhysicsRange || _timeScale > 1)
+            else
             {
-                if (!_mainBody.rigidbody.isKinematic)
+                if (_timeScale > 1)
                 {
-                    _mainBody.Collisions(false);
+                    if (!_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                    {
+                        _mainBody.Collisions(false);
+                    }
+                }
+                else
+                {
+                    if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                    {
+                        _mainBody.Collisions(true);
+                    }
                 }
             }
         }
@@ -188,28 +207,19 @@ namespace Decel
 
                     if (_bodies[k].rigidbody.isKinematic)
                     {
-                        if (_bodyData[k].localBody != null)
+                        if (!_bodyData[k].forceKinematic)
                         {
-                            _bodyData[k].position = (Vector3d)_bodyData[k].localBody.transform.TransformPoint(_bodyData[k].localPosition);
-                            _bodyData[k].velocity = (Vector3d)_bodyData[k].localBody.rigidbody.GetPointVelocity((Vector3)_bodyData[k].position);
+                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
+                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
                         }
                         else
                         {
-                            if (!_bodyData[k].forceKinematic)
-                            {
-                                _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
-                                _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
-                            }
-                            else
-                            {
-                                var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
-                                _bodyData[k].velocity += velocity;
-                                _bodyData[k].position += position;
-                            }
-
-                            _bodies[k].rigidbody.rotation = IntegrateRotatation(_bodies[k].rigidbody.rotation, _bodyData[k].angularVelocity, fixedDeltaTime);
+                            var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
+                            _bodyData[k].velocity += velocity;
+                            _bodyData[k].position += position;
                         }
 
+                        _bodies[k].rigidbody.MoveRotation(IntegrateRotatation(_bodies[k].rigidbody.rotation, _bodyData[k].angularVelocity, fixedDeltaTime));
                         _bodies[k].rigidbody.MovePosition((Vector3)_bodyData[k].position);
                     }
                     else

@@ -210,14 +210,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aimBase: {fileID: 5871348592942522775}
   barrels: {fileID: 6978321925535059334}
-  ElevationSpeed: 200
-  MaxElevation: 60
-  MaxDepression: 10
-  TraverseSpeed: 200
+  elevationSpeed: 60
+  maxElevation: 60
+  maxDepression: 5
+  traverseSpeed: 120
   hasLimitedTraverse: 0
-  LeftLimit: 120
-  RightLimit: 120
-  IsIdle: 0
+  leftLimit: 120
+  rightLimit: 120
+  isIdle: 0
   aimPosition: {x: 0, y: 0, z: 0}
   aimedThreshold: 5
   drawDebugRay: 0

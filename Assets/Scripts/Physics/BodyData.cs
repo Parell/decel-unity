@@ -23,9 +23,10 @@ namespace Decel
 
         public BodyData() { }
 
-        public BodyData(int index, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic)
+        public BodyData(int index, BodyType type, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic)
         {
             this.index = index;
+            this.type = type;
             this.mass = mass;
             this.position = position;
             this.velocity = velocity;
