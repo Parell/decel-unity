@@ -1,5 +1,3 @@
-using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
@@ -11,40 +9,35 @@ namespace Decel
         private Body mainBody;
         [SerializeField] private bool readyToDestroy;
 
-        private Vector3 delta;
-
-        [SerializeField] private Vector3 vLast;
-        [SerializeField] private Vector3 v;
-        [SerializeField] private Vector3 a;
-        [SerializeField] private Vector3 aTrue;
+        [SerializeField] private Vector3 deltaVelocity;
+        [SerializeField] private Vector3 lastAverageVelocity;
+        [SerializeField] private Vector3 averageVelocity;
 
         private void OnEnable()
         {
             trailRenderer.Clear();
         }
 
-        private void FixedUpdate()
+        private void Update()
         {
             if (mainBody != PhysicsManager.mainBody)
             {
                 mainBody = PhysicsManager.mainBody;
             }
 
-            vLast = v;
+            lastAverageVelocity = averageVelocity;
 
-            var v1 = PhysicsManager.bodies[0].bodyData.velocity - mainBody.bodyData.velocity;
-            var v2 = PhysicsManager.bodies[1].bodyData.velocity - mainBody.bodyData.velocity;
-            var v3 = PhysicsManager.bodies[2].bodyData.velocity - mainBody.bodyData.velocity;
+            var velocity1 = PhysicsManager.bodies[0].bodyData.velocity - mainBody.bodyData.velocity;
+            var velocity2 = PhysicsManager.bodies[1].bodyData.velocity - mainBody.bodyData.velocity;
+            var velocity3 = PhysicsManager.bodies[3].bodyData.velocity - mainBody.bodyData.velocity;
 
-            v = (Vector3)(v1 + v2 + v3) / 3;
-            aTrue = (v - vLast) / Time.fixedDeltaTime;
+            averageVelocity = (Vector3)(velocity1 + velocity2 + velocity3) * 0.3333333333333333333333f;
 
-            delta = aTrue;
+            deltaVelocity += averageVelocity - lastAverageVelocity;
 
             for (int i = 0; i < trailRenderer.positionCount; i++)
             {
-                // add in main bodies velocity? to find position
-                trailRenderer.SetPosition(i, trailRenderer.GetPosition(i) + delta);
+                trailRenderer.SetPosition(i, trailRenderer.GetPosition(i) + deltaVelocity * Time.deltaTime);
             }
 
             if (!trailRenderer.emitting && !readyToDestroy)

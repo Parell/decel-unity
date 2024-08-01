@@ -37,13 +37,13 @@ namespace Decel
             ResolveCollision(collision.impulse, true, true);
         }
 
-        private void FixedUpdate()
-        {
-            if (keplerian.parentBody != null)
-            {
-                keplerian.CartesianToKeplerian(bodyData);
-            }
-        }
+        // private void FixedUpdate()
+        // {
+        //     if (keplerian.parentBody != null)
+        //     {
+        //         keplerian = Keplerian.CartesianToKeplerian(bodyData, keplerian.parentBody.bodyData);
+        //     }
+        // }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {

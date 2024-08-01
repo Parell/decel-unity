@@ -15,6 +15,7 @@ namespace Decel
         [SerializeField] private float timeToLive = 5f;
         [SerializeField] private float length = 1f;
         [Header("Collisions")]
+        [SerializeField] private int damage = 1;
         [SerializeField] private bool bounce;
         [SerializeField] private bool isThick;
         [SerializeField] private float diameter = 1f;
@@ -66,11 +67,6 @@ namespace Decel
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
 
             isFired = true;
-
-            foreach (var trail in childLines)
-            {
-                trail.emitting = true;
-            }
         }
 
         public void AddIgnoredRigidbody(Rigidbody rigidbody)
@@ -175,9 +171,9 @@ namespace Decel
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
-            if (hitInfo.transform.TryGetComponent(out Health health))
+            if (hitInfo.transform.TryGetComponent(out IDamageable hit))
             {
-                health.TakeDamage(1);
+                hit.Damage(damage);
             }
         }
 

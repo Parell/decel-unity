@@ -1,50 +1,16 @@
-- Keplerian to cartisian
-- Stationkeeping
-- Spawner
 - AI
+- Spawner
 - Load physics states
+
 - Icosphere seams
+- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
 - Heightmap, camera heightmap addition editor
 - Normalmap generation
-- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
 - Atmosphere, clouds and rentry
+
 - Finilize dialouge system
-
-You repeat till you finish objective, and given a new objective on the map, and the objective comes to you.
-
-Other villans like the main character, 'corpses in suits' all with crazy personallities and perspectives on the world and reactions, two twins and one twisted hero type.
-player should have a lock on his helmet release.
-
-Across the sea of space, the stars are other suns and you still squawnder it.
-- Ship shooting in the background
-- Fade in audio
-If this is human I choose to be something else.
-- Glimps of corpse in a suit
-- Ship launch
-- Into game
-- Enemy approches you
-- Teaches you controls
-- You kill enemy
-
-
-
-- Camera movement and shakes
-- Scaled space billboard, flares
 - Boolean, shatter, deformation
-- Sounds: click, close, combat, alert
-- Fix trail and line renderers, make into a body that is instanced and use that bodies acceleration to offset positions of lines, keep off then turn off and add to physics system
 - Trajectory prediction and ghost outline
-- Targeter for missile multi-fire and linear gun
-
-
-
-
-
-
-
-
-
-
 
 <!-- // -------------------------------------------------------------------------------------------------- Test 1
 

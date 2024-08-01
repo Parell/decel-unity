@@ -1,9 +1,11 @@
 ﻿using UnityEngine;
+using UnityEngine.Events;
 
 namespace Decel
 {
-    public class Vessel : MonoBehaviour
+    public class Vessel : MonoBehaviour, IDamageable
     {
+        public bool isPlayer;
         public bool controlable;
         public bool autoControl;
         [Space]
@@ -17,11 +19,17 @@ namespace Decel
         private Mover mover;
         [HideInInspector] public Body body;
 
+        public float health { get; set; }
+        public float maxHealth { get; set; }
+        public UnityEvent damageEvents { get; set; }
+
         private void Start()
         {
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<Body>();
+
+            ResetHealth();
         }
 
         private void Update()
@@ -40,6 +48,11 @@ namespace Decel
             else
             {
                 MoveInput();
+
+                if (mover.mainEngine)
+                {
+                    cameraTransform.GetComponent<LocalCamera>().CameraShake(0.25f);
+                }
 
                 fireMissile = Input.GetKey(KeyCode.Space);
 
@@ -125,6 +138,30 @@ namespace Decel
             else
             {
                 mover.translation.y = 0;
+            }
+        }
+
+        public void ResetHealth()
+        {
+            health = maxHealth;
+        }
+
+        public void Damage(int amount)
+        {
+            if (health != 0)
+            {
+                health -= amount;
+                health = Mathf.Clamp(health, 0, maxHealth);
+
+                if (health <= 0)
+                {
+                    if (isPlayer)
+                    {
+                        MenuManager.Instance.DeathScreen();
+                    }
+
+                    damageEvents.Invoke();
+                }
             }
         }
     }

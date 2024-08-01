@@ -16,6 +16,12 @@ namespace Decel
         [SerializeField] private Vector2 minMaxDistance;
         [SerializeField] private LayerMask pullLayerMask;
         private Transform lastTarget;
+        private Vector3 startOffset;
+
+        private void Start()
+        {
+            startOffset = offset;
+        }
 
         private void Update()
         {
@@ -35,6 +41,11 @@ namespace Decel
             lastTarget = target;
         }
 
+        public void CameraShake(float magnitude = 1)
+        {
+            offset = startOffset + Random.insideUnitSphere * magnitude;
+        }
+
         private void UpdateCamera()
         {
             Vector3 lookInput = new Vector3(
@@ -48,7 +59,7 @@ namespace Decel
             wantedDistance = Mathf.Clamp(wantedDistance - (scrollInput * scrollSpeed), minMaxDistance.x, minMaxDistance.y);
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2f);
             Vector3 negativeDistance = new Vector3(0f, 0f, -currentDistance);
-            Vector3 position = target.transform.position + target.transform.InverseTransformVector(offset) + (transform.rotation * negativeDistance);
+            Vector3 position = target.position + transform.TransformVector(offset) + (transform.rotation * negativeDistance);
 
             RaycastHit hit;
             if (Physics.Linecast(target.position, position, out hit, pullLayerMask))

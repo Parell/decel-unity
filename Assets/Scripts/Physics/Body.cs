@@ -84,7 +84,7 @@ namespace Decel
 
             if (keplerian.parentBody != null)
             {
-                keplerian.CartesianToKeplerian(bodyData);
+                keplerian = Keplerian.CartesianToKeplerian(bodyData, keplerian.parentBody.bodyData);
             }
         }
 #endif
