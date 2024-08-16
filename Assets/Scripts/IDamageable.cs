@@ -1,8 +1,11 @@
-public interface IDamageable
+namespace Decel
 {
-    public float health { get; set; }
-    public float maxHealth { get; set; }
+    public interface IDamageable
+    {
+        public int Health { get; set; }
+        public int MaxHealth { get; set; }
 
-    public void ResetHealth();
-    public void Damage(int amount);
+        public void ResetHealth();
+        public void Damage(int amount);
+    }
 }

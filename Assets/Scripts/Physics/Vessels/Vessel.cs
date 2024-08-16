@@ -7,7 +7,7 @@ namespace Decel
     {
         public bool isPlayer;
         public bool controlable;
-        public bool autoControl;
+        public bool aI;
         [Space]
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
@@ -19,24 +19,27 @@ namespace Decel
         private Mover mover;
         [HideInInspector] public Body body;
 
-        public float health { get; set; }
-        public float maxHealth { get; set; }
-        public UnityEvent damageEvents { get; set; }
+        [SerializeField] private int health;
+        [SerializeField] private UnityEvent damageEvents;
+
+        public int Health { get; set; }
+        public int MaxHealth { get; set; }
 
         private void Start()
         {
+            MaxHealth = health;
+            ResetHealth();
+
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<Body>();
-
-            ResetHealth();
         }
 
         private void Update()
         {
             if (!controlable) { return; }
 
-            if (autoControl)
+            if (aI)
             {
                 // carry out commands / station keeping
                 // Find enemy
@@ -143,17 +146,17 @@ namespace Decel
 
         public void ResetHealth()
         {
-            health = maxHealth;
+            Health = MaxHealth;
         }
 
         public void Damage(int amount)
         {
-            if (health != 0)
+            if (Health != 0)
             {
-                health -= amount;
-                health = Mathf.Clamp(health, 0, maxHealth);
+                Health -= amount;
+                Health = Mathf.Clamp(Health, 0, MaxHealth);
 
-                if (health <= 0)
+                if (Health <= 0)
                 {
                     if (isPlayer)
                     {
@@ -163,6 +166,8 @@ namespace Decel
                     damageEvents.Invoke();
                 }
             }
+
+            health = Health;
         }
     }
 }

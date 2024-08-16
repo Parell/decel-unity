@@ -153,11 +153,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   trailRenderer: {fileID: 5412227109180212775}
   readyToDestroy: 0
-  velocity: {x: 0, y: 0, z: 0}
-  vLast: {x: 0, y: 0, z: 0}
-  v: {x: 0, y: 0, z: 0}
-  a: {x: 0, y: 0, z: 0}
-  aTrue: {x: 0, y: 0, z: 0}
+  deltaVelocity: {x: 0, y: 0, z: 0}
+  lastAverageVelocity: {x: 0, y: 0, z: 0}
+  averageVelocity: {x: 0, y: 0, z: 0}
 --- !u!1 &8989441658940858582
 GameObject:
   m_ObjectHideFlags: 0
@@ -276,8 +274,9 @@ MonoBehaviour:
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
-  timeToLive: 1
+  timeToLive: 4
   length: 5
+  damage: 1
   bounce: 1
   isThick: 1
   diameter: 5

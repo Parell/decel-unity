@@ -1,3 +1,5 @@
+- Fix time scale engine camera shake, and impact shake
+
 - AI
 - Spawner
 - Load physics states
@@ -9,7 +11,7 @@
 - Atmosphere, clouds and rentry
 
 - Finilize dialouge system
-- Boolean, shatter, deformation
+- Damager: boolean, shatter, deformation
 - Trajectory prediction and ghost outline
 
 <!-- // -------------------------------------------------------------------------------------------------- Test 1

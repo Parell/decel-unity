@@ -19,7 +19,7 @@ namespace Dialogue
             }
             else
             {
-                Debug.LogError($"Command already exists in database {commandName}");
+                Debug.LogError($"Command already exists in database '{commandName}'");
             }
         }
 
@@ -27,7 +27,7 @@ namespace Dialogue
         {
             if (!database.ContainsKey(commandName))
             {
-                Debug.LogError($"Command {commandName} doesn't exists in database");
+                Debug.LogError($"Command '{commandName}' doesn't exists in database");
                 return null;
             }
 

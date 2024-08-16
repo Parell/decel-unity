@@ -6,12 +6,13 @@ using UnityEngine;
 namespace Decel
 {
     [RequireComponent(typeof(Mover))]
-    public class Missile : MonoBehaviour
+    public class Missile : MonoBehaviour, IDamageable
     {
         public Body launcherBody;
         public Body target;
         [SerializeField] private Mover targetMover;
         private Mover mover;
+        private Projectile projectile;
         public Body body;
         [SerializeField] private Vector3 targetVector;
         [SerializeField] private Vector3 targetVectorNormal;
@@ -28,11 +29,19 @@ namespace Decel
         public bool interceptor;
         [SerializeField] private bool selfDestruct;
         [SerializeField] private float selfDestructTimer;
+        [SerializeField] private int health;
+
+        public int Health { get; set; }
+        public int MaxHealth { get; set; }
 
         private void Awake()
         {
             body = GetComponent<Body>();
             mover = GetComponent<Mover>();
+            projectile = GetComponent<Projectile>();
+
+            MaxHealth = health;
+            ResetHealth();
         }
 
         public void FindTarget()
@@ -240,6 +249,27 @@ namespace Decel
             float x = (-b + Mathf.Sqrt((b * b) - (4f * a * c))) / (2f * a);
 
             return x;
+        }
+
+        public void ResetHealth()
+        {
+            Health = MaxHealth;
+        }
+
+        public void Damage(int amount)
+        {
+            if (Health != 0)
+            {
+                Health -= amount;
+                Health = Mathf.Clamp(Health, 0, MaxHealth);
+
+                if (Health <= 0)
+                {
+                    projectile.DestroyFromCollision();
+                }
+            }
+
+            health = Health;
         }
     }
 }

@@ -4918,7 +4918,6 @@ GameObject:
   - component: {fileID: 7092097529013853462}
   - component: {fileID: 5391425665080809204}
   - component: {fileID: 5391425665080809203}
-  - component: {fileID: 6742323511321069127}
   - component: {fileID: -2832195903045920406}
   m_Layer: 0
   m_Name: Missile
@@ -5026,13 +5025,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   explosionFXPrefab: {fileID: 7958339890168447541, guid: fc3813cfb96f76a40a32a9d534bde6c7, type: 3}
   impactFXPrefab: {fileID: 7958339890168447541, guid: 61a86b8b6b85ee746acbf5e7b4a70c3b, type: 3}
-  childTrails: []
+  childLines: []
   body: {fileID: 5391425665080809202}
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
   timeToLive: 60
   length: 4
+  damage: 1
   bounce: 0
   isThick: 1
   diameter: 4
@@ -5068,6 +5068,7 @@ MonoBehaviour:
   interceptor: 1
   selfDestruct: 0
   selfDestructTimer: 0
+  health: 2
 --- !u!114 &5391425665080809203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5105,36 +5106,6 @@ MonoBehaviour:
   acceleration: {x: 0, y: 0, z: 0}
   deadband: 0
   torqueEffectiveness: []
---- !u!114 &6742323511321069127
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5391425665080809206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 375f1f49c80fb6e4eb297a966050a9c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPlayer: 0
-  health: 0
-  maxHealth: 3
-  damageEvents:
-    m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 7092097529013853462}
-        m_TargetAssemblyTypeName: Decel.Projectile, Assembly-CSharp
-        m_MethodName: DestroyFromCollision
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
 --- !u!114 &-2832195903045920406
 MonoBehaviour:
   m_ObjectHideFlags: 0

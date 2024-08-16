@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class LineRendererTransform : MonoBehaviour
+    public class CustomTrailRenderer : MonoBehaviour
     {
         [SerializeField] private TrailRenderer trailRenderer;
 

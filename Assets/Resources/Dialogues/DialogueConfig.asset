@@ -13,3 +13,5 @@ MonoBehaviour:
   m_Name: DialogueConfig
   m_EditorClassIdentifier: 
   characterConfig: {fileID: 11400000, guid: 6996c0a52a7127c4b995025f5676486e, type: 2}
+  defaultColor: {r: 1, g: 1, b: 1, a: 1}
+  defaultFont: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}

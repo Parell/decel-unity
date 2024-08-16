@@ -195,6 +195,14 @@ namespace Decel
 
         private IEnumerator NewGameEnumerator()
         {
+            buttonGroup.alpha = 1;
+            yield return FadeManager.Fade(buttonGroup, FadeDirection.Out, FadeManager.fadeTime);
+            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
+            titleScreen.SetActive(false);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, 10);
+
+            // Show text intro
+
             // SavesManager.Instance.saveData = new SaveData()
             // {
             //     characterName = "NONAME",
@@ -220,7 +228,6 @@ namespace Decel
 
             // playerVessel.controlable = true;
             // HudScreen(false);
-            yield return null;
         }
 
         private IEnumerator PlayEnumerator(int scene)

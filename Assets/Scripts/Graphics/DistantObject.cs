@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class ScaledBody : MonoBehaviour
+    public class DistantObject : MonoBehaviour
     {
         [SerializeField] private bool flareEnabled;
         [SerializeField] private Thruster mainThruster;

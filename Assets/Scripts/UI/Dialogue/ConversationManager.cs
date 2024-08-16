@@ -23,11 +23,13 @@ namespace Dialogue
             promptNext = true;
         }
 
-        public void StartConversation(List<string> conversation)
+        public Coroutine StartConversation(List<string> conversation)
         {
             StopConversation();
 
             process = dialogueManager.StartCoroutine(RunningConversation(conversation));
+
+            return process;
         }
 
         public void StopConversation()
@@ -74,10 +76,6 @@ namespace Dialogue
             if (line.hasSpeaker)
             {
                 dialogueManager.ShowSpeakerName(line.speakerData.displayName);
-            }
-            else
-            {
-                dialogueManager.HideSpeakerName();
             }
 
             yield return BuildLineSegments(line.dialogueData);

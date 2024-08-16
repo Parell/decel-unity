@@ -1,9 +1,12 @@
+using UnityEngine;
+
 namespace Dialogue
 {
     public class CharacterLive2D : Character
     {
-        public CharacterLive2D(string name) : base(name)
+        public CharacterLive2D(string name, CharacterConfigData config) : base(name, config)
         {
+            Debug.Log($"Created live2d character {name}");
         }
     }
 }

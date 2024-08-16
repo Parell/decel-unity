@@ -24,9 +24,7 @@ using UnityEngine;
 
 namespace Kino
 {
-    [ExecuteInEditMode]
-    [RequireComponent(typeof(Camera))]
-    [AddComponentMenu("Kino Image Effects/Fringe")]
+    [ExecuteInEditMode, RequireComponent(typeof(Camera))]
     public class Fringe : MonoBehaviour
     {
         #region Public Properties
@@ -35,7 +33,8 @@ namespace Kino
         [SerializeField, Range(0, 1)]
         float _lateralShift = 0.3f;
 
-        public float lateralShift {
+        public float lateralShift
+        {
             get { return _lateralShift; }
             set { _lateralShift = value; }
         }
@@ -44,7 +43,8 @@ namespace Kino
         [SerializeField, Range(0, 1)]
         float _axialStrength = 0.8f;
 
-        public float axialStrength {
+        public float axialStrength
+        {
             get { return _axialStrength; }
             set { _axialStrength = value; }
         }
@@ -53,7 +53,8 @@ namespace Kino
         [SerializeField, Range(0, 1)]
         float _axialShift = 0.3f;
 
-        public float axialShift {
+        public float axialShift
+        {
             get { return _axialShift; }
             set { _axialShift = value; }
         }
@@ -64,7 +65,8 @@ namespace Kino
         [SerializeField]
         QualityLevel _axialQuality = QualityLevel.Low;
 
-        public QualityLevel axialQuality {
+        public QualityLevel axialQuality
+        {
             get { return _axialQuality; }
             set { _axialQuality = value; }
         }

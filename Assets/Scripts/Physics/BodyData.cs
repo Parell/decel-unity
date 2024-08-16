@@ -50,68 +50,64 @@ namespace Decel
         public double t;
         public double sphereOfInfluence;
 
-        public static Keplerian CartesianToKeplerian(BodyData body, BodyData otherBody)
+        public void CartesianToKeplerian(BodyData body)
         {
-            Keplerian keplerian = new Keplerian();
-
-            double mu = otherBody.mass * Constant.G;
-            Vector3d relVelocity = otherBody.velocity - body.velocity;
-            Vector3d relPosition = otherBody.position - body.position;
+            double mu = parentBody.bodyData.mass * Constant.G;
+            Vector3d relVelocity = parentBody.bodyData.velocity - body.velocity;
+            Vector3d relPosition = parentBody.bodyData.position - body.position;
             Vector3d momentumVector = Vector3d.Cross(relVelocity, relPosition);
             Vector3d eVector = (Vector3d.Cross(momentumVector, relVelocity) / mu) - (relPosition / relPosition.magnitude);
             Vector3d n = new Vector3d(-momentumVector.x, momentumVector.y, 0);
 
-            keplerian.e = eVector.magnitude;
+            e = eVector.magnitude;
 
             if (Vector3d.Dot(relPosition, relVelocity) >= 0)
             {
-                keplerian.trueAnomaly = Mathd.Acos(Vector3d.Dot(eVector, relPosition) / (eVector.magnitude * relPosition.magnitude));
+                trueAnomaly = Mathd.Acos(Vector3d.Dot(eVector, relPosition) / (eVector.magnitude * relPosition.magnitude));
             }
             else
             {
-                keplerian.trueAnomaly = (2 * Mathd.PI) - Mathd.Acos(Vector3d.Dot(eVector, relPosition) / (eVector.magnitude * relPosition.magnitude));
+                trueAnomaly = (2 * Mathd.PI) - Mathd.Acos(Vector3d.Dot(eVector, relPosition) / (eVector.magnitude * relPosition.magnitude));
             }
 
-            keplerian.i = Mathd.Acos(momentumVector.y / momentumVector.magnitude) * (180 / Mathd.PI);
+            i = Mathd.Acos(momentumVector.y / momentumVector.magnitude) * (180 / Mathd.PI);
 
-            keplerian.eAnomaly = 2 * Mathd.Acos(Mathd.Tan(keplerian.trueAnomaly / 2) / Mathd.Sqrt((1 + eVector.magnitude) / (1 - eVector.magnitude)));
+            eAnomaly = 2 * Mathd.Acos(Mathd.Tan(trueAnomaly / 2) / Mathd.Sqrt((1 + eVector.magnitude) / (1 - eVector.magnitude)));
 
             if (n.x >= 0)
             {
-                keplerian.lAN = Mathd.Acos(n.y / n.magnitude);
+                lAN = Mathd.Acos(n.y / n.magnitude);
             }
             else
             {
-                keplerian.lAN = (2 * Mathd.PI) - Mathd.Acos(n.y / n.magnitude);
+                lAN = (2 * Mathd.PI) - Mathd.Acos(n.y / n.magnitude);
             }
 
             if (eVector.z >= 0)
             {
-                keplerian.w = Mathd.Acos(Vector3d.Dot(n, eVector) / n.magnitude * eVector.magnitude);
+                w = Mathd.Acos(Vector3d.Dot(n, eVector) / n.magnitude * eVector.magnitude);
             }
             else
             {
-                keplerian.w = (2 * Mathd.PI) - Mathd.Acos(Vector3d.Dot(n, eVector) / n.magnitude * eVector.magnitude);
+                w = (2 * Mathd.PI) - Mathd.Acos(Vector3d.Dot(n, eVector) / n.magnitude * eVector.magnitude);
             }
 
-            keplerian.meanAnomaly = keplerian.eAnomaly - (eVector.magnitude * Mathd.Sin(keplerian.eAnomaly));
+            meanAnomaly = eAnomaly - (eVector.magnitude * Mathd.Sin(eAnomaly));
 
-            keplerian.a = 1 / ((2 / relPosition.magnitude) - (Mathd.Pow(relVelocity.magnitude, 2) / mu));
+            a = 1 / ((2 / relPosition.magnitude) - (Mathd.Pow(relVelocity.magnitude, 2) / mu));
 
-            keplerian.eAnomaly *= Mathd.Rad2Deg;
-            keplerian.meanAnomaly *= Mathd.Rad2Deg;
-            keplerian.trueAnomaly *= Mathd.Rad2Deg;
-            keplerian.lAN *= Mathd.Rad2Deg;
-            keplerian.w *= Mathd.Rad2Deg;
+            eAnomaly *= Mathd.Rad2Deg;
+            meanAnomaly *= Mathd.Rad2Deg;
+            trueAnomaly *= Mathd.Rad2Deg;
+            lAN *= Mathd.Rad2Deg;
+            w *= Mathd.Rad2Deg;
 
-            keplerian.sphereOfInfluence = 0.9431f * keplerian.a * Mathd.Pow(body.mass / otherBody.mass, 0.4f);
+            sphereOfInfluence = 0.9431f * a * Mathd.Pow(body.mass / parentBody.bodyData.mass, 0.4f);
 
-            keplerian.t = Mathd.Sqrt(4 * (Mathd.PI * Mathd.PI) / mu * Mathd.Pow(keplerian.a, 3));
-
-            return keplerian;
+            t = Mathd.Sqrt(4 * (Mathd.PI * Mathd.PI) / mu * Mathd.Pow(a, 3));
         }
 
-        public (Vector3d position, Vector3d velocity) KeplerianToCartesian(Keplerian keplerian)
+        public (Vector3d position, Vector3d velocity) KeplerianToCartesian()
         {
             // https://downloads.rene-schwarz.com/download/M001-Keplerian_Orbit_Elements_to_Cartesian_State_Vectors.pdf
             // take mean anomaly

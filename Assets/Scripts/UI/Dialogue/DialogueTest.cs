@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Decel;
 using UnityEngine;
@@ -10,14 +11,24 @@ namespace Dialogue
 
         private void Start()
         {
-            StartConversation();
+            StartCoroutine(StartConversation());
         }
 
-        private void StartConversation()
+        private IEnumerator StartConversation()
         {
             List<string> lines = FileManager.ReadTextAsset(file);
 
-            DialogueManager.Instance.Say(lines);
+            Character jill = CharacterManager.Instance.CreateCharacter("Jill");
+            Character admin = CharacterManager.Instance.CreateCharacter("Admin");
+            admin.SetNameColor(Color.green);
+
+            yield return jill.Say(lines);
+
+            yield return admin.Say(lines);
+
+            admin.ResetConfigurationData();
+
+            yield return admin.Say(lines);
         }
 
         private void Update()
