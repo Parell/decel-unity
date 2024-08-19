@@ -31,6 +31,9 @@ namespace Dialogue
         {
             if (initalized) { return; }
 
+            HideSpeakerName();
+            dialogueContainer.dialogueText.text = "";
+
             textArchitect = new TextArchitect(dialogueContainer.dialogueText);
             conversationManager = new ConversationManager(textArchitect);
         }
@@ -61,7 +64,7 @@ namespace Dialogue
             dialogueContainer.nameContainer.Show(speakerName);
         }
 
-        public void HideSpeakerName() => dialogueContainer.nameContainer.Hide();
+        public void HideSpeakerName() => dialogueContainer.nameContainer.Hide(); // Delete?
 
         public Coroutine Say(string speaker, string dialogue)
         {

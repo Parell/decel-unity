@@ -18,17 +18,21 @@ namespace Dialogue
         {
             List<string> lines = FileManager.ReadTextAsset(file);
 
-            Character jill = CharacterManager.Instance.CreateCharacter("Jill");
-            Character admin = CharacterManager.Instance.CreateCharacter("Admin");
-            admin.SetNameColor(Color.green);
+            Character jill = CharacterManager.Instance.CreateCharacter("Guard1 as Generic");
+            Character jill1 = CharacterManager.Instance.CreateCharacter("Guard2 as Generic");
+            //Character raelin = CharacterManager.Instance.CreateCharacter("Raelin");
+            //Character generic = CharacterManager.Instance.CreateCharacter("Generic");
+
+            //yield return jill.Hide();
+
+            jill.Show();
+            jill1.Show();
 
             yield return jill.Say(lines);
-
-            yield return admin.Say(lines);
-
-            admin.ResetConfigurationData();
-
-            yield return admin.Say(lines);
+            yield return jill1.Say(lines);
+            // yield return raelin.Say(lines);
+            // yield return generic.Say(lines);
+            //yield return null;
         }
 
         private void Update()
@@ -40,6 +44,10 @@ namespace Dialogue
         }
     }
 }
+
+// Character admin = CharacterManager.Instance.CreateCharacter("Admin");
+// admin.SetNameColor(Color.green);
+// yield return admin.Say(lines);
 
 // for (int i = 0; i < lines.Count; i++)
 // {
