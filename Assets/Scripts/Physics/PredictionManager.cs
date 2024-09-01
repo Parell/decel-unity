@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -10,17 +8,16 @@ namespace Decel
     public class PredictionManager : MonoBehaviour
     {
         public static PredictionManager Instance;
-        [SerializeField] private float plotTime;
-        [SerializeField] private float stepSize;
-        [SerializeField] private int steps;
-        public bool updatePlot;
-        [SerializeField] private BodyData[] copiedBodyData;
         public Body referenceFrameBody;
-        private Task currentTask;
-        //private CancellationTokenSource cancellationTokenSource;
+        // [SerializeField] private float plotTime;
+        // [SerializeField] private float stepSize;
+        // [SerializeField] private int steps;
+        // [SerializeField] private BodyData[] copiedBodyData;
+        //         private Task currentTask;
+        //         private CancellationTokenSource cancellationTokenSource;
 
-        //private LineRenderer[] lineRenderers;
-        //private Vector3[][] plotData;
+        //         private LineRenderer[] lineRenderers;
+        //         private Vector3[][] plotData;
         // #if UNITY_EDITOR
         //         private bool inEditor => Application.isEditor && !Application.isPlaying;
         // #endif
@@ -30,75 +27,83 @@ namespace Decel
             Instance = this;
         }
 
-        private void OnDestroy()
-        {
-            //cancellationTokenSource?.Cancel();
-        }
+        // private void OnDestroy()
+        // {
+        //     cancellationTokenSource?.Cancel();
+        // }
 
-        //#if UNITY_EDITOR
-        private void Update()
-        {
-            //&& updatePlot == true
-            //if (inEditor == false && currentTask == null)
-            //{
-            // if (plotTime <= 0 || stepSize == 0)
-            // {
-            //     steps = 0;
-            // }
-            // else
-            // {
-            //     steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
-            // }
+        // private async void Update()
+        // {
+        //     // #if UNITY_EDITOR
+        //     if (inEditor == false && currentTask == null)
+        //     {
+        //         if (plotTime <= 0 || stepSize == 0)
+        //         {
+        //             steps = 0;
+        //         }
+        //         else
+        //         {
+        //             steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
+        //         }
 
-            // var bodyData = PhysicsManager.bodyData;
-            // copiedBodyData = new BodyData[bodyData.Count];
-            // var plotData = new Vector3[bodyData.Count][];
+        //         await UpdatePlotAsync();
+        //     }
+        //     // #endif
+        // }
 
-            // for (int i = 0; i < bodyData.Count; i++)
-            // {
-            //     if (bodyData[i].type == BodyType.Vessel || bodyData[i].type == BodyType.Celestial)
-            //     {
-            //         copiedBodyData[i] = new BodyData(bodyData[i].index, bodyData[i].type, bodyData[i].mass, bodyData[i].position, bodyData[i].velocity, bodyData[i].angularVelocity, bodyData[i].forceKinematic);
-            //         plotData[i] = new Vector3[steps];
-            //     }
-            // }
+        // private async Task UpdatePlotAsync()
+        // {
+        //     var bodyData = PhysicsManager.bodyData;
+        //     copiedBodyData = new BodyData[bodyData.Count];
+        //     plotData = new Vector3[bodyData.Count][];
 
-            // for (int i = 0; i < copiedBodyData.Length; i++)
-            // {
-            //     int index = copiedBodyData[i].index;
+        //     for (int i = 0; i < bodyData.Count; i++)
+        //     {
+        //         if (PhysicsManager.bodies[i].lineRenderer != null || bodyData[i].type == BodyType.Celestial)
+        //         {
+        //             copiedBodyData[i] = new BodyData(bodyData[i].index, bodyData[i].type, bodyData[i].mass, bodyData[i].position, bodyData[i].velocity, bodyData[i].angularVelocity, bodyData[i].forceKinematic);
+        //             plotData[i] = new Vector3[steps];
+        //         }
+        //     }
 
-            //     for (int step = 0; step < steps; step++)
-            //     {
-            //         copiedBodyData[index].acceleration = PhysicsManager.Instance.Acceleration(index, copiedBodyData[index].position);
+        //     cancellationTokenSource = new CancellationTokenSource();
+        //     currentTask = Task.Run(() => SimulatePlot(), cancellationTokenSource.Token);
+        //     await currentTask;
 
-            //         copiedBodyData[index].velocity += copiedBodyData[index].acceleration * stepSize;
-            //         copiedBodyData[index].position += (copiedBodyData[index].velocity - referenceFrameBody.bodyData.velocity) * stepSize;
+        //     for (int i = 0; i < copiedBodyData.Length; i++)
+        //     {
+        //         int index = copiedBodyData[i].index;
 
-            //         plotData[index][step] = (Vector3)copiedBodyData[index].position;
-            //     }
-            // }
+        //         var lineRenderer = PhysicsManager.bodies[index].lineRenderer;
 
-            // cancellationTokenSource = new CancellationTokenSource();
-            // currentTask = Task.Run(() => SimulatePlot(), cancellationTokenSource.Token);
-            // await currentTask;
+        //         //if (lineRenderer == null) { continue; }
 
-            // for (int i = 0; i < copiedBodyData.Length; i++)
-            // {
-            //     int index = copiedBodyData[i].index;
+        //         lineRenderer.positionCount = steps;
+        //         lineRenderer.SetPositions(plotData[index]);
+        //     }
 
-            //     var lineRenderer = PhysicsManager.bodies[index].lineRenderer;
+        //     currentTask = null;
+        // }
 
-            //     if (lineRenderer == null) { continue; }
+        // private void SimulatePlot()
+        // {
+        //     for (int i = 0; i < copiedBodyData.Length; i++)
+        //     {
+        //         int index = copiedBodyData[i].index;
 
-            //     lineRenderer.positionCount = steps;
-            //     lineRenderer.SetPositions(plotData[index]);
-            // }
+        //         for (int step = 0; step < steps; step++)
+        //         {
+        //             copiedBodyData[index].acceleration = PhysicsManager.Instance.Acceleration(index, copiedBodyData[index].position);
 
-            // currentTask = null;
-            // updatePlot = false;
-            //}
-        }
-        //#endif
+        //             copiedBodyData[index].velocity += copiedBodyData[index].acceleration * stepSize;
+        //             copiedBodyData[index].position += copiedBodyData[index].velocity * stepSize;
+
+        //             Debug.Log(copiedBodyData[index].position);
+
+        //             plotData[index][step] = (Vector3)copiedBodyData[index].position;
+        //         }
+        //     }
+        // }
     }
 }
 

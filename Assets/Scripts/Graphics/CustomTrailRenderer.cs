@@ -33,7 +33,7 @@ namespace Decel
 
             averageVelocity = (Vector3)(velocity1 + velocity2 + velocity3) * 0.3333333333333333333333f;
 
-            deltaVelocity += averageVelocity - lastAverageVelocity;
+            deltaVelocity += averageVelocity - lastAverageVelocity; // divide by deltaTime to get acceleration 
 
             for (int i = 0; i < trailRenderer.positionCount; i++)
             {

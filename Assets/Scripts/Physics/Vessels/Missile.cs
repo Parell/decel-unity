@@ -41,6 +41,10 @@ namespace Decel
             projectile = GetComponent<Projectile>();
 
             MaxHealth = health;
+        }
+
+        private void OnEnable()
+        {
             ResetHealth();
         }
 

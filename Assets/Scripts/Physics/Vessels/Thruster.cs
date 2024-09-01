@@ -13,7 +13,7 @@ namespace Decel
         private bool isOn;
         private GameObject lightObject;
         private ParticleSystem particle;
-        //private AudioSource audioSource;
+        private AudioSource audioSource;
 
         private void Start()
         {
@@ -21,10 +21,10 @@ namespace Decel
             body = GetComponentInParent<Body>();
             particle = GetComponent<ParticleSystem>();
 
-            //if (TryGetComponent<AudioSource>(out AudioSource newAudioSource))
-            //{
-            //    audioSource = newAudioSource;
-            //}
+            if (TryGetComponent(out AudioSource _audioSource))
+            {
+                audioSource = _audioSource;
+            }
         }
 
         // private void Update()

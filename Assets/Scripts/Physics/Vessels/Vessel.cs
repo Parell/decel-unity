@@ -52,13 +52,7 @@ namespace Decel
             {
                 MoveInput();
 
-                if (mover.mainEngine)
-                {
-                    cameraTransform.GetComponent<LocalCamera>().CameraShake(0.25f);
-                }
-
                 fireMissile = Input.GetKey(KeyCode.Space);
-
                 fireLinear = Input.GetKey(KeyCode.Mouse0);
             }
         }

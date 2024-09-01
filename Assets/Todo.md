@@ -1,18 +1,27 @@
-- Fix time scale engine camera shake, and impact shake
-
-- AI
+MVP
+- Tutorial
 - Spawner
-- Load physics states
+- Load physics states, save position of spawners / there parents and position.
+- Projctile models
+- Ship models
+- AI
+- Finilize dialouge system
+- Thruster dust kickup
+- Thruster RCS improvments, Test SVD
+- Atmosphere, clouds and rentry
+- Missile RCS
+- Missile coasting
 
+<!-- Other
 - Icosphere seams
 - Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
 - Heightmap, camera heightmap addition editor
 - Normalmap generation
-- Atmosphere, clouds and rentry
 
-- Finilize dialouge system
 - Damager: boolean, shatter, deformation
-- Trajectory prediction and ghost outline
+- Trajectory prediction and ghost outline 
+- Thruster throttle up
+- Distant object : hasFlare, get camera distance, get camera far plane, if local far show only see in scaled space slopes to zero as approch local far, scale texture-->
 
 <!-- // -------------------------------------------------------------------------------------------------- Test 1
 
@@ -33,6 +42,8 @@
 //     // A[4, i] = thrusters[i].torque.y;
 //     // A[5, i] = thrusters[i].torque.z;
 // }
+
+float[m,n]  A n>m overdetermined zero solutions 
 
 // float[,] TransposeMatrix(float[,] matrix)
 // {

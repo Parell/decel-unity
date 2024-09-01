@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4318921868502046414}
   - component: {fileID: 5412227109180212775}
-  - component: {fileID: 5069111240889075164}
+  - component: {fileID: 2700835120848114911}
   m_Layer: 0
   m_Name: Trail
   m_TagString: Untagged
@@ -139,7 +139,7 @@ TrailRenderer:
   m_MinVertexDistance: 0.1
   m_Autodestruct: 0
   m_Emitting: 1
---- !u!114 &5069111240889075164
+--- !u!114 &2700835120848114911
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -151,7 +151,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 78e6106aa722f224abce4ad3758df5d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  trailRenderer: {fileID: 5412227109180212775}
+  trailRenderer: {fileID: 0}
   readyToDestroy: 0
   deltaVelocity: {x: 0, y: 0, z: 0}
   lastAverageVelocity: {x: 0, y: 0, z: 0}

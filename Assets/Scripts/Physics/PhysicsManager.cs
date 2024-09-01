@@ -413,6 +413,24 @@ namespace Decel
             return Mathf.Infinity;
         }
 
+        public void SavePhysicsState()
+        {
+            timeScale = 0;
+
+            var copyOfBodyData = new List<BodyData>();
+
+            for (int i = 0; i < bodyData.Count; i++)
+            {
+                copyOfBodyData.Add(bodyData[i]);
+            }
+
+            //private string path => $"{Application.dataPath}/Data/Config.json";
+
+            // Two options. Save and move positions of main objects and spawners, or two make a registry of objects in the world and spawn them in. 
+
+            timeScale = timeScales[timeScaleIndex];
+        }
+
         [ContextMenu("Center")]
         private void ResetToCenter()
         {

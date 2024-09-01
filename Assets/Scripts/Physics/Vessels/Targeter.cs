@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Resources;
 using UnityEngine;
 
 namespace Decel
@@ -18,7 +17,7 @@ namespace Decel
         [SerializeField] private GunHolder[] laserDefenseGuns;
         [SerializeField] private GunHolder[] linearGuns;
         [SerializeField] private GunHolder[] missileGuns;
-        [SerializeField] private Body linearTarget;
+        //[SerializeField] private Body linearTarget;
         [SerializeField] private LayerMask layerMask;
         private Camera mainCamera;
         private Mover mover;
@@ -59,7 +58,7 @@ namespace Decel
 
         private void FireLinearGuns()
         {
-            linearTarget = null;
+            //linearTarget = null;
             List<Body> bodies = PhysicsManager.bodies;
 
             List<Body> targets = new List<Body>();
@@ -73,27 +72,27 @@ namespace Decel
                 }
             }
 
-            Body ReturnClosestToScreenCenter()
-            {
-                int closestIndex = -1;
-                float closestDistance = Mathf.Infinity;
-                for (int i = 0; i < targets.Count; i++)
-                {
-                    var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidbody.position);
+            // Body ReturnClosestToScreenCenter()
+            // {
+            //     int closestIndex = -1;
+            //     float closestDistance = Mathf.Infinity;
+            //     for (int i = 0; i < targets.Count; i++)
+            //     {
+            //         var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidbody.position);
 
-                    if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
+            //         if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
 
-                    var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
+            //         var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
 
-                    if (distance < closestDistance)
-                    {
-                        closestDistance = distance;
-                        closestIndex = i;
-                    }
-                }
+            //         if (distance < closestDistance)
+            //         {
+            //             closestDistance = distance;
+            //             closestIndex = i;
+            //         }
+            //     }
 
-                return targets[closestIndex];
-            }
+            //     return targets[closestIndex];
+            // }
 
             if (vessel.fireLinear)
             {

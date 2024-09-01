@@ -5011,6 +5011,9 @@ MonoBehaviour:
     t: 0
     sphereOfInfluence: 0
   lineRenderer: {fileID: 0}
+  luminocity: 0
+  generateMode: 0
+  scaledMesh: {fileID: 0}
 --- !u!114 &7092097529013853462
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5068,7 +5071,7 @@ MonoBehaviour:
   interceptor: 1
   selfDestruct: 0
   selfDestructTimer: 0
-  health: 2
+  health: 1
 --- !u!114 &5391425665080809203
 MonoBehaviour:
   m_ObjectHideFlags: 0
