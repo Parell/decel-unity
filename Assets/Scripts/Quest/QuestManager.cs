@@ -4,10 +4,14 @@ namespace Decel
 {
     public class QuestManager : MonoBehaviour
     {
+        public static QuestManager Instance { get; private set; }
+
         private Quest[] quests;
 
         private void Start()
         {
+            Instance = this;
+
             quests = FindObjectsOfType<Quest>();
             CheckIDs();
             LoadQuests();
@@ -110,7 +114,7 @@ namespace Decel
             }
         }
 
-        private void SaveQuests()
+        public void SaveQuests()
         {
             QuestData[] questData = new QuestData[quests.Length];
 

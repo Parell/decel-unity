@@ -4,8 +4,7 @@ namespace Decel
     public struct SaveData
     {
         public string characterName;
-        public ushort date;
-        public ushort time;
+        public ulong playTime;
         public QuestData[] questData;
     }
 }

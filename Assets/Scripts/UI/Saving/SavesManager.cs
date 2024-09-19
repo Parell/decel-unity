@@ -9,6 +9,7 @@ namespace Decel
         [SerializeField] private Text titleText;
         [SerializeField] private SaveSlot[] saveSlots;
         [SerializeField] public SaveData saveData;
+        private float timeAccumulator;
 
         private void Start()
         {
@@ -19,6 +20,19 @@ namespace Decel
                 slot.button = slot.GetComponent<Button>();
             }
             InitalizeSlots();
+        }
+
+        private void Update()
+        {
+            if (FadeManager.CurrentScene != 0 && FadeManager.CurrentScene != 1)
+            {
+                timeAccumulator += Time.unscaledDeltaTime;
+                if ((ulong)timeAccumulator > 1)
+                {
+                    saveData.playTime++;
+                    timeAccumulator = 0;
+                }
+            }
         }
 
         public static string Path(int i)
@@ -36,15 +50,14 @@ namespace Decel
                     var saveData = FileManager.Load<SaveData>(Path(i));
                     saveSlots[i].isEmpty = false;
 
-                    var date = saveData.date.ToString();
-                    var playTime = saveData.time.ToString();
+                    var playTime = (saveData.playTime / 360).ToString("00") + "hr";
 
-                    saveSlots[i].UpdateInfo(i, date, saveData.characterName, playTime);
+                    saveSlots[i].UpdateInfo(i, saveData.characterName, playTime);
                 }
                 else
                 {
                     saveSlots[i].isEmpty = true;
-                    saveSlots[i].UpdateInfo(i, default, default, default);
+                    saveSlots[i].UpdateInfo(i, default, default);
                 }
             }
         }
