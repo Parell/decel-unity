@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace Decel
 {
     [System.Serializable]
@@ -8,12 +6,6 @@ namespace Decel
         public string characterName;
         public ushort date;
         public ushort time;
-        public ushort coins;
-        public ushort dialogueIndex;
-        public ushort[] reputations;
-        public ushort sceneIndex;
-        public Vector3 position;
-        public Quaternion rotation;
-        public Quaternion stationRotation;
+        public QuestData[] questData;
     }
 }

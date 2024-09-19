@@ -17,7 +17,7 @@ namespace Decel
         [SerializeField] private GunHolder[] laserDefenseGuns;
         [SerializeField] private GunHolder[] linearGuns;
         [SerializeField] private GunHolder[] missileGuns;
-        //[SerializeField] private Body linearTarget;
+        [SerializeField] private Body linearTarget;
         [SerializeField] private LayerMask layerMask;
         private Camera mainCamera;
         private Mover mover;
@@ -58,7 +58,7 @@ namespace Decel
 
         private void FireLinearGuns()
         {
-            //linearTarget = null;
+            linearTarget = null;
             List<Body> bodies = PhysicsManager.bodies;
 
             List<Body> targets = new List<Body>();
@@ -66,33 +66,40 @@ namespace Decel
             {
                 if (bodies[u] == body) { continue; }
 
-                if (bodies[u].bodyData.type == BodyType.Celestial || bodies[u].bodyData.type == BodyType.Missile)
+                if (bodies[u].bodyData.type == BodyType.Vessel)
                 {
                     targets.Add(bodies[u]);
                 }
             }
 
-            // Body ReturnClosestToScreenCenter()
-            // {
-            //     int closestIndex = -1;
-            //     float closestDistance = Mathf.Infinity;
-            //     for (int i = 0; i < targets.Count; i++)
-            //     {
-            //         var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidbody.position);
+            Body ReturnClosestToScreenCenter()
+            {
+                int closestIndex = -1;
+                float closestDistance = Mathf.Infinity;
+                for (int i = 0; i < targets.Count; i++)
+                {
+                    var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidData.position);
 
-            //         if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
+                    if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
 
-            //         var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
+                    var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
 
-            //         if (distance < closestDistance)
-            //         {
-            //             closestDistance = distance;
-            //             closestIndex = i;
-            //         }
-            //     }
+                    if (distance < closestDistance)
+                    {
+                        closestDistance = distance;
+                        closestIndex = i;
+                    }
+                }
 
-            //     return targets[closestIndex];
-            // }
+                if (closestIndex == -1)
+                {
+                    return null;
+                }
+
+                return targets[closestIndex];
+            }
+
+            linearTarget = ReturnClosestToScreenCenter();
 
             if (vessel.fireLinear)
             {
@@ -106,7 +113,7 @@ namespace Decel
                     {
                         var data = PredictProjectile(linearGuns[i].gun, linearGuns[i].target);
 
-                        mover.targetRotation = Quaternion.LookRotation((data.predictedPosition - body.rigidbody.position).normalized, mainCamera.transform.up);
+                        mover.targetRotation = Quaternion.LookRotation((data.predictedPosition - body.rigidData.position).normalized, mainCamera.transform.up);
 
                         linearGuns[i].gun.FireSingleShot();
                     }
@@ -139,7 +146,7 @@ namespace Decel
                 if (bodies[i].bodyData.type == BodyType.Missile)
                 {
                     int range = 2000 * 2000;
-                    var distance = (bodies[i].rigidbody.position - body.rigidbody.position).sqrMagnitude;
+                    var distance = (bodies[i].rigidData.position - body.rigidData.position).sqrMagnitude;
                     if (distance > range) { continue; }
 
                     targetDataList.Add(bodies[i]);
@@ -196,19 +203,19 @@ namespace Decel
         private (Vector3 predictedPosition, float timeToHit) PredictProjectile(Gun gun, Body target)
         {
             var position = gun.transform.position;
-            var velocity = gun.rigidbody.GetPointVelocity(position);
+            var velocity = gun.rb.GetPointVelocity(position);
 
             var predictedPosition = position + velocity + 0.5f * (Vector3)body.bodyData.acceleration;
-            var predictedTargetPosition = target.rigidbody.position + target.rigidbody.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
+            var predictedTargetPosition = target.rigidData.position + target.rigidData.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
 
             var relitivePosition = predictedTargetPosition - predictedPosition;
-            var relitiveVelocity = target.rigidbody.velocity - velocity;
+            var relitiveVelocity = target.rigidData.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
             var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
             //var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
-            return (target.rigidbody.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
+            return (target.rigidData.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }
 
         public float TimeToHit(Vector3 relPosition, Vector3 relVelocity, float muzzleVelocity)

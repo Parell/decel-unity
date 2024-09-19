@@ -1,22 +1,29 @@
 MVP
+- Railgun targeter / aimbot
+- Station keeping
+- Make a decision on the Story medium and content
+- Spawner: ships with parallel story kill quests
+
+<!-- Other
+- Initalize physics states method, Initalize spawners and quest locations.
+- Finilize dialouge system
 - Tutorial
-- Spawner
-- Load physics states, save position of spawners / there parents and position.
+- Quest status text Objectives
 - Projctile models
 - Ship models
 - AI
-- Finilize dialouge system
 - Thruster dust kickup
 - Thruster RCS improvments, Test SVD
 - Atmosphere, clouds and rentry
 - Missile RCS
 - Missile coasting
-
-<!-- Other
 - Icosphere seams
 - Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
 - Heightmap, camera heightmap addition editor
 - Normalmap generation
+
+Other villans like the main character, 'corpses in suits' all with crazy personallities and perspectives on the world and reactions, two twins and one twisted hero type.
+player should have a lock on his helmet release.
 
 - Damager: boolean, shatter, deformation
 - Trajectory prediction and ghost outline 

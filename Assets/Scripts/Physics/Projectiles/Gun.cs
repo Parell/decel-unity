@@ -70,7 +70,7 @@ namespace Decel
         private float lastShotTime;
         private int firePointIndex;
 
-        public new Rigidbody rigidbody { get; private set; }
+        public Rigidbody rb { get; private set; }
         public Vector3 inheritedVelocity { get; set; }
 
         public bool readyToFire => lastShotTime >= fireDelay && hasAmmo;
@@ -79,7 +79,7 @@ namespace Decel
 
         private void Awake()
         {
-            rigidbody = GetComponentInParent<Rigidbody>();
+            rb = GetComponentInParent<Rigidbody>();
             ReloadAmmo();
 
             if (firePoints.Count == 0)
@@ -125,7 +125,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            inheritedVelocity = rigidbody.velocity;
+            inheritedVelocity = rb.velocity;
 
             if (isFiring)
             {
@@ -212,11 +212,11 @@ namespace Decel
             var body = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(body);
 
-            bullet.AddIgnoredRigidbody(body.rigidbody);
+            bullet.AddIgnoredRigidbody(body.rigidData);
 
             if (ignoreOwnRigidbody)
             {
-                bullet.AddIgnoredRigidbody(rigidbody);
+                bullet.AddIgnoredRigidbody(rb);
             }
 
             if (ignoredRigidbodies.Count > 0)
@@ -230,8 +230,8 @@ namespace Decel
             }
 
             bullet.Fire(
-                position: firePoint.transform.position,
-                rotation: firePoint.transform.rotation,
+                position: firePoint.position,
+                rotation: firePoint.rotation,
                 velocity,
                 muzzleVelocity,
                 deviation);

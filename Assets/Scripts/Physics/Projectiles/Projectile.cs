@@ -8,7 +8,7 @@ namespace Decel
         [Header("Prefabs")]
         [SerializeField] private Body explosionFXPrefab;
         [SerializeField] private Body impactFXPrefab;
-        [SerializeField] private List<TrailRenderer> childLines = new List<TrailRenderer>();
+        [SerializeField] private List<CustomTrailRenderer> childLines = new List<CustomTrailRenderer>();
         [Header("Motion")]
         [SerializeField] private Body body;
         [SerializeField] private LayerMask rayHitLayers = -1;
@@ -63,8 +63,17 @@ namespace Decel
             deviationAngle.y = Random.Range(-deviation, deviation);
             Quaternion deviationRotation = Quaternion.Euler(deviationAngle);
 
-            body.rigidbody.rotation = rotation * deviationRotation;
+            body.rigidData.rotation = rotation * deviationRotation;
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
+
+            if (childLines.Count > 0)
+            {
+                for (int i = 0; i < childLines.Count; i++)
+                {
+                    childLines[i].initalVelocity = inheritedVelocity;
+                    childLines[i].Reset();
+                }
+            }
 
             isFired = true;
         }
@@ -105,21 +114,23 @@ namespace Decel
         {
             if (impactFXPrefab != null)
             {
-                var particle = PoolManager.Allocate(null, impactFXPrefab.gameObject, impactedPosition, impactRotation).GetComponent<ParticleSystem>();
-                var particleBody = particle.GetComponent<Body>();
-                particle.Play();
-                PhysicsManager.Instance.AddBody(particleBody);
-                particleBody.bodyData.velocity = body.bodyData.velocity;
-                particleBody.bodyData.position = body.bodyData.position;
+                Body particleBody;
+                SpawnEffect(impactFXPrefab.gameObject, out particleBody);
+
+                particleBody.GetComponent<ParticleSystem>().Play();
             }
 
             if (explosionFXPrefab != null)
             {
-                var particle = PoolManager.Allocate(null, explosionFXPrefab.gameObject, impactedPosition, impactRotation);
-                var particleBody = particle.GetComponent<Body>();
+                SpawnEffect(explosionFXPrefab.gameObject, out _);
+            }
+
+            void SpawnEffect(GameObject effect, out Body particleBody)
+            {
+                particleBody = PoolManager.Allocate(null, effect, impactedPosition, impactRotation).GetComponent<Body>();
                 PhysicsManager.Instance.AddBody(particleBody);
                 particleBody.bodyData.velocity = body.bodyData.velocity;
-                particleBody.bodyData.position = body.bodyData.position;
+                particleBody.bodyData.position = (Vector3d)impactedPosition;
             }
 
             DestroySilently();
@@ -127,7 +138,7 @@ namespace Decel
 
         public void DestroyFromCollision()
         {
-            DestroyFromCollision(transform.position, Quaternion.LookRotation(body.rigidbody.velocity.normalized));
+            DestroyFromCollision(body.rigidData.position, Quaternion.LookRotation(body.rigidData.velocity.normalized));
         }
 
         public void DestroySilently()
@@ -147,13 +158,13 @@ namespace Decel
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection(body.rigidbody.position, body.rigidbody.velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection(body.rigidData.position, body.rigidData.velocity, deltaTime);
 
                 if (hitSomething)
                 {
-                    if (bounce && Vector3.Angle(hitInfo.normal, -body.rigidbody.velocity.normalized) > 45)
+                    if (bounce && Vector3.Angle(hitInfo.normal, -body.rigidData.velocity.normalized) > 45)
                     {
-                        var bounceVelocity = Vector3.Reflect(body.rigidbody.velocity, hitInfo.normal);
+                        var bounceVelocity = Vector3.Reflect(body.rigidData.velocity, hitInfo.normal);
                         body.bodyData.velocity = (Vector3d)bounceVelocity * 0.5f;
                         transform.rotation = Quaternion.LookRotation(bounceVelocity);
 
@@ -163,7 +174,15 @@ namespace Decel
                     {
                         HandleImpactDamage(hitInfo);
 
-                        DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rigidbody.velocity.normalized));
+                        DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rigidData.velocity.normalized));
+                    }
+                }
+
+                if (childLines.Count > 0)
+                {
+                    for (int i = 0; i < childLines.Count; i++)
+                    {
+                        childLines[i].storedBulletPath.Add(body.rigidData.position);
                     }
                 }
             }
@@ -282,8 +301,8 @@ namespace Decel
         {
             foreach (var trail in childLines)
             {
-                trail.transform.SetParent(null);
-                trail.emitting = false;
+                // Spawn a copy of the game Object as a seperate object witha pool
+                //trail.Reset();
             }
         }
 
@@ -307,7 +326,7 @@ namespace Decel
             var velocity = Vector3.zero;
             if (Application.isPlaying)
             {
-                velocity = body.rigidbody.velocity * Time.fixedDeltaTime;
+                velocity = body.rigidData.velocity * Time.fixedDeltaTime;
             }
 
             if (isThick)

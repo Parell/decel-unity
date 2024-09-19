@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
@@ -13,12 +12,10 @@ namespace Decel
     {
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Transform scaledTransform;
-        [HideInInspector] public new Rigidbody rigidbody;
+        [HideInInspector] public Rigidbody rigidData;
         public bool inAtmosphere;
         public Keplerian keplerian;
         public LineRenderer lineRenderer;
-        [Range(0, 10)]
-        public float luminocity;
         public GenerateMode generateMode;
         public GameObject scaledMesh;
 
@@ -115,25 +112,25 @@ namespace Decel
                 {
                     if (body == PhysicsManager.mainBody) { continue; }
 
-                    if (body.rigidbody.isKinematic)
+                    if (body.rigidData.isKinematic)
                     {
                         body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
                     }
                     else
                     {
-                        body.rigidbody.AddForce(-acceleration, ForceMode.Acceleration);
+                        body.rigidData.AddForce(-acceleration, ForceMode.Acceleration);
                     }
                 }
             }
             else
             {
-                if (rigidbody.isKinematic)
+                if (rigidData.isKinematic)
                 {
                     bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
                 }
                 else
                 {
-                    rigidbody.AddForce(acceleration, ForceMode.Acceleration);
+                    rigidData.AddForce(acceleration, ForceMode.Acceleration);
                 }
             }
         }
@@ -142,27 +139,27 @@ namespace Decel
         {
             if (bodyData.forceKinematic)
             {
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
-                rigidbody.isKinematic = true;
+                rigidData.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+                rigidData.isKinematic = true;
                 return;
             }
 
-            rigidbody.mass = (float)bodyData.mass;
-            rigidbody.angularVelocity = bodyData.angularVelocity;
-            rigidbody.velocity = (Vector3)bodyData.velocity;
-            rigidbody.position = (Vector3)bodyData.position;
+            rigidData.mass = (float)bodyData.mass;
+            rigidData.angularVelocity = bodyData.angularVelocity;
+            rigidData.velocity = (Vector3)bodyData.velocity;
+            rigidData.position = (Vector3)bodyData.position;
 
             if (state)
             {
-                rigidbody.isKinematic = false;
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-                rigidbody.detectCollisions = true;
+                rigidData.isKinematic = false;
+                rigidData.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+                rigidData.detectCollisions = true;
             }
             else
             {
-                rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
-                rigidbody.isKinematic = true;
-                rigidbody.detectCollisions = false;
+                rigidData.collisionDetectionMode = CollisionDetectionMode.Discrete;
+                rigidData.isKinematic = true;
+                rigidData.detectCollisions = false;
             }
         }
 

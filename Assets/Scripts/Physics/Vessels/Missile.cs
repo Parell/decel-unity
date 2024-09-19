@@ -145,22 +145,22 @@ namespace Decel
                 return;
             }
 
-            targetVector = target.rigidbody.position - body.rigidbody.position;
-            relVel = body.rigidbody.velocity - target.rigidbody.velocity;
+            targetVector = target.rigidData.position - body.rigidData.position;
+            relVel = body.rigidData.velocity - target.rigidData.velocity;
             relVelNrm = relVel.normalized;
             relVelMag = relVel.magnitude;
-            maxAcceleration = mover.mainThruster.force / body.rigidbody.mass;
+            maxAcceleration = mover.mainThruster.force / body.rigidData.mass;
 
             if (interceptor == false)
             {
                 timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
                 lead = (-1f * relVelMag * timeToHit * relVelNrm) + (0.5f * Mathf.Pow(timeToHit, 2f) * (mover.acceleration - targetMover.acceleration));
-                interceptVector = target.rigidbody.position + lead - body.rigidbody.position;
+                interceptVector = target.rigidData.position + lead - body.rigidData.position;
             }
             else
             {
                 Vector3 acceleration = transform.forward * maxAcceleration;
-                Vector3 targetRelVel = target.rigidbody.velocity - body.rigidbody.velocity;
+                Vector3 targetRelVel = target.rigidData.velocity - body.rigidData.velocity;
 
                 timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - acceleration, 60);
                 interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - (acceleration * 0.5f), timeToHit);

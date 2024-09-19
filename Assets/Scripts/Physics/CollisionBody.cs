@@ -11,13 +11,13 @@ namespace Decel
 
         private void OnCollisionStay(Collision collision)
         {
-            if (!rigidbody.isKinematic)
+            if (!rigidData.isKinematic)
             {
                 if (collision.gameObject.TryGetComponent(out Body collisionBody))
                 {
                     if (collisionBody.bodyData.forceKinematic)
                     {
-                        bodyData.localPosition = collisionBody.transform.InverseTransformPoint(rigidbody.position);
+                        bodyData.localPosition = collisionBody.transform.InverseTransformPoint(rigidData.position);
                         bodyData.localBody = collisionBody;
                     }
                 }
@@ -28,7 +28,7 @@ namespace Decel
 
         private void OnCollisionExit(Collision collision)
         {
-            if (!rigidbody.isKinematic)
+            if (!rigidData.isKinematic)
             {
                 bodyData.localBody = null;
                 bodyData.localPosition = Vector3.zero;
@@ -41,25 +41,25 @@ namespace Decel
         // {
         //     if (keplerian.parentBody != null)
         //     {
-        //         keplerian = Keplerian.CartesianToKeplerian(bodyData, keplerian.parentBody.bodyData);
+        //         keplerian.CartesianToKeplerian(bodyData);
         //     }
         // }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {
-            if (this != PhysicsManager.mainBody || rigidbody.isKinematic) { return; }
+            if (this != PhysicsManager.mainBody || rigidData.isKinematic) { return; }
 
             var acceleration = impulse / ((float)bodyData.mass * Time.fixedDeltaTime);
 
             foreach (var body in PhysicsManager.bodies)
             {
-                if (body.rigidbody.isKinematic)
+                if (body.rigidData.isKinematic)
                 {
                     body.bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
                 }
                 else
                 {
-                    body.rigidbody.AddForce(acceleration, ForceMode.Acceleration);
+                    body.rigidData.AddForce(acceleration, ForceMode.Acceleration);
                 }
             }
 

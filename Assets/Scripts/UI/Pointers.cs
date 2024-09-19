@@ -27,21 +27,21 @@ namespace Decel
                 progradeArrow.gameObject.SetActive(false);
                 retrogradeArrow.gameObject.SetActive(false);
             }
-            else if (!progradeArrow.gameObject.activeSelf)
+            else
             {
                 progradeArrow.gameObject.SetActive(true);
                 retrogradeArrow.gameObject.SetActive(true);
+
+                var offset = body.transform.position;
+                velocity = velocity.normalized;
+
+                var position = body.transform.forward * distance + offset;
+                forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
+                position = velocity * distance + offset;
+                progradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
+                position = -velocity * distance + offset;
+                retrogradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
             }
-
-            var offset = body.transform.position;
-            velocity = velocity.normalized;
-
-            var position = body.transform.forward * distance + offset;
-            forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
-            position = velocity * distance + offset;
-            progradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
-            position = -velocity * distance + offset;
-            retrogradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
         }
     }
 }

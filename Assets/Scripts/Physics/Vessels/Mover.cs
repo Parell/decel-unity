@@ -19,13 +19,13 @@ namespace Decel
         [SerializeField] private Vector3[] torqueEffectiveness;
         private Vector3 lastVelocity;
         private Body body;
-        private new Rigidbody rigidbody;
+        private Rigidbody rb;
         private Thruster[] thrusters;
 
         private void Start()
         {
             body = GetComponent<Body>();
-            rigidbody = body.rigidbody;
+            rb = body.rigidData;
             thrusters = GetComponentsInChildren<Thruster>();
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
@@ -39,7 +39,7 @@ namespace Decel
             for (int i = 0; i < thrusters.Length; i++)
             {
                 thrusters[i].force = thrusters[i].transform.localRotation * Vector3.back * controlThruster.force;
-                thrusters[i].localPosition = thrusters[i].transform.localPosition - rigidbody.centerOfMass;
+                thrusters[i].localPosition = thrusters[i].transform.localPosition - rb.centerOfMass;
                 thrusters[i].torque = -Vector3.Cross(thrusters[i].force, thrusters[i].localPosition);
             }
 
@@ -49,10 +49,10 @@ namespace Decel
         private void FixedUpdate()
         {
             force = Vector3.zero;
-            rotation = rigidbody.rotation;
+            rotation = rb.rotation;
 
-            acceleration = (rigidbody.velocity - lastVelocity) / Time.fixedDeltaTime;
-            lastVelocity = rigidbody.velocity;
+            acceleration = (rb.velocity - lastVelocity) / Time.fixedDeltaTime;
+            lastVelocity = rb.velocity;
 
             RotationPID();
 
@@ -104,7 +104,7 @@ namespace Decel
 
             // Test SVD system
 
-            rigidbody.AddTorque(torque);
+            rb.AddTorque(torque);
             body.AddForce(transform.TransformVector(force));
         }
 
@@ -125,10 +125,10 @@ namespace Decel
             rotationDirection.Normalize();
             rotationDirection *= Mathf.Deg2Rad;
 
-            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rigidbody.angularVelocity);
-            Quaternion inertiaWorldRotation = rigidbody.inertiaTensorRotation * rotation;
+            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rb.angularVelocity);
+            Quaternion inertiaWorldRotation = rb.inertiaTensorRotation * rotation;
             torque = Quaternion.Inverse(inertiaWorldRotation) * torque;
-            torque.Scale(rigidbody.inertiaTensor);
+            torque.Scale(rb.inertiaTensor);
             torque = inertiaWorldRotation * torque;
 
             torque = torque.magnitude < controlThruster.force * 0.1f ? Vector3.zero : torque;

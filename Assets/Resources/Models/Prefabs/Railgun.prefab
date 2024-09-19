@@ -266,7 +266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.01
+  fireDelay: 0.1
   muzzleVelocity: 1000
   deviation: 10
   isSequentialFiring: 0

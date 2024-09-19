@@ -4,40 +4,50 @@ namespace Decel
 {
     public class Spawner : MonoBehaviour
     {
-        [TextArea]
-        public string todo = "Specify zones and spawn stuff to meet contraints of the zones";
-        // public Body mainBody;
-        // public List<GameObject> vessels;
-        // public float spawnTimeReset = 1;
-        // public List<GameObject> spawnedVessels;
-        // private float spawnTime;
+        [SerializeField] private SpawnData[] spawnData;
+        [SerializeField] private int spawnedBodies;
+        [SerializeField] private int maxSpawnedBodies;
 
-        // private void Start()
-        // {
-        //     spawnTime = spawnTimeReset;
-        // }
+        private void Update()
+        {
+            if (spawnedBodies < maxSpawnedBodies)
+            {
+                float value = Random.value;
 
-        // private void Update()
-        // {
-        //     if (mainBody == null)
-        //     {
-        //         mainBody = PhysicsManager.mainBody;
-        //         return;
-        //     }
+                int i = 0;
 
-        //     if (spawnTime <= 0)
-        //     {
-        //         SpawnRandomVessel();
+                while (true)
+                {
+                    var sum = 0f;
+                    for (int j = 0; j < spawnData.Length; j++)
+                    {
+                        sum += spawnData[j].probability;
+                    }
 
-        //         spawnTime = spawnTimeReset;
-        //     }
+                    var probability = spawnData[i].probability / sum;
 
-        //     spawnTime -= Time.deltaTime;
-        // }
+                    if (value < probability) break;
+                    value -= probability;
+                    i++;
+                }
 
-        // private void SpawnRandomVessel()
-        // {
-        //     var randomVessel = Random.Range(0, vessels.Count);
-        // }
+                var spawnPosition = transform.position + Random.insideUnitSphere * 500;
+
+                var body = Instantiate(spawnData[i].bodyToSpawn.gameObject, spawnPosition, Quaternion.identity).GetComponent<Body>();
+                body.bodyData.velocity = PhysicsManager.mainBody.bodyData.velocity;
+                body.bodyData.position = (Vector3d)spawnPosition;
+                PhysicsManager.Instance.AddBody(body);
+
+                spawnedBodies++;
+            }
+        }
+
+        [System.Serializable]
+        private class SpawnData
+        {
+            public Body bodyToSpawn;
+            [Range(0, 1)]
+            public float probability;
+        }
     }
 }

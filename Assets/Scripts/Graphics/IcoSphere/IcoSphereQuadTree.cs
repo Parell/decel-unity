@@ -114,7 +114,15 @@ namespace Decel
                 if (!triangle.visible) { continue; }
 
                 // dosent work cause as we fill out the layers the ajacency isant based on visable ajacencies
-                if (triangle.depth > GetVisableParent(triangle.a1).depth || triangle.depth > GetVisableParent(triangle.a2).depth || triangle.depth > GetVisableParent(triangle.a3).depth)
+                if (triangle.depth > GetVisableParent(triangle.a1).depth)
+                {
+                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
+                }
+                else if (triangle.depth > GetVisableParent(triangle.a2).depth)
+                {
+                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
+                }
+                else if (triangle.depth > GetVisableParent(triangle.a3).depth)
                 {
                     Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
                 }

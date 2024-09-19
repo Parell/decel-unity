@@ -7,19 +7,28 @@ namespace Decel
 {
     public class TutorialDialogue
     {
-        public static IEnumerator BeginDialogue()
+        public void StartMoveTutorial()
         {
-            Debug.Log("Tutorial Start");
+        }
 
-            //yield return new WaitForSecondsRealtime(1);
+        public void SkipMoveTutorial()
+        {
+        }
 
-            Debug.Log("Dock");
+        public void StartCameraTutorial()
+        {
+        }
 
-            yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
+        public void SkipCameraTutorial()
+        {
+        }
 
-            yield return SceneManager.LoadSceneAsync(3, 0);
+        public void StartWeaponsTutorial()
+        {
+        }
 
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
+        public void SkipWeaponsTutorial()
+        {
         }
     }
 }

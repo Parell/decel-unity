@@ -109,25 +109,25 @@ namespace Decel
 
                 if (_bodyData[j].type == BodyType.Celestial)
                 {
-                    distance = RaycastDistance(_mainBody.rigidbody.position, _bodies[j]);
+                    distance = RaycastDistance(_mainBody.rigidData.position, _bodies[j]);
                 }
                 else
                 {
-                    distance = (_mainBody.rigidbody.position - _bodies[j].rigidbody.position).magnitude;
+                    distance = (_mainBody.rigidData.position - _bodies[j].rigidData.position).magnitude;
                 }
 
                 if (distance <= _physicsRange)
                 {
                     oneInPhysicsRange = true;
 
-                    if (_bodies[j].rigidbody.isKinematic && !_bodies[j].bodyData.forceKinematic)
+                    if (_bodies[j].rigidData.isKinematic && !_bodies[j].bodyData.forceKinematic)
                     {
                         _bodies[j].Collisions(true);
                     }
                 }
                 else
                 {
-                    if (!_bodies[j].rigidbody.isKinematic && !_bodies[j].bodyData.forceKinematic)
+                    if (!_bodies[j].rigidData.isKinematic && !_bodies[j].bodyData.forceKinematic)
                     {
                         _bodies[j].Collisions(false);
                     }
@@ -136,49 +136,29 @@ namespace Decel
 
             if (oneInPhysicsRange)
             {
-                // if (_mainBody.bodyData.localBody != null) // needs to check rotational velocity is small
-                // {
-                //     if (_timeScale > 1)
-                //     {
-                //         if (!_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
-                //         {
-                //             _mainBody.Collisions(false);
-                //         }
-                //     }
-                //     else
-                //     {
-                //         if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
-                //         {
-                //             _mainBody.Collisions(true);
-                //         }
-                //     }
-                // }
-                // else
-                // {
                 if (_timeScale > 1)
                 {
                     _timeScaleIndex = 1;
                     _timeScale = _timeScales[1];
                 }
 
-                if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                if (_mainBody.rigidData.isKinematic && !mainBody.bodyData.forceKinematic)
                 {
                     _mainBody.Collisions(true);
                 }
-                // }
             }
             else
             {
                 if (_timeScale > 1)
                 {
-                    if (!_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                    if (!_mainBody.rigidData.isKinematic && !mainBody.bodyData.forceKinematic)
                     {
                         _mainBody.Collisions(false);
                     }
                 }
                 else
                 {
-                    if (_mainBody.rigidbody.isKinematic && !mainBody.bodyData.forceKinematic)
+                    if (_mainBody.rigidData.isKinematic && !mainBody.bodyData.forceKinematic)
                     {
                         _mainBody.Collisions(true);
                     }
@@ -205,7 +185,7 @@ namespace Decel
                 {
                     _bodyData[k].acceleration -= offsetAcceleration;
 
-                    if (_bodies[k].rigidbody.isKinematic)
+                    if (_bodies[k].rigidData.isKinematic)
                     {
                         if (!_bodyData[k].forceKinematic)
                         {
@@ -219,21 +199,21 @@ namespace Decel
                             _bodyData[k].position += position;
                         }
 
-                        _bodies[k].rigidbody.MoveRotation(IntegrateRotatation(_bodies[k].rigidbody.rotation, _bodyData[k].angularVelocity, fixedDeltaTime));
-                        _bodies[k].rigidbody.MovePosition((Vector3)_bodyData[k].position);
+                        _bodies[k].rigidData.MoveRotation(IntegrateRotatation(_bodies[k].rigidData.rotation, _bodyData[k].angularVelocity, fixedDeltaTime));
+                        _bodies[k].rigidData.MovePosition((Vector3)_bodyData[k].position);
                     }
                     else
                     {
-                        _bodies[k].rigidbody.AddForce((Vector3)_bodyData[k].acceleration, ForceMode.Acceleration);
+                        _bodies[k].rigidData.AddForce((Vector3)_bodyData[k].acceleration, ForceMode.Acceleration);
 
-                        _bodyData[k].position = (Vector3d)(_bodies[k].rigidbody.position + _bodies[k].rigidbody.velocity * fixedDeltaTime);
-                        _bodyData[k].velocity = (Vector3d)_bodies[k].rigidbody.velocity;
-                        _bodyData[k].angularVelocity = _bodies[k].rigidbody.angularVelocity;
+                        _bodyData[k].position = (Vector3d)(_bodies[k].rigidData.position + _bodies[k].rigidData.velocity * fixedDeltaTime);
+                        _bodyData[k].velocity = (Vector3d)_bodies[k].rigidData.velocity;
+                        _bodyData[k].angularVelocity = _bodies[k].rigidData.angularVelocity;
                     }
 
                     if (_bodies[k].scaledTransform)
                     {
-                        _bodies[k].scaledTransform.SetPositionAndRotation((Vector3)_bodies[k].bodyData.position * Constant.INVERSE_SCALE, _bodies[k].rigidbody.rotation);
+                        _bodies[k].scaledTransform.SetPositionAndRotation((Vector3)_bodies[k].bodyData.position * Constant.INVERSE_SCALE, _bodies[k].rigidData.rotation);
                     }
                 }
             }
@@ -343,7 +323,7 @@ namespace Decel
                 for (int i = 0; i < _bodies.Count; i++)
                 {
                     _bodyData[i].velocity -= offset;
-                    _bodies[i].rigidbody.velocity -= (Vector3)offset;
+                    _bodies[i].rigidData.velocity -= (Vector3)offset;
                 }
             }
         }
@@ -357,7 +337,7 @@ namespace Decel
                 for (int i = 0; i < _bodies.Count; i++)
                 {
                     _bodyData[i].position -= offset;
-                    _bodies[i].rigidbody.position -= (Vector3)offset;
+                    _bodies[i].rigidData.position -= (Vector3)offset;
                 }
             }
         }
@@ -372,11 +352,11 @@ namespace Decel
             {
                 _bodies[i].bodyData.index = i;
                 _bodyData.Add(_bodies[i].bodyData);
-                _bodies[i].rigidbody = _bodies[i].GetComponent<Rigidbody>();
+                _bodies[i].rigidData = _bodies[i].GetComponent<Rigidbody>();
                 _bodies[i].Collisions(false);
             }
 
-            _mainBody.rigidbody.solverVelocityIterations = 128;
+            _mainBody.rigidData.solverVelocityIterations = 128;
         }
 
         public void RemoveBody(Body body)
@@ -387,7 +367,7 @@ namespace Decel
 
         public void AddBody(Body body)
         {
-            body.rigidbody = body.GetComponent<Rigidbody>();
+            body.rigidData = body.GetComponent<Rigidbody>();
             body.Collisions(false);
             _bodies.Add(body);
             _bodyData.Add(body.bodyData);
@@ -397,7 +377,7 @@ namespace Decel
         public float RaycastDistance(Vector3 currentPosition, Body otherBody)
         {
             if (otherBody == null) { return Mathf.Infinity; }
-            Ray ray = new Ray(currentPosition, (otherBody.rigidbody.position - currentPosition).normalized);
+            Ray ray = new Ray(currentPosition, (otherBody.rigidData.position - currentPosition).normalized);
             RaycastHit hit;
 
             var collider = otherBody.GetComponentInChildren<Collider>();
@@ -439,7 +419,7 @@ namespace Decel
 
             foreach (var body in _bodies)
             {
-                body.rigidbody = null;
+                body.rigidData = null;
             }
             _bodies.Clear();
             _bodyData.Clear();
