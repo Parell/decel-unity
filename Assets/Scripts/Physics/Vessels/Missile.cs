@@ -50,28 +50,28 @@ namespace Decel
 
         public void FindTarget()
         {
-            List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
+            // List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
 
-            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            {
-                if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
-                {
-                    if (vessel.body == launcherBody) { continue; }
+            // for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            // {
+            //     if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
+            //     {
+            //         if (vessel.body == launcherBody) { continue; }
 
-                    data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
-                }
-            }
+            //         data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
+            //     }
+            // }
 
-            data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+            // data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
 
-            if (data.Count > 0)
-            {
-                target = data[0].Item2.body;
-                if (target != null)
-                {
-                    targetMover = target.GetComponent<Mover>();
-                }
-            }
+            // if (data.Count > 0)
+            // {
+            //     target = data[0].Item2.body;
+            //     if (target != null)
+            //     {
+            //         targetMover = target.GetComponent<Mover>();
+            //     }
+            // }
         }
 
         // public void FindTarget()

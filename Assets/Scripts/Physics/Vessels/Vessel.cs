@@ -17,7 +17,6 @@ namespace Decel
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
-        [HideInInspector] public Body body;
 
         [SerializeField] private int health;
         [SerializeField] private UnityEvent damageEvents;
@@ -32,7 +31,6 @@ namespace Decel
 
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
-            body = GetComponent<Body>();
         }
 
         private void Update()

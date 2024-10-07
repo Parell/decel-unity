@@ -9,92 +9,145 @@ namespace Decel
         public ThrusterParameters mainThruster;
         public Vector3 translation;
         public bool mainEngine;
+        [SerializeField] private Vector3 forceSaturation;
+        [SerializeField] private Vector3 maxTorqueSaturation;
+        [SerializeField] private Vector3 minTorqueSaturation;
         [SerializeField] private Gains rotationGains;
         [SerializeField] private Quaternion rotation;
         public Quaternion targetRotation;
         public Vector3 force;
         public Vector3 torque;
         public Vector3 acceleration;
-        [SerializeField] private float deadband;
-        [SerializeField] private Vector3[] torqueEffectiveness;
         private Vector3 lastVelocity;
         private Body body;
         private Rigidbody rb;
-        private Thruster[] thrusters;
+        [SerializeField] private Thruster[] thrusters;
+        [SerializeField] private Thruster[] mainThrusters;
 
         private void Start()
         {
             body = GetComponent<Body>();
             rb = body.rigidData;
-            thrusters = GetComponentsInChildren<Thruster>();
+
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
 
             targetRotation = transform.rotation;
 
-            rotationGains.kp = 6f * rotationGains.frequency * (6f * rotationGains.frequency) * 0.25f;
-            rotationGains.kd = 4.5f * rotationGains.frequency * rotationGains.damping;
+            rotationGains.Calculate();
 
-            // negitive cause backwards is thrust direction
+            Vector3 amountOnAxis = Vector3.zero;
             for (int i = 0; i < thrusters.Length; i++)
             {
                 thrusters[i].force = thrusters[i].transform.localRotation * Vector3.back * controlThruster.force;
-                thrusters[i].localPosition = thrusters[i].transform.localPosition - rb.centerOfMass;
-                thrusters[i].torque = -Vector3.Cross(thrusters[i].force, thrusters[i].localPosition);
-            }
+                Vector3 localPosition = thrusters[i].transform.localPosition - rb.centerOfMass;
+                thrusters[i].torque = -Vector3.Cross(thrusters[i].force, localPosition);
 
-            torqueEffectiveness = new Vector3[thrusters.Length];
+                float forceMargin = 0.5f;
+
+                thrusters[i].force.x = thrusters[i].force.x > controlThruster.force * forceMargin || thrusters[i].force.x < -controlThruster.force * forceMargin ? thrusters[i].force.x : 0;
+                thrusters[i].force.y = thrusters[i].force.y > controlThruster.force * forceMargin || thrusters[i].force.y < -controlThruster.force * forceMargin ? thrusters[i].force.y : 0;
+                thrusters[i].force.z = thrusters[i].force.z > controlThruster.force * forceMargin || thrusters[i].force.z < -controlThruster.force * forceMargin ? thrusters[i].force.z : 0;
+
+                if (thrusters[i].mainEngine) { continue; }
+
+                amountOnAxis.x += thrusters[i].torque.x != 0 ? 1 : 0;
+                amountOnAxis.y += thrusters[i].torque.y != 0 ? 1 : 0;
+                amountOnAxis.z += thrusters[i].torque.z != 0 ? 1 : 0;
+
+                forceSaturation += new Vector3(Mathf.Abs(thrusters[i].force.x), Mathf.Abs(thrusters[i].force.y), Mathf.Abs(thrusters[i].force.z));
+
+                maxTorqueSaturation += new Vector3(Mathf.Abs(thrusters[i].torque.x), Mathf.Abs(thrusters[i].torque.y), Mathf.Abs(thrusters[i].torque.z));
+            }
+            minTorqueSaturation = new Vector3(maxTorqueSaturation.x / amountOnAxis.x, maxTorqueSaturation.y / amountOnAxis.y, maxTorqueSaturation.z / amountOnAxis.z);
         }
 
         private void FixedUpdate()
         {
-            force = Vector3.zero;
             rotation = rb.rotation;
 
             acceleration = (rb.velocity - lastVelocity) / Time.fixedDeltaTime;
             lastVelocity = rb.velocity;
 
-            RotationPID();
+            Quaternion deltaRotation = targetRotation * Quaternion.Inverse(rotation);
+            if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
 
-            force += translation * controlThruster.force;
-            if (mainEngine == true)
+            float rotationAngle;
+            Vector3 rotationAxis;
+            deltaRotation.ToAngleAxis(out rotationAngle, out rotationAxis);
+            rotationAxis = rotationAxis.normalized * Mathf.Deg2Rad;
+
+            Vector3 targetTorque = rotationGains.kp * rotationAxis * rotationAngle - rotationGains.kd * rb.angularVelocity;
+
+            Quaternion inertiaWorldRotation = rb.inertiaTensorRotation * rotation;
+            targetTorque = Quaternion.Inverse(inertiaWorldRotation) * targetTorque;
+            targetTorque.Scale(rb.inertiaTensor);
+            targetTorque = inertiaWorldRotation * targetTorque;
+
+            targetTorque.x = targetTorque.x > minTorqueSaturation.x || targetTorque.x < -minTorqueSaturation.x ? Mathf.Clamp(targetTorque.x, -maxTorqueSaturation.x, maxTorqueSaturation.x) : 0;
+            targetTorque.y = targetTorque.y > minTorqueSaturation.y || targetTorque.y < -minTorqueSaturation.y ? Mathf.Clamp(targetTorque.y, -maxTorqueSaturation.y, maxTorqueSaturation.y) : 0;
+            targetTorque.z = targetTorque.z > minTorqueSaturation.z || targetTorque.z < -minTorqueSaturation.z ? Mathf.Clamp(targetTorque.z, -maxTorqueSaturation.z, maxTorqueSaturation.z) : 0;
+
+            torque = targetTorque;
+
+            rb.AddTorque(torque);
+
+            Vector3 targetForce = Vector3.Scale(translation, forceSaturation);
+
+            force = targetForce;
+            if (mainEngine)
             {
                 force += Vector3.forward * mainThruster.force;
             }
 
+            body.AddForce(transform.TransformVector(force));
+
+            float[] throttle = new float[thrusters.Length];
+            float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));
+            float remainingForce = Mathf.Max(Mathf.Abs(force.x), Mathf.Abs(force.y), Mathf.Abs(force.z));
+
             for (int i = 0; i < thrusters.Length; i++)
             {
-                if (torque.x == 0)
+                if (thrusters[i].mainEngine) { continue; }
+
+                float effectivenessX_Torque = (torque.x != 0 && Mathf.Sign(thrusters[i].torque.x) == Mathf.Sign(torque.x)) ? thrusters[i].torque.x / torque.x : 0;
+                float effectivenessY_Torque = (torque.y != 0 && Mathf.Sign(thrusters[i].torque.y) == Mathf.Sign(torque.y)) ? thrusters[i].torque.y / torque.y : 0;
+                float effectivenessZ_Torque = (torque.z != 0 && Mathf.Sign(thrusters[i].torque.z) == Mathf.Sign(torque.z)) ? thrusters[i].torque.z / torque.z : 0;
+
+                float effectivenessZ_Force = (force.z != 0 && Mathf.Sign(thrusters[i].force.z) == Mathf.Sign(force.z)) ? thrusters[i].force.z / force.z : 0;
+                float effectivenessX_Force = (force.x != 0 && Mathf.Sign(thrusters[i].force.x) == Mathf.Sign(force.x)) ? thrusters[i].force.x / force.x : 0;
+                float effectivenessY_Force = (force.y != 0 && Mathf.Sign(thrusters[i].force.y) == Mathf.Sign(force.y)) ? thrusters[i].force.y / force.y : 0;
+
+                if (force.z == mainThruster.force)
                 {
-                    torqueEffectiveness[i].x = 0;
+                    effectivenessZ_Force = 0;
+                }
+
+                float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
+                float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
+
+                float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) / 2;
+
+                if (totalEffectiveness > 0)
+                {
+                    throttle[i] = totalEffectiveness / (remainingTorque + remainingForce);
+
+                    throttle[i] = Mathf.Clamp(throttle[i], 0, 1);
+
+                    remainingTorque -= totalEffectiveness_Torque * throttle[i];
+                    remainingForce -= totalEffectiveness_Force * throttle[i];
                 }
                 else
                 {
-                    torqueEffectiveness[i].x = thrusters[i].torque.x / torque.x;
+                    throttle[i] = 0;
                 }
+            }
 
-                if (torque.y == 0)
+            for (int i = 0; i < thrusters.Length; i++)
+            {
+                if (throttle[i] > 0)
                 {
-                    torqueEffectiveness[i].y = 0;
-                }
-                else
-                {
-                    torqueEffectiveness[i].y = thrusters[i].torque.y / torque.y;
-                }
-
-                if (torque.z == 0)
-                {
-                    torqueEffectiveness[i].z = 0;
-                }
-                else
-                {
-                    torqueEffectiveness[i].z = thrusters[i].torque.z / torque.z;
-                }
-
-                // this allows for weak positives maybe set a weighted deadband
-                if (torqueEffectiveness[i].x > thrusters[i].torque.magnitude * deadband || torqueEffectiveness[i].y > thrusters[i].torque.magnitude * deadband || torqueEffectiveness[i].z > thrusters[i].torque.magnitude * deadband)
-                {
-                    thrusters[i].StartThruster();
+                    thrusters[i].SetThrottle(throttle[i]);
                 }
                 else
                 {
@@ -102,36 +155,20 @@ namespace Decel
                 }
             }
 
-            // Test SVD system
-
-            rb.AddTorque(torque);
-            body.AddForce(transform.TransformVector(force));
-        }
-
-        private void RotationPID()
-        {
-            Quaternion wantedRotation = targetRotation * Quaternion.Inverse(rotation);
-            if (wantedRotation.w < 0)
+            if (mainEngine)
             {
-                wantedRotation.x = -wantedRotation.x;
-                wantedRotation.y = -wantedRotation.y;
-                wantedRotation.z = -wantedRotation.z;
-                wantedRotation.w = -wantedRotation.w;
+                for (int i = 0; i < mainThrusters.Length; i++)
+                {
+                    mainThrusters[i].SetThrottle(1);
+                }
             }
-
-            Vector3 rotationDirection;
-            float rotationMagnitude;
-            wantedRotation.ToAngleAxis(out rotationMagnitude, out rotationDirection);
-            rotationDirection.Normalize();
-            rotationDirection *= Mathf.Deg2Rad;
-
-            torque = (rotationGains.kp * rotationDirection * rotationMagnitude) - (rotationGains.kd * rb.angularVelocity);
-            Quaternion inertiaWorldRotation = rb.inertiaTensorRotation * rotation;
-            torque = Quaternion.Inverse(inertiaWorldRotation) * torque;
-            torque.Scale(rb.inertiaTensor);
-            torque = inertiaWorldRotation * torque;
-
-            torque = torque.magnitude < controlThruster.force * 0.1f ? Vector3.zero : torque;
+            else
+            {
+                for (int i = 0; i < mainThrusters.Length; i++)
+                {
+                    mainThrusters[i].StopThruster();
+                }
+            }
         }
     }
 
@@ -139,6 +176,12 @@ namespace Decel
     public class Gains
     {
         public float kp, kd, ki, frequency = 1, damping = 1;
+
+        public void Calculate()
+        {
+            kp = 6f * frequency * (6f * frequency) * 0.25f;
+            kd = 4.5f * frequency * damping;
+        }
     }
 
     [System.Serializable]

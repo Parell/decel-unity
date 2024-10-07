@@ -6,38 +6,29 @@ namespace Decel
     {
         public Mover mover;
         public Body body;
-        public bool mainDrive;
+        public bool mainEngine;
         public Vector3 force;
         public Vector3 torque;
-        public Vector3 localPosition;
         private bool isOn;
         private GameObject lightObject;
         private ParticleSystem particle;
         private AudioSource audioSource;
+        private ParticleSystem.MinMaxCurve particleData;
+        private float maxStartSpeed;
 
         private void Start()
         {
             mover = GetComponentInParent<Mover>();
             body = GetComponentInParent<Body>();
             particle = GetComponent<ParticleSystem>();
+            particleData = particle.main.startSpeed;
+            maxStartSpeed = particleData.constant;
 
             if (TryGetComponent(out AudioSource _audioSource))
             {
                 audioSource = _audioSource;
             }
         }
-
-        // private void Update()
-        // {
-        //     CalculateThrustEffect();
-        // }
-
-        // private void CalculateThrustEffect()
-        // {
-        //     force = transform.localRotation * Vector3.back * mover.controlThruster.force;
-        //     localPosition = transform.localPosition - body.rigidbody.centerOfMass;
-        //     torque = Vector3.Cross(force, localPosition);
-        // }
 
         public void StartThruster()
         {
@@ -73,6 +64,25 @@ namespace Decel
                 //}
                 particle.Stop();
                 isOn = false;
+            }
+        }
+
+        public void SetThrottle(float throttle)
+        {
+            if (!isOn)
+            {
+                if (lightObject)
+                {
+                    lightObject.SetActive(true);
+                }
+                //if (audioSource)
+                //{
+                //    audioSource.Play();
+                //}
+
+                particleData.constant = maxStartSpeed * throttle;
+                particle.Play();
+                isOn = true;
             }
         }
     }

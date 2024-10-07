@@ -6,19 +6,19 @@ namespace Decel
     public class Targeter : MonoBehaviour
     {
         [System.Serializable]
-        private class GunHolder
+        private struct GunData
         {
-            public Turret turret;
             public Gun gun;
+            public Turret turret;
             public Body target;
+            public bool isLaser;
         }
 
-        [SerializeField] private GunHolder[] pointDefenseGuns;
-        [SerializeField] private GunHolder[] laserDefenseGuns;
-        [SerializeField] private GunHolder[] linearGuns;
-        [SerializeField] private GunHolder[] missileGuns;
-        [SerializeField] private Body linearTarget;
+        [SerializeField] private GunData linearGun;
+        [SerializeField] private GunData[] turretedGuns;
+        [SerializeField] private GunData[] missileGuns;
         [SerializeField] private LayerMask layerMask;
+
         private Camera mainCamera;
         private Mover mover;
         private Vessel vessel;
@@ -34,34 +34,36 @@ namespace Decel
 
         private void Update()
         {
-            // if (linearTarget == null)
-            // {
-            //     predictedGameObject.SetActive(false);
-            // }
-            // else
-            // {
-            //     predictedGameObject.SetActive(true);
-            //     var predictedPosition = PredictProjectile(linearGuns[0], linearTarget);
-
-            //     predictedGameObject.transform.position = predictedPosition.predictedPosition;
-            // }
-
-            FireLinearGuns();
-
-            if (vessel.fireMissile)
+            if (vessel.fireLinear)
             {
-                FireMissileGuns();
+                FireLinearGun();
             }
 
-            FindTargetsAndFirePointDefenceGuns();
+            // if (vessel.fireMissile)
+            // {
+            //     for (int i = 0; i < missileGuns.Length; i++)
+            //     {
+            //         if (missileGuns[i].turret == null)
+            //         {
+            //             missileGuns[i].gun.FireSingleShot();
+            //         }
+            //         else
+            //         {
+            //             // Predict target position aim then fire
+            //         }
+            //     }
+            // }
+
+            FireTurretedGuns();
         }
 
-        private void FireLinearGuns()
+        private void FireLinearGun()
         {
-            linearTarget = null;
-            List<Body> bodies = PhysicsManager.bodies;
+            linearGun.gun.FireSingleShot();
 
+            List<Body> bodies = PhysicsManager.bodies;
             List<Body> targets = new List<Body>();
+
             for (int u = 0; u < bodies.Count; u++)
             {
                 if (bodies[u] == body) { continue; }
@@ -72,71 +74,33 @@ namespace Decel
                 }
             }
 
-            Body ReturnClosestToScreenCenter()
+            int closestIndex = -1;
+            float maxDistance = -2;
+            for (int i = 0; i < targets.Count; i++)
             {
-                int closestIndex = -1;
-                float closestDistance = Mathf.Infinity;
-                for (int i = 0; i < targets.Count; i++)
+                Vector3 localPoint = mainCamera.transform.InverseTransformPoint(targets[i].transform.position).normalized;
+
+                var distance = Vector3.Dot(localPoint, Vector3.forward);
+
+                if (Vector3.Dot(localPoint, Vector3.forward) > maxDistance)
                 {
-                    var viewportPosition = mainCamera.WorldToViewportPoint(targets[i].rigidData.position);
-
-                    if (!IndicatorManager.TargetVisible(viewportPosition) || viewportPosition.z > PhysicsManager.physicsRange) { continue; }
-
-                    var distance = (new Vector3(viewportPosition.x, viewportPosition.y, 0) - new Vector3(0.5f, 0.5f, 0)).magnitude;
-
-                    if (distance < closestDistance)
-                    {
-                        closestDistance = distance;
-                        closestIndex = i;
-                    }
+                    maxDistance = distance;
+                    closestIndex = i;
                 }
-
-                if (closestIndex == -1)
-                {
-                    return null;
-                }
-
-                return targets[closestIndex];
             }
 
-            linearTarget = ReturnClosestToScreenCenter();
-
-            if (vessel.fireLinear)
+            if (closestIndex == -1)
             {
-                for (int i = 0; i < linearGuns.Length; i++)
-                {
-                    if (linearGuns[i].target == null)
-                    {
-                        linearGuns[i].gun.FireSingleShot();
-                    }
-                    else
-                    {
-                        var data = PredictProjectile(linearGuns[i].gun, linearGuns[i].target);
-
-                        mover.targetRotation = Quaternion.LookRotation((data.predictedPosition - body.rigidData.position).normalized, mainCamera.transform.up);
-
-                        linearGuns[i].gun.FireSingleShot();
-                    }
-                }
+                linearGun.target = null;
+                return;
             }
+
+            linearGun.target = targets[closestIndex];
+
+            mover.targetRotation = Quaternion.LookRotation((PredictProjectile(linearGun.gun, linearGun.target).predictedPosition - body.rigidData.position).normalized, mainCamera.transform.up);
         }
 
-        private void FireMissileGuns()
-        {
-            for (int i = 0; i < missileGuns.Length; i++)
-            {
-                if (missileGuns[i].turret == null)
-                {
-                    missileGuns[i].gun.FireSingleShot();
-                }
-                else
-                {
-                    // Predict target position aim then fire
-                }
-            }
-        }
-
-        private void FindTargetsAndFirePointDefenceGuns()
+        private void FireTurretedGuns()
         {
             var bodies = PhysicsManager.bodies;
             var targetDataList = new List<Body>();
@@ -153,9 +117,9 @@ namespace Decel
                 }
             }
 
-            for (int j = 0; j < pointDefenseGuns.Length; j++)
+            for (int j = 0; j < turretedGuns.Length; j++)
             {
-                pointDefenseGuns[j].target = null;
+                turretedGuns[j].target = null;
                 if (targetDataList.Count == 0) { return; }
 
                 float[] timeAfterAim = new float[targetDataList.Count];
@@ -168,9 +132,9 @@ namespace Decel
                     // predict were the barrel will be when aimed see if its visable
                     //if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue;  timeAfterAim[k] = Mathf.Infinity}
 
-                    output[k] = PredictProjectile(pointDefenseGuns[j].gun, target);
+                    output[k] = PredictProjectile(turretedGuns[j].gun, target);
 
-                    var timeToAim = Vector3.Angle(pointDefenseGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (pointDefenseGuns[j].turret.elevationSpeed + pointDefenseGuns[j].turret.traverseSpeed));
+                    var timeToAim = Vector3.Angle(turretedGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (turretedGuns[j].turret.elevationSpeed + turretedGuns[j].turret.traverseSpeed));
 
                     timeAfterAim[k] = output[k].timeToHit + timeToAim;
                 }
@@ -185,17 +149,17 @@ namespace Decel
                         shortestTime = timeAfterAim[l];
                     }
                 }
-                pointDefenseGuns[j].target = targetDataList[index];
+                turretedGuns[j].target = targetDataList[index];
 
-                if (targetDataList.Count > pointDefenseGuns.Length)
+                if (targetDataList.Count > turretedGuns.Length)
                 {
                     targetDataList.RemoveAt(index);
                 }
 
-                pointDefenseGuns[j].turret.aimPosition = output[index].predictedPosition;
-                if (pointDefenseGuns[j].turret.isAimed)
+                turretedGuns[j].turret.aimPosition = output[index].predictedPosition;
+                if (turretedGuns[j].turret.isAimed)
                 {
-                    pointDefenseGuns[j].gun.FireSingleShot();
+                    turretedGuns[j].gun.FireSingleShot();
                 }
             }
         }
@@ -212,56 +176,47 @@ namespace Decel
             var relitiveVelocity = target.rigidData.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
-            var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
-            //var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
+            //var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+            var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
             return (target.rigidData.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }
 
-        public float TimeToHit(Vector3 relPosition, Vector3 relVelocity, float muzzleVelocity)
+        private float TimeToHit(Vector3 relPosition, Vector3 relVelocity, float muzzleVelocity)
         {
             float velocitySquared = relVelocity.sqrMagnitude;
-            if (velocitySquared < 0.001f)
-                return 0f;
+            if (velocitySquared < 0.001f) { return 0; }
 
             float a = velocitySquared - muzzleVelocity * muzzleVelocity;
+            float b = 2f * Vector3.Dot(relVelocity, relPosition);
 
-            //handle similar velocities
             if (Mathf.Abs(a) < 0.001f)
             {
-                float t = -relPosition.sqrMagnitude /
-                (
-                    2f * Vector3.Dot
-                    (
-                        relVelocity,
-                        relPosition
-                    )
-                );
-                return Mathf.Max(t, 0f); //don't shoot back in time
+                float t = -relPosition.sqrMagnitude / b;
+                return Mathf.Max(t, 0f);
             }
 
-            float b = 2f * Vector3.Dot(relVelocity, relPosition);
             float c = relPosition.sqrMagnitude;
             float determinant = b * b - 4f * a * c;
 
+            // Determinant > 0; two intercept paths (most common)
             if (determinant > 0f)
-            { //determinant > 0; two intercept paths (most common)
-                float t1 = (-b + Mathf.Sqrt(determinant)) / (2f * a),
-                        t2 = (-b - Mathf.Sqrt(determinant)) / (2f * a);
+            {
+                float t1 = (-b + Mathf.Sqrt(determinant)) / (2f * a);
+                float t2 = (-b - Mathf.Sqrt(determinant)) / (2f * a);
                 if (t1 > 0f)
                 {
-                    if (t2 > 0f)
-                        return Mathf.Min(t1, t2); //both are positive
-                    else
-                        return t1; //only t1 is positive
+                    // Both are positive
+                    if (t2 > 0f) { return Mathf.Min(t1, t2); }
+                    // Only t1 is positive
+                    else { return t1; }
                 }
-                else
-                    return Mathf.Max(t2, 0f); //don't shoot back in time
+                else { return Mathf.Max(t2, 0f); }
             }
-            else if (determinant < 0f) //determinant < 0; no intercept path
-                return 0f;
-            else //determinant = 0; one intercept path, pretty much never happens
-                return Mathf.Max(-b / (2f * a), 0f); //don't shoot back in time
+            // Determinant < 0; no intercept path
+            else if (determinant < 0f) { return 0f; }
+            // Determinant = 0; one intercept path, pretty much never happens
+            else { return Mathf.Max(-b / (2f * a), 0f); }
         }
     }
 }

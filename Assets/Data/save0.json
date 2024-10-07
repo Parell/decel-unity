@@ -1,6 +1,6 @@
 {
     "characterName": "",
-    "playTime": 384,
+    "playTime": 388,
     "questData": [
         {
             "questID": 1,
@@ -8,7 +8,7 @@
         },
         {
             "questID": 0,
-            "questState": 2
+            "questState": 0
         }
     ]
 }

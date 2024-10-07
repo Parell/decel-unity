@@ -41,11 +41,6 @@ namespace Decel
             EventsManager.Instance.onQuestStateChange -= QuestStateChange;
         }
 
-        private void OnApplicationQuit()
-        {
-            SaveQuests();
-        }
-
         private void Update()
         {
             for (int i = 0; i < quests.Length; i++)
