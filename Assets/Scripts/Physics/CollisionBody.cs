@@ -11,13 +11,13 @@ namespace Decel
 
         private void OnCollisionStay(Collision collision)
         {
-            if (!rigidData.isKinematic)
+            if (!rb.isKinematic)
             {
                 if (collision.gameObject.TryGetComponent(out Body collisionBody))
                 {
                     if (collisionBody.bodyData.forceKinematic)
                     {
-                        bodyData.localPosition = collisionBody.transform.InverseTransformPoint(rigidData.position);
+                        bodyData.localPosition = collisionBody.transform.InverseTransformPoint(rb.position);
                         bodyData.localBody = collisionBody;
                     }
                 }
@@ -28,7 +28,7 @@ namespace Decel
 
         private void OnCollisionExit(Collision collision)
         {
-            if (!rigidData.isKinematic)
+            if (!rb.isKinematic)
             {
                 bodyData.localBody = null;
                 bodyData.localPosition = Vector3.zero;
@@ -47,19 +47,19 @@ namespace Decel
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {
-            if (this != PhysicsManager.mainBody || rigidData.isKinematic) { return; }
+            if (this != PhysicsManager.mainBody || rb.isKinematic) { return; }
 
             var acceleration = impulse / ((float)bodyData.mass * Time.fixedDeltaTime);
 
             foreach (var body in PhysicsManager.bodies)
             {
-                if (body.rigidData.isKinematic)
+                if (body.rb.isKinematic)
                 {
                     body.bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime;
                 }
                 else
                 {
-                    body.rigidData.AddForce(acceleration, ForceMode.Acceleration);
+                    body.rb.AddForce(acceleration, ForceMode.Acceleration);
                 }
             }
 

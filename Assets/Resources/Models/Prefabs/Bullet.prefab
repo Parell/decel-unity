@@ -213,7 +213,7 @@ MonoBehaviour:
   bodyData:
     index: 0
     type: 3
-    mass: 1
+    mass: 0.25
     position:
       x: 0
       y: 0
@@ -231,7 +231,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 1
   scaledTransform: {fileID: 0}
-  rb: {fileID: 0}
+  rigidData: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 0}
@@ -246,7 +246,6 @@ MonoBehaviour:
     t: 0
     sphereOfInfluence: 0
   lineRenderer: {fileID: 0}
-  luminocity: 0
   generateMode: 0
   scaledMesh: {fileID: 0}
 --- !u!114 &872040399451420079

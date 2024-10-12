@@ -1,6 +1,4 @@
 HIGH
-- Gun knockback
-- Time Scale near objects broken
 - Quest status, use text typer on update
 
 LOW

@@ -70,7 +70,7 @@ namespace Decel
         private float lastShotTime;
         private int firePointIndex;
 
-        public Rigidbody rb { get; private set; }
+        public Body body { get; private set; }
         public Vector3 inheritedVelocity { get; set; }
 
         public bool readyToFire => lastShotTime >= fireDelay && hasAmmo;
@@ -79,7 +79,7 @@ namespace Decel
 
         private void Awake()
         {
-            rb = GetComponentInParent<Rigidbody>();
+            body = GetComponentInParent<Body>();
             ReloadAmmo();
 
             if (firePoints.Count == 0)
@@ -125,7 +125,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            inheritedVelocity = rb.velocity;
+            inheritedVelocity = body.rb.velocity;
 
             if (isFiring)
             {
@@ -209,14 +209,14 @@ namespace Decel
         {
             var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation).GetComponent<Projectile>();
             bullet.Reset();
-            var body = bullet.GetComponent<Body>();
-            PhysicsManager.Instance.AddBody(body);
+            var bulletBody = bullet.GetComponent<Body>();
+            PhysicsManager.Instance.AddBody(bulletBody);
 
-            bullet.AddIgnoredRigidbody(body.rigidData);
+            bullet.AddIgnoredRigidbody(bulletBody.rb);
 
             if (ignoreOwnRigidbody)
             {
-                bullet.AddIgnoredRigidbody(rb);
+                bullet.AddIgnoredRigidbody(body.rb);
             }
 
             if (ignoredRigidbodies.Count > 0)
@@ -236,9 +236,12 @@ namespace Decel
                 muzzleVelocity,
                 deviation);
 
+            body.AddForce((float)bulletBody.bodyData.mass * muzzleVelocity * -firePoint.forward, ForceMode.Impulse);
+
             if (barrelVisuals.Count > 0)
             {
                 barrelVisuals[firePointIndex % barrelVisuals.Count].FireRecoil();
+
             }
 
             if (firePointToMuzzleFlash.ContainsKey(firePoint))

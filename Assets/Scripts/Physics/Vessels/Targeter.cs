@@ -97,7 +97,7 @@ namespace Decel
 
             linearGun.target = targets[closestIndex];
 
-            mover.targetRotation = Quaternion.LookRotation((PredictProjectile(linearGun.gun, linearGun.target).predictedPosition - body.rigidData.position).normalized, mainCamera.transform.up);
+            mover.targetRotation = Quaternion.LookRotation((PredictProjectile(linearGun.gun, linearGun.target).predictedPosition - body.rb.position).normalized, mainCamera.transform.up);
         }
 
         private void FireTurretedGuns()
@@ -110,7 +110,7 @@ namespace Decel
                 if (bodies[i].bodyData.type == BodyType.Missile)
                 {
                     int range = 2000 * 2000;
-                    var distance = (bodies[i].rigidData.position - body.rigidData.position).sqrMagnitude;
+                    var distance = (bodies[i].rb.position - body.rb.position).sqrMagnitude;
                     if (distance > range) { continue; }
 
                     targetDataList.Add(bodies[i]);
@@ -167,19 +167,19 @@ namespace Decel
         private (Vector3 predictedPosition, float timeToHit) PredictProjectile(Gun gun, Body target)
         {
             var position = gun.transform.position;
-            var velocity = gun.rb.GetPointVelocity(position);
+            var velocity = gun.body.rb.GetPointVelocity(position);
 
             var predictedPosition = position + velocity + 0.5f * (Vector3)body.bodyData.acceleration;
-            var predictedTargetPosition = target.rigidData.position + target.rigidData.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
+            var predictedTargetPosition = target.rb.position + target.rb.velocity + 0.5f * (Vector3)target.bodyData.acceleration;
 
             var relitivePosition = predictedTargetPosition - predictedPosition;
-            var relitiveVelocity = target.rigidData.velocity - velocity;
+            var relitiveVelocity = target.rb.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
             //var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
             var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
-            return (target.rigidData.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
+            return (target.rb.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }
 
         private float TimeToHit(Vector3 relPosition, Vector3 relVelocity, float muzzleVelocity)

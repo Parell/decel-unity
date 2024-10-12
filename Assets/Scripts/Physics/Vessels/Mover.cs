@@ -27,7 +27,7 @@ namespace Decel
         private void Start()
         {
             body = GetComponent<Body>();
-            rb = body.rigidData;
+            rb = body.rb;
 
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);

@@ -63,7 +63,7 @@ namespace Decel
             deviationAngle.y = Random.Range(-deviation, deviation);
             Quaternion deviationRotation = Quaternion.Euler(deviationAngle);
 
-            body.rigidData.rotation = rotation * deviationRotation;
+            body.rb.rotation = rotation * deviationRotation;
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
 
             if (childLines.Count > 0)
@@ -138,7 +138,7 @@ namespace Decel
 
         public void DestroyFromCollision()
         {
-            DestroyFromCollision(body.rigidData.position, Quaternion.LookRotation(body.rigidData.velocity.normalized));
+            DestroyFromCollision(body.rb.position, Quaternion.LookRotation(body.rb.velocity.normalized));
         }
 
         public void DestroySilently()
@@ -158,13 +158,13 @@ namespace Decel
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection(body.rigidData.position, body.rigidData.velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection(body.rb.position, body.rb.velocity, deltaTime);
 
                 if (hitSomething)
                 {
-                    if (bounce && Vector3.Angle(hitInfo.normal, -body.rigidData.velocity.normalized) > 45)
+                    if (bounce && Vector3.Angle(hitInfo.normal, -body.rb.velocity.normalized) > 45)
                     {
-                        var bounceVelocity = Vector3.Reflect(body.rigidData.velocity, hitInfo.normal);
+                        var bounceVelocity = Vector3.Reflect(body.rb.velocity, hitInfo.normal);
                         body.bodyData.velocity = (Vector3d)bounceVelocity * 0.5f;
                         transform.rotation = Quaternion.LookRotation(bounceVelocity);
 
@@ -174,7 +174,7 @@ namespace Decel
                     {
                         HandleImpactDamage(hitInfo);
 
-                        DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rigidData.velocity.normalized));
+                        DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rb.velocity.normalized));
                     }
                 }
 
@@ -182,7 +182,7 @@ namespace Decel
                 {
                     for (int i = 0; i < childLines.Count; i++)
                     {
-                        childLines[i].storedBulletPath.Add(body.rigidData.position);
+                        childLines[i].storedBulletPath.Add(body.rb.position);
                     }
                 }
             }
@@ -326,7 +326,7 @@ namespace Decel
             var velocity = Vector3.zero;
             if (Application.isPlaying)
             {
-                velocity = body.rigidData.velocity * Time.fixedDeltaTime;
+                velocity = body.rb.velocity * Time.fixedDeltaTime;
             }
 
             if (isThick)

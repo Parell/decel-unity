@@ -30,13 +30,13 @@ namespace Decel
                 if (bodies[i].bodyData.type == BodyType.Celestial)
                 {
                     float bodyRadius = bodies[i].GetComponent<Celestial>().radius; // make CelesitalBody child class to fix this issue
-                    float sqrBodyDist = (bodies[i].rigidData.position - camPos).sqrMagnitude;
+                    float sqrBodyDist = (bodies[i].rb.position - camPos).sqrMagnitude;
                     float bodySize = Mathf.Acos((float)((sqrBodyDist - bodyRadius * bodyRadius) / sqrBodyDist)) * Mathf.Rad2Deg;
 
                     if (bodySize > 1.0f)
                     {
-                        Vector3 bodyPosition = bodies[i].rigidData.position;
-                        Vector3 targetVectorToSun = starBody.rigidData.position - bodyPosition;
+                        Vector3 bodyPosition = bodies[i].rb.position;
+                        Vector3 targetVectorToSun = starBody.rb.position - bodyPosition;
                         Vector3 targetVectorToCam = camPos - bodyPosition;
 
                         float targetRelAngle = (float)Vector3.Angle(targetVectorToSun, targetVectorToCam);

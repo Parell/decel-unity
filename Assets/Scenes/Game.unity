@@ -226,7 +226,7 @@ MonoBehaviour:
   recoilLength: 0.3
   recoilRecoverSpeed: 1
   recoilingBarrels: []
-  bulletPrefab: {fileID: 872040399451420079, guid: b3f6ab7004b6321449cb4500ba50fd44, type: 3}
+  bulletPrefab: {fileID: 872040399451420079, guid: 5cd5d63b4d2328d4a9594b676e40b1bd, type: 3}
   muzzleFlashPrefab: {fileID: 0}
   isFiring: 0
   ignoreOwnRigidbody: 1
@@ -10215,7 +10215,7 @@ Transform:
   m_LocalScale: {x: 10000, y: 10000, z: 10000}
   m_Children: []
   m_Father: {fileID: 846973252}
-  m_RootOrder: 1
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &265677566
 GameObject:
@@ -29672,7 +29672,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 0
   scaledTransform: {fileID: 1715685505}
-  rigidData: {fileID: 0}
+  rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 846973254}
@@ -34765,6 +34765,37 @@ MonoBehaviour:
   pullLayerMask:
     serializedVersion: 2
     m_Bits: 1
+--- !u!1 &709621836
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 709621837}
+  m_Layer: 0
+  m_Name: Others
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &709621837
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 709621836}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children:
+  - {fileID: 1318982837}
+  m_Father: {fileID: 988946082}
+  m_RootOrder: 1
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &711194311
 GameObject:
   m_ObjectHideFlags: 0
@@ -39776,8 +39807,8 @@ Transform:
   m_LocalPosition: {x: 99770.016, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
-  - {fileID: 1584827186}
   - {fileID: 210785560}
+  - {fileID: 1584827186}
   m_Father: {fileID: 83643448}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -39831,7 +39862,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 1
   scaledTransform: {fileID: 79607381}
-  rigidData: {fileID: 0}
+  rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 0}
@@ -39942,8 +39973,8 @@ Transform:
   m_LocalPosition: {x: -7930.0234, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
-  - {fileID: 1318982837}
   - {fileID: 1186219367}
+  - {fileID: 709621837}
   m_Father: {fileID: 83643448}
   m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -39997,7 +40028,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 1
   scaledTransform: {fileID: 840978020}
-  rigidData: {fileID: 0}
+  rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 846973254}
@@ -40135,7 +40166,7 @@ Transform:
   m_LocalScale: {x: 2000, y: 2000, z: 2000}
   m_Children: []
   m_Father: {fileID: 988946082}
-  m_RootOrder: 1
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!64 &1186219368
 MeshCollider:
@@ -45440,7 +45471,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 2536}
   m_LocalScale: {x: 100, y: 100, z: 1000}
   m_Children: []
-  m_Father: {fileID: 988946082}
+  m_Father: {fileID: 709621837}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1318982838
@@ -45631,7 +45662,7 @@ MonoBehaviour:
   deltaTimeMultiplier: 5
   _currentTime: 0
   _timeScale: 1
-  _physicsRange: 10000
+  _physicsRange: 5000
   _bodyData: []
 --- !u!114 &1419782211
 MonoBehaviour:
@@ -50535,7 +50566,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 846973252}
-  m_RootOrder: 0
+  m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: -45.49, z: 0}
 --- !u!114 &1584827187
 MonoBehaviour:

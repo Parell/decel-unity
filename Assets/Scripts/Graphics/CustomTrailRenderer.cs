@@ -31,7 +31,7 @@ namespace Decel
 
             lastAverageVelocity = averageVelocity;
 
-            averageVelocity = PhysicsManager.bodies[0].rigidData.velocity - mainBody.rigidData.velocity;
+            averageVelocity = PhysicsManager.bodies[0].rb.velocity - mainBody.rb.velocity;
 
             deltaVelocity += averageVelocity - lastAverageVelocity;
 
