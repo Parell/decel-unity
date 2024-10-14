@@ -23,11 +23,14 @@ namespace Decel
         private Rigidbody rb;
         [SerializeField] private Thruster[] thrusters;
         [SerializeField] private Thruster[] mainThrusters;
+        [SerializeField] private float thrusterOcclusionDistance;
+        private Transform cameraTransform;
 
         private void Start()
         {
             body = GetComponent<Body>();
             rb = body.rb;
+            cameraTransform = Camera.main.transform;
 
             controlThruster.Calculate(body.bodyData.mass);
             mainThruster.Calculate(body.bodyData.mass);
@@ -102,54 +105,65 @@ namespace Decel
 
             body.AddForce(transform.TransformVector(force));
 
-            float[] throttle = new float[thrusters.Length];
-            float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));
-            float remainingForce = Mathf.Max(Mathf.Abs(force.x), Mathf.Abs(force.y), Mathf.Abs(force.z));
-
-            for (int i = 0; i < thrusters.Length; i++)
+            if ((cameraTransform.position - transform.position).magnitude < thrusterOcclusionDistance)
             {
-                if (thrusters[i].mainEngine) { continue; }
+                float[] throttle = new float[thrusters.Length];
+                float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));
+                float remainingForce = Mathf.Max(Mathf.Abs(force.x), Mathf.Abs(force.y), Mathf.Abs(force.z));
 
-                float effectivenessX_Torque = (torque.x != 0 && Mathf.Sign(thrusters[i].torque.x) == Mathf.Sign(torque.x)) ? thrusters[i].torque.x / torque.x : 0;
-                float effectivenessY_Torque = (torque.y != 0 && Mathf.Sign(thrusters[i].torque.y) == Mathf.Sign(torque.y)) ? thrusters[i].torque.y / torque.y : 0;
-                float effectivenessZ_Torque = (torque.z != 0 && Mathf.Sign(thrusters[i].torque.z) == Mathf.Sign(torque.z)) ? thrusters[i].torque.z / torque.z : 0;
-
-                float effectivenessZ_Force = (force.z != 0 && Mathf.Sign(thrusters[i].force.z) == Mathf.Sign(force.z)) ? thrusters[i].force.z / force.z : 0;
-                float effectivenessX_Force = (force.x != 0 && Mathf.Sign(thrusters[i].force.x) == Mathf.Sign(force.x)) ? thrusters[i].force.x / force.x : 0;
-                float effectivenessY_Force = (force.y != 0 && Mathf.Sign(thrusters[i].force.y) == Mathf.Sign(force.y)) ? thrusters[i].force.y / force.y : 0;
-
-                if (force.z == mainThruster.force)
+                for (int i = 0; i < thrusters.Length; i++)
                 {
-                    effectivenessZ_Force = 0;
+                    if (thrusters[i].mainEngine) { continue; }
+
+                    float effectivenessX_Torque = (torque.x != 0 && Mathf.Sign(thrusters[i].torque.x) == Mathf.Sign(torque.x)) ? thrusters[i].torque.x / torque.x : 0;
+                    float effectivenessY_Torque = (torque.y != 0 && Mathf.Sign(thrusters[i].torque.y) == Mathf.Sign(torque.y)) ? thrusters[i].torque.y / torque.y : 0;
+                    float effectivenessZ_Torque = (torque.z != 0 && Mathf.Sign(thrusters[i].torque.z) == Mathf.Sign(torque.z)) ? thrusters[i].torque.z / torque.z : 0;
+
+                    float effectivenessZ_Force = (force.z != 0 && Mathf.Sign(thrusters[i].force.z) == Mathf.Sign(force.z)) ? thrusters[i].force.z / force.z : 0;
+                    float effectivenessX_Force = (force.x != 0 && Mathf.Sign(thrusters[i].force.x) == Mathf.Sign(force.x)) ? thrusters[i].force.x / force.x : 0;
+                    float effectivenessY_Force = (force.y != 0 && Mathf.Sign(thrusters[i].force.y) == Mathf.Sign(force.y)) ? thrusters[i].force.y / force.y : 0;
+
+                    if (force.z == mainThruster.force)
+                    {
+                        effectivenessZ_Force = 0;
+                    }
+
+                    float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
+                    float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
+
+                    float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) / 2;
+
+                    if (totalEffectiveness > 0)
+                    {
+                        throttle[i] = totalEffectiveness / (remainingTorque + remainingForce);
+
+                        throttle[i] = Mathf.Clamp(throttle[i], 0, 1);
+
+                        remainingTorque -= totalEffectiveness_Torque * throttle[i];
+                        remainingForce -= totalEffectiveness_Force * throttle[i];
+                    }
+                    else
+                    {
+                        throttle[i] = 0;
+                    }
                 }
 
-                float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
-                float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
-
-                float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) / 2;
-
-                if (totalEffectiveness > 0)
+                for (int i = 0; i < thrusters.Length; i++)
                 {
-                    throttle[i] = totalEffectiveness / (remainingTorque + remainingForce);
-
-                    throttle[i] = Mathf.Clamp(throttle[i], 0, 1);
-
-                    remainingTorque -= totalEffectiveness_Torque * throttle[i];
-                    remainingForce -= totalEffectiveness_Force * throttle[i];
+                    if (throttle[i] > 0)
+                    {
+                        thrusters[i].SetThrottle(throttle[i]);
+                    }
+                    else
+                    {
+                        thrusters[i].StopThruster();
+                    }
                 }
-                else
-                {
-                    throttle[i] = 0;
-                }
+
             }
-
-            for (int i = 0; i < thrusters.Length; i++)
+            else
             {
-                if (throttle[i] > 0)
-                {
-                    thrusters[i].SetThrottle(throttle[i]);
-                }
-                else
+                for (int i = 0; i < thrusters.Length; i++)
                 {
                     thrusters[i].StopThruster();
                 }

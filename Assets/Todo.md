@@ -1,23 +1,49 @@
 HIGH
-- Quest status, use text typer on update
-
-LOW
+- Screen knockback
 - Linear aimbot, Laser direct aim and projectile
 - Missile targeting, coast phase
+- Thruster lights
 
+LOW
 - Vessel AI station keeping, attack, and keeping orbit
-
 - Trajectory prediction and ghost outline
 - Damager, boolean, shatter, deformation, multiuses
 
+The Idea: Old arastocracies where all humans are dead but still robots are fighting.
+
+The ship lays in a launch tower dust passes over the moon.
+"Welcome to Noar... Leader is dead... Capture Noar at all costs"
+Chassis of player lays on chair, fade black
+[Game starts ]
+krackle noise
+"The _______ company sees your worth planetary manager unit"
+"We welcome you to the drafting process"
+[Tutorial ]
+"Congradulations, you have passed your evaluation"
+"Redirecting you to the nearest battle feild... Redirecting... Redirecting"
+"Enemy found, Old king guard, establishing communications..."
+krackle noise
+"Why do you wake me..."
+"Hello enemy, the ______ company wishes to eradicate you, thank you for your time."
+"A fight, how point less, sigh"
+...
+...
+...
+"The ______ company wishes to congradulate you." krackle noise "Good kill pilot, 
+Executing extended operation life... powering down"
+72 years later
+"The _______ company sees your worth planetary manager unit"
+
+You will keep killing and time will keep passing, I'll have to keep changing the scenes based on the year.
+The last mission will be to destroy the operations station far from the sun / where the voice comes from, 
+maybe thats were the rampancy comes from. 
 
 <!-- OTHER
 - Text typer utility
-- Screen knockback
+- Quest status, use text typer on update, kind of pointless if you tell the player?
 - Distant object, hasFlare, get camera distance, get camera far plane, if local far show only see in scaled space slopes to zero as approch local far, scale texture
 - Thruster mesh system?
 - Thruster dust?
-- Thruster LOD?
 - Tempature, fuel system?
 
 - Atmosphere, clouds and rentry
@@ -26,22 +52,5 @@ LOW
 - Heightmap, camera heightmap addition editor
 - Normalmap generation
 
+- Bullets recochet off player?
 - Batched raycast and Multithreader Physics.BakeMesh for quadsphere -->
-
-Is 4 hours of story possiable
-
-Image: The chassis of admin lays against a tree, one eye still watching. A disembodied voice speaks.
-The Leader is dead, Capture Noar at all costs.
-The birds: holy shit it's alive.
-Disembodied voice: Admin task reassigned, from primary management to capture the Noar system.
-Admin stands in the background.
-[Game starts]
-
-Bullets recochet off player?
-
-Company vs Company
-
-Old arastocracies where all humans are dead but still robots are fighting.
-
-Other villans like the main character, 'corpses in suits' all with crazy personallities and perspectives on the world and reactions, two twins and one twisted hero type.
-player should have a lock on his helmet release.
