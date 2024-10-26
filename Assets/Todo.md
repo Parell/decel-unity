@@ -3,21 +3,24 @@ HIGH
 - Linear aimbot, Laser direct aim and projectile
 - Missile targeting, coast phase
 - Thruster lights
+- No guns in time warp
 
 LOW
 - Vessel AI station keeping, attack, and keeping orbit
 - Trajectory prediction and ghost outline
 - Damager, boolean, shatter, deformation, multiuses
+- Ambient lighting
+- placement tools
 
 The Idea: Old arastocracies where all humans are dead but still robots are fighting.
-
+            
 The ship lays in a launch tower dust passes over the moon.
 "Welcome to Noar... Leader is dead... Capture Noar at all costs"
-Chassis of player lays on chair, fade black
-[Game starts ]
+Ship begines to activate
 krackle noise
 "The _______ company sees your worth planetary manager unit"
 "We welcome you to the drafting process"
+[Game starts ]
 [Tutorial ]
 "Congradulations, you have passed your evaluation"
 "Redirecting you to the nearest battle feild... Redirecting... Redirecting"
