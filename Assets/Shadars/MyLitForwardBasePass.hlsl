@@ -41,23 +41,13 @@ float4 Fragment(Interpolators input) : SV_TARGET
     surfaceOutput.Albedo = colorSample.rgb * _ColorTint.rgb;
     surfaceOutput.Alpha = colorSample.a * _ColorTint.a;
     surfaceOutput.Normal = normalize(input.normalWS);
-    surfaceOutput.Specular = 1;
-    surfaceOutput.Gloss = 1;
 
     // Lighting
     half3 lightColor = _LightColor0.rgb;
     half3 lightDir = _WorldSpaceLightPos0.xyz;
-
-    half3 h = normalize(lightDir + normalize(input.viewDir));
-
     fixed diff = max(0, dot(surfaceOutput.Normal, lightDir));
-
-    float nh = max(0, dot(surfaceOutput.Normal, h));
-    float spec = pow(nh, surfaceOutput.Specular * 128.0) * surfaceOutput.Gloss;
-
-    fixed4 c;
-    c.rgb = surfaceOutput.Albedo * lightColor * diff + lightColor * _SpecColor.rgb * spec;
-    c.a = surfaceOutput.Alpha;
-
-    return c;
+    fixed4 color;
+    color.rgb = surfaceOutput.Albedo * lightColor * diff;
+    color.a = surfaceOutput.Alpha;
+    return color;
 }

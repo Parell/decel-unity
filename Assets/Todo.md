@@ -1,18 +1,18 @@
 HIGH
-- Screen knockback
-- Linear aimbot, Laser direct aim and projectile
 - Missile targeting, coast phase
-- Thruster lights
+- Linear aimbot, Laser direct aim and projectile
 - No guns in time warp
+- AI station keeping, attack, and programable actions
 
 LOW
-- Vessel AI station keeping, attack, and keeping orbit
-- Trajectory prediction and ghost outline
-- Damager, boolean, shatter, deformation, multiuses
-- Ambient lighting
-- placement tools
+- Box around bodies with distance and velocity, draw an arrow to show direction
+- Placement tools
 
-The Idea: Old arastocracies where all humans are dead but still robots are fighting.
+OTHER
+- Damager, boolean, shatter, deformation
+- Tempature system
+
+The Idea: Old arastocracies where all humans are dead but still the fighting continues.
             
 The ship lays in a launch tower dust passes over the moon.
 "Welcome to Noar... Leader is dead... Capture Noar at all costs"
@@ -39,15 +39,15 @@ Executing extended operation life... powering down"
 
 You will keep killing and time will keep passing, I'll have to keep changing the scenes based on the year.
 The last mission will be to destroy the operations station far from the sun / where the voice comes from, 
-maybe thats were the rampancy comes from. 
+maybe thats were the rampancy comes from.
+
+Use silence, shapes of missles, thruster boosts, gun play, sacarfice, defence.
 
 <!-- OTHER
 - Text typer utility
 - Quest status, use text typer on update, kind of pointless if you tell the player?
 - Distant object, hasFlare, get camera distance, get camera far plane, if local far show only see in scaled space slopes to zero as approch local far, scale texture
-- Thruster mesh system?
-- Thruster dust?
-- Tempature, fuel system?
+- Thruster mesh system, dust, lights
 
 - Atmosphere, clouds and rentry
 - Icosphere seams

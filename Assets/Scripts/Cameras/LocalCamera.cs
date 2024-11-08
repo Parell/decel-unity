@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace Decel
@@ -24,7 +25,6 @@ namespace Decel
             {
                 UpdateCamera();
             }
-
             if (lastTarget != target)
             {
                 Vector3 extents = Body.FindBounds(target).extents;

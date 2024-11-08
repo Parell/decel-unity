@@ -1,3 +1,4 @@
+using CameraShake;
 using UnityEngine;
 
 namespace Decel
@@ -25,6 +26,7 @@ namespace Decel
         [SerializeField] private Thruster[] mainThrusters;
         [SerializeField] private float thrusterOcclusionDistance;
         private Transform cameraTransform;
+        [SerializeField] private PerlinShake.Params mainThrusterShakeParams;
 
         private void Start()
         {
@@ -174,6 +176,7 @@ namespace Decel
                 for (int i = 0; i < mainThrusters.Length; i++)
                 {
                     mainThrusters[i].SetThrottle(1);
+                    CameraShaker.Shake(new PerlinShake(mainThrusterShakeParams, 1, mainThrusters[i].transform.position));
                 }
             }
             else

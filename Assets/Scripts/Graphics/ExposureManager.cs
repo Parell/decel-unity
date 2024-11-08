@@ -5,12 +5,7 @@ namespace Decel
     public class ExposureManager : MonoBehaviour
     {
         [SerializeField] private Body starBody;
-        private Camera localCamera;
-
-        private void OnEnable()
-        {
-            localCamera = FindAnyObjectByType<LocalCamera>().GetComponent<Camera>();
-        }
+        [SerializeField] private Camera localCamera;
 
         private void OnDisable()
         {
