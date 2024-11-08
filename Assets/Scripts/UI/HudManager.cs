@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Decel.UI
+namespace Decel
 {
     public class HudManager : MonoBehaviour
     {
