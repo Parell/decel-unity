@@ -1,18 +1,35 @@
-HIGH
-- Missile targeting, coast phase
-- Linear aimbot, Laser direct aim and projectile
-- No guns in time warp
-- AI station keeping, attack, and programable actions
+Finished
+- Time warp locks for guns
+- Cleanup
+- Aim assist at prediction circle
 
-LOW
-- Box around bodies with distance and velocity, draw an arrow to show direction
-- Placement tools
+- Fixed missile turn stability with simplifyed thruster torques
+- Missile waits till pointed
+- Distance, velocity, name, direction arrow, or prediction circle if in physics range.
+- Missile targeting
+- Missile thrusters
+- Lasers
+- Station keeping
+- Programable actions
+- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
+- Shatterer, deformation
+- Tempature stamina
+- Text typer utility
+- Quest status
+- Distant object
+- Thruster mesh, dust, lights
+- Atmosphere
+- Clouds
+- Rentry
+- Icosphere seams
+- Heightmap
+- Camera heightmaps
+- Gun main thruster
+- Batched raycast
+- Multithreader Physics.BakeMesh
+- Fix guns shooting at missile spawn
 
-OTHER
-- Damager, boolean, shatter, deformation
-- Tempature system
-
-The Idea: Old arastocracies where all humans are dead but still the fighting continues.
+The Idea: Old arastocracies where all humans are dead but still the fighting continues. Linear mission based.
             
 The ship lays in a launch tower dust passes over the moon.
 "Welcome to Noar... Leader is dead... Capture Noar at all costs"
@@ -43,17 +60,3 @@ maybe thats were the rampancy comes from.
 
 Use silence, shapes of missles, thruster boosts, gun play, sacarfice, defence.
 
-<!-- OTHER
-- Text typer utility
-- Quest status, use text typer on update, kind of pointless if you tell the player?
-- Distant object, hasFlare, get camera distance, get camera far plane, if local far show only see in scaled space slopes to zero as approch local far, scale texture
-- Thruster mesh system, dust, lights
-
-- Atmosphere, clouds and rentry
-- Icosphere seams
-- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
-- Heightmap, camera heightmap addition editor
-- Normalmap generation
-
-- Bullets recochet off player?
-- Batched raycast and Multithreader Physics.BakeMesh for quadsphere -->

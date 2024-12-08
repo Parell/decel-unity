@@ -48,7 +48,8 @@ namespace Decel
                 var distance = target.needDistanceText ?
                 (target.transform.position - PhysicsManager.mainBody.transform.position).magnitude : float.MinValue;
 
-                var velocity = target.needVelocityText ? 0 : float.MinValue;
+                var velocity = target.body.rb.velocity - PredictionManager.Instance.referenceFrameBody.rb.velocity;
+                var velocityMagnitude = target.needVelocityText ? velocity.magnitude : float.MinValue;
 
                 if (targetVisible && target.needBoxIndicator)
                 {
@@ -72,7 +73,7 @@ namespace Decel
                 if (indicator != null)
                 {
                     indicator.SetImageColor(target.targetColor);
-                    indicator.SetText(distance, velocity);
+                    indicator.SetText(distance, velocityMagnitude, target.label);
 
                     indicator.transform.position = screenPosition;
                     indicator.SetTextRotation(Quaternion.identity);

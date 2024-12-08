@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -113,19 +111,56 @@ namespace Decel
             {
                 if (!triangle.visible) { continue; }
 
-                // dosent work cause as we fill out the layers the ajacency isant based on visable ajacencies
-                if (triangle.depth > GetVisableParent(triangle.a1).depth)
-                {
-                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
-                }
-                else if (triangle.depth > GetVisableParent(triangle.a2).depth)
-                {
-                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
-                }
-                else if (triangle.depth > GetVisableParent(triangle.a3).depth)
-                {
-                    Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.center * radius);
-                }
+                var a1 = GetVisableParent(triangle.a1);
+                var a2 = GetVisableParent(triangle.a2);
+                var a3 = GetVisableParent(triangle.a3);
+
+                if (a1.depth == triangle.depth && a2.depth == triangle.depth && a3.depth == triangle.depth) { continue; }
+
+                //everything here needs to be seamed
+
+                //if (triangle.depth > a1.depth)
+                //{
+                var pos = transform.position + triangle.center * radius;
+                Debug.DrawLine(pos * 1.05f, pos, Color.green);
+                //}
+
+                //if (triangle.a1.depth < triangle.depth)
+                //{
+
+                //triangle.parent.d1.v2 = midpoint;
+                //triangle.parent.d2.v1 = midpoint;
+                //triangle.parent.d4.v3 = midpoint;
+
+                // may be better to addd to faces by making your own triangles.
+
+                //var pos = transform.position + triangle.parent.d4.v3 * radius;
+                // Debug.DrawLine(pos * 1.1f, pos, Color.white);
+
+                // pos = transform.position + triangle.parent.d2.v2 * radius;
+                // Debug.DrawLine(pos * 1.1f, pos, Color.red);
+
+                // pos = transform.position + triangle.parent.d1.v1 * radius;
+                // Debug.DrawLine(pos * 1.1f, pos, Color.red);
+
+                // Vector3 midpoint = transform.position + Midpoint(triangle.parent.d2.v2, triangle.parent.d1.v1) * radius;
+                // Debug.DrawLine(midpoint * 1.1f, midpoint, Color.red);
+
+                //var pos = transform.position + triangle.center * radius;
+                //Debug.DrawLine(pos * 1.05f, pos, Color.green);
+
+
+                //}
+                // if (triangle.depth > GetVisableParent(triangle.a2).depth)
+                // {
+                //     Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.parent.d3.v2 * radius, Color.red);
+                //     Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.parent.a2.center * radius, Color.green);
+                // }
+                // if (triangle.depth > GetVisableParent(triangle.a3).depth)
+                // {
+                //     Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.parent.d1.v3 * radius, Color.red);
+                //     Debug.DrawLine(cameraTransfrom.position, transform.position + triangle.parent.a3.center * radius, Color.green);
+                // }
             }
 
             if (updateMesh == true)
@@ -138,16 +173,18 @@ namespace Decel
         private Triangle GetVisableParent(Triangle triangle)
         {
             //Search up till you find a visable parent of ajacencies
-            //Search down till you find a visable parent of decendence/
-
-            if (triangle.visible) { return triangle; }
-            //if (triangle.d1 != null || triangle.d2 != null || triangle.d3 != null || triangle.d4 != null) { return triangle; }
+            //Search down till you find a visable parent of decendence
 
             var currentTriangle = triangle;
-            for (int i = 0; i < triangle.depth - startingRecursiveDepth; i++)
+
+            for (int i = 0; i < currentTriangle.depth; i++)
             {
-                currentTriangle = triangle.parent;
                 if (currentTriangle.visible) { return currentTriangle; }
+
+                // If the parent is null, break the loop since we've reached the root
+                if (currentTriangle.parent == null) { break; }
+
+                currentTriangle = currentTriangle.parent;
             }
 
             return currentTriangle;
@@ -395,7 +432,7 @@ namespace Decel
 
         private Vector3 Midpoint(Vector3 p1, Vector3 p2)
         {
-            return new Vector3((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f, (p1.z + p2.z) / 2f);
+            return new Vector3((p1.x + p2.x) * 0.5f, (p1.y + p2.y) * 0.5f, (p1.z + p2.z) * 0.5f);
         }
 
         private void UniformlyRecurse()

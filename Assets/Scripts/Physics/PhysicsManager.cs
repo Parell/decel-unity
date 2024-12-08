@@ -89,6 +89,7 @@ namespace Decel
             tightTimeScale = _timeScale < 1 ? 1 : (int)_timeScale;
             looseTimeScale = _timeScale < 1 ? _timeScale : 1 + _timeScale - tightTimeScale;
             Time.timeScale = looseTimeScale;
+            _deltaTime = Time.fixedDeltaTime * _timeScale;
 
             TimeScales();
         }
@@ -187,19 +188,19 @@ namespace Decel
 
                     if (_bodies[k].rb.isKinematic)
                     {
-                        if (!_bodyData[k].forceKinematic)
-                        {
-                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
-                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
-                        }
-                        else
+                        if (_bodyData[k].forceKinematic)
                         {
                             var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
                             _bodyData[k].velocity += velocity;
                             _bodyData[k].position += position;
                         }
+                        else
+                        {
+                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
+                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
+                        }
 
-                        _bodies[k].rb.MoveRotation(IntegrateRotatation(_bodies[k].rb.rotation, _bodyData[k].angularVelocity, fixedDeltaTime));
+                        _bodies[k].rb.rotation = IntegrateRotatation(_bodies[k].rb.rotation, _bodyData[k].angularVelocity, fixedDeltaTime);
                         _bodies[k].rb.MovePosition((Vector3)_bodyData[k].position);
                     }
                     else
@@ -274,18 +275,27 @@ namespace Decel
 
         private Quaternion IntegrateRotatation(Quaternion rotation, Vector3 angularVelocity, float deltaTime)
         {
-            Vector3 deltaAngularVelocity = angularVelocity * deltaTime;
-            float magnitude = deltaAngularVelocity.magnitude;
-            if (magnitude < 1e-6f) { return rotation; }
+            Vector3 deltaRotation = angularVelocity * deltaTime * 0.5f;
+            float magnitude = deltaRotation.magnitude;
 
-            float half = 0.5f * magnitude;
-            float sin = Mathf.Sin(half);
-            float cos = Mathf.Cos(half);
-            Quaternion quaternion = new Quaternion(deltaAngularVelocity.x * sin, deltaAngularVelocity.y * sin, deltaAngularVelocity.z * sin, magnitude * cos);
+            if (magnitude < 1e-6f)
+            {
+                return rotation;
+            }
 
-            quaternion *= rotation;
-            quaternion.Normalize();
-            return quaternion;
+            Vector3 axis = deltaRotation / magnitude;
+            float sinHalfAngle = Mathf.Sin(magnitude);
+            float cosHalfAngle = Mathf.Cos(magnitude);
+
+            Quaternion deltaQuaternion = new Quaternion(
+                axis.x * sinHalfAngle,
+                axis.y * sinHalfAngle,
+                axis.z * sinHalfAngle,
+                cosHalfAngle
+            );
+
+            rotation *= deltaQuaternion;
+            return rotation;
         }
 
         public void TimeScales()

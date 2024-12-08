@@ -1,36 +1,21 @@
 ﻿using UnityEngine;
 
-namespace CameraShake
+namespace Decel
 {
     public class PerlinShake : ICameraShake
     {
-        readonly Params pars;
-        readonly Envelope envelope;
-
+        private readonly Params pars;
+        private readonly Envelope envelope;
         public IAmplitudeController AmplitudeController;
+        private Vector2[] seeds;
+        private float time;
+        private Vector3? sourcePosition;
+        private float norm;
 
-        Vector2[] seeds;
-        float time;
-        Vector3? sourcePosition;
-        float norm;
-
-        /// <summary>
-        /// Creates an instance of PerlinShake.
-        /// </summary>
-        /// <param name="parameters">Parameters of the shake.</param>
-        /// <param name="maxAmplitude">Maximum amplitude of the shake.</param>
-        /// <param name="sourcePosition">World position of the source of the shake.</param>
-        /// <param name="manualStrengthControl">Pass true if you want to control amplitude manually.</param>
-        public PerlinShake(
-            Params parameters,
-            float maxAmplitude = 1,
-            Vector3? sourcePosition = null,
-            bool manualStrengthControl = false)
+        public PerlinShake(Params parameters, float maxAmplitude = 1, Vector3? sourcePosition = null, bool manualStrengthControl = false)
         {
             pars = parameters;
-            envelope = new Envelope(pars.envelope, maxAmplitude,
-                manualStrengthControl ?
-                    Envelope.EnvelopeControlMode.Manual : Envelope.EnvelopeControlMode.Auto);
+            envelope = new Envelope(pars.envelope, maxAmplitude, manualStrengthControl ? Envelope.EnvelopeControlMode.Manual : Envelope.EnvelopeControlMode.Auto);
             AmplitudeController = envelope;
             this.sourcePosition = sourcePosition;
         }
@@ -62,13 +47,14 @@ namespace CameraShake
             Displacement disp = Displacement.Zero;
             for (int i = 0; i < pars.noiseModes.Length; i++)
             {
-                disp += pars.noiseModes[i].amplitude / norm *
-                    SampleNoise(seeds[i], pars.noiseModes[i].freq);
+                disp += pars.noiseModes[i].amplitude / norm * SampleNoise(seeds[i], pars.noiseModes[i].freq);
             }
 
             CurrentDisplacement = envelope.Intensity * Displacement.Scale(disp, pars.strength);
             if (sourcePosition != null)
+            {
                 CurrentDisplacement *= Attenuator.Strength(pars.attenuation, sourcePosition.Value, cameraPosition);
+            }
         }
 
         private Displacement SampleNoise(Vector2 seed, float freq)
@@ -88,35 +74,14 @@ namespace CameraShake
             return new Displacement(position, rotation);
         }
 
-
         [System.Serializable]
         public class Params
         {
-            /// <summary>
-            /// Strength of the shake for each axis.
-            /// </summary>
-            [Tooltip("Strength of the shake for each axis.")]
             public Displacement strength = new Displacement(Vector3.zero, new Vector3(2, 2, 0.8f));
-
-            /// <summary>
-            /// Layers of perlin noise with different frequencies.
-            /// </summary>
-            [Tooltip("Layers of perlin noise with different frequencies.")]
             public NoiseMode[] noiseModes = { new NoiseMode(12, 1) };
-
-            /// <summary>
-            /// Strength over time.
-            /// </summary>
-            [Tooltip("Strength of the shake over time.")]
             public Envelope.EnvelopeParams envelope;
-
-            /// <summary>
-            /// How strength falls with distance from the shake source.
-            /// </summary>
-            [Tooltip("How strength falls with distance from the shake source.")]
             public Attenuator.StrengthAttenuationParams attenuation;
         }
-
 
         [System.Serializable]
         public struct NoiseMode
@@ -127,17 +92,7 @@ namespace CameraShake
                 this.amplitude = amplitude;
             }
 
-            /// <summary>
-            /// Frequency multiplier for the noise.
-            /// </summary>
-            [Tooltip("Frequency multiplier for the noise.")]
             public float freq;
-
-            /// <summary>
-            /// Amplitude of the mode.
-            /// </summary>
-            [Tooltip("Amplitude of the mode.")]
-            [Range(0, 1)]
             public float amplitude;
         }
     }

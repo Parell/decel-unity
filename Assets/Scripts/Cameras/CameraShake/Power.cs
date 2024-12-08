@@ -1,4 +1,4 @@
-﻿namespace CameraShake
+﻿namespace Decel
 {
     public static class Power
     {

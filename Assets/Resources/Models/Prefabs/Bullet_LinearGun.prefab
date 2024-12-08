@@ -160,7 +160,7 @@ GameObject:
   - component: {fileID: 3264090851633551014}
   - component: {fileID: 872040399451420079}
   m_Layer: 0
-  m_Name: Bullet 1
+  m_Name: Bullet_LinearGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -231,7 +231,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 1
   scaledTransform: {fileID: 0}
-  rigidData: {fileID: 0}
+  rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 0}
@@ -267,7 +267,7 @@ MonoBehaviour:
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
-  timeToLive: 1
+  timeToLive: 10
   length: 5
   damage: 1
   bounce: 1

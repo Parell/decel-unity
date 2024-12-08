@@ -26,24 +26,31 @@ namespace Decel
             indicatorImage.color = color;
         }
 
-        public void SetText(float distance, float velocity)
+        public void SetText(float distance, float velocity, string label)
         {
+            text.text = "";
+
+            if (label != "")
+            {
+                text.text += label + "\n";
+            }
+
             if (distance >= 1e3f)
             {
-                text.text = distance >= 0 ? (distance / 1000).ToString("###0.0") + "km" : "";
+                text.text += (distance / 1000).ToString("###0.0") + "km" + "\n";
             }
             else
             {
-                text.text = distance >= 0 ? distance.ToString("###0") + "m" : "";
+                text.text += distance.ToString("###0") + "m" + "\n";
             }
 
             if (velocity >= 1e3f)
             {
-                text.text += velocity >= 0 ? "\n" + (velocity / 1000).ToString("###0.0") + "km/s" : "";
+                text.text += velocity >= 0 ? (velocity / 1000).ToString("###0.0") + "km/s" : "";
             }
             else
             {
-                text.text += velocity >= 0 ? "\n" + velocity.ToString("###0") + "m/s" : "";
+                text.text += velocity >= 0 ? velocity.ToString("###0") + "m/s" : "";
             }
         }
 

@@ -1,50 +1,29 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-namespace CameraShake
+namespace Decel
 {
-    /// <summary>
-    /// Camera shaker component registeres new shakes, holds a list of active shakes, and applies them to the camera additively.
-    /// </summary>
     public class CameraShaker : MonoBehaviour
     {
         public static CameraShaker Instance;
-
-        readonly List<ICameraShake> activeShakes = new List<ICameraShake>();
-
-        [Tooltip("Transform which will be affected by the shakes.\n\nCameraShaker will set this transform's local position and rotation.")]
-        [SerializeField]
-        Transform cameraTransform;
-
-
-        [Tooltip("Scales the strength of all shakes.")]
+        private readonly List<ICameraShake> activeShakes = new List<ICameraShake>();
+        private Transform cameraTransform;
         [Range(0, 1)]
         [SerializeField]
         public float StrengthMultiplier = 1;
 
-
-        /// <summary>
-        /// Adds a shake to the list of active shakes.
-        /// </summary>
         public static void Shake(ICameraShake shake)
         {
-            if (IsInstanceNull()) return;
+            if (IsInstanceNull()) { return; }
             Instance.RegisterShake(shake);
         }
 
-        /// <summary>
-        /// Adds a shake to the list of active shakes.
-        /// </summary>
         public void RegisterShake(ICameraShake shake)
         {
-            shake.Initialize(cameraTransform.position,
-                cameraTransform.rotation);
+            shake.Initialize(cameraTransform.position, cameraTransform.rotation);
             activeShakes.Add(shake);
         }
 
-        /// <summary>
-        /// Sets the transform which will be affected by the shakes.
-        /// </summary>
         public void SetCameraTransform(Transform cameraTransform)
         {
             cameraTransform.localPosition = Vector3.zero;
@@ -56,12 +35,14 @@ namespace CameraShake
         {
             Instance = this;
             if (cameraTransform == null)
+            {
                 cameraTransform = transform;
+            }
         }
 
         private void Update()
         {
-            if (cameraTransform == null) return;
+            if (cameraTransform == null) { return; }
 
             Displacement cameraDisplacement = Displacement.Zero;
             for (int i = activeShakes.Count - 1; i >= 0; i--)

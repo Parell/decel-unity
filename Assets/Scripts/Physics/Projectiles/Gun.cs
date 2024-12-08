@@ -127,17 +127,20 @@ namespace Decel
         {
             inheritedVelocity = body.rb.velocity;
 
-            if (isFiring)
+            if (PhysicsManager.timeScaleIndex == 1)
             {
-                AttemptFireShot(inheritedVelocity);
-            }
+                if (isFiring)
+                {
+                    AttemptFireShot(inheritedVelocity);
+                }
 
-            foreach (var barrel in barrelVisuals)
-            {
-                barrel.ResetBarrelOverTime(Time.fixedDeltaTime);
-            }
+                foreach (var barrel in barrelVisuals)
+                {
+                    barrel.ResetBarrelOverTime(PhysicsManager.deltaTime);
+                }
 
-            lastShotTime += Time.fixedDeltaTime;
+                lastShotTime += PhysicsManager.deltaTime;
+            }
         }
 
         public void ReloadAmmo()

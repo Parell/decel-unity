@@ -180,7 +180,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6193520595012406751
 Transform:
   m_ObjectHideFlags: 0
@@ -210,10 +210,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aimBase: {fileID: 5871348592942522775}
   barrels: {fileID: 6978321925535059334}
-  elevationSpeed: 60
-  maxElevation: 60
+  elevationSpeed: 240
+  maxElevation: 70
   maxDepression: 5
-  traverseSpeed: 120
+  traverseSpeed: 240
   hasLimitedTraverse: 0
   leftLimit: 120
   rightLimit: 120
@@ -221,7 +221,7 @@ MonoBehaviour:
   aimPosition: {x: 0, y: 0, z: 0}
   aimedThreshold: 5
   drawDebugRay: 0
-  drawDebugArcs: 1
+  drawDebugArcs: 0
   isAimed: 0
 --- !u!1 &7123228896214920455
 GameObject:
@@ -266,8 +266,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.1
-  muzzleVelocity: 1000
+  fireDelay: 0.05
+  muzzleVelocity: 800
   deviation: 10
   isSequentialFiring: 0
   firePoints:

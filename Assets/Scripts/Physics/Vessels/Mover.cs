@@ -1,4 +1,3 @@
-using CameraShake;
 using UnityEngine;
 
 namespace Decel
@@ -10,9 +9,6 @@ namespace Decel
         public ThrusterParameters mainThruster;
         public Vector3 translation;
         public bool mainEngine;
-        [SerializeField] private Vector3 forceSaturation;
-        [SerializeField] private Vector3 maxTorqueSaturation;
-        [SerializeField] private Vector3 minTorqueSaturation;
         [SerializeField] private Gains rotationGains;
         [SerializeField] private Quaternion rotation;
         public Quaternion targetRotation;
@@ -24,6 +20,11 @@ namespace Decel
         private Rigidbody rb;
         [SerializeField] private Thruster[] thrusters;
         [SerializeField] private Thruster[] mainThrusters;
+        [SerializeField] private bool simpleTorqueCalculation;
+        [SerializeField] private float simpleTorqueRadius;
+        [SerializeField] private Vector3 forceSaturation;
+        [SerializeField] private Vector3 maxTorqueSaturation;
+        [SerializeField] private Vector3 minTorqueSaturation;
         [SerializeField] private float thrusterOcclusionDistance;
         private Transform cameraTransform;
         [SerializeField] private PerlinShake.Params mainThrusterShakeParams;
@@ -65,10 +66,22 @@ namespace Decel
                 maxTorqueSaturation += new Vector3(Mathf.Abs(thrusters[i].torque.x), Mathf.Abs(thrusters[i].torque.y), Mathf.Abs(thrusters[i].torque.z));
             }
             minTorqueSaturation = new Vector3(maxTorqueSaturation.x / amountOnAxis.x, maxTorqueSaturation.y / amountOnAxis.y, maxTorqueSaturation.z / amountOnAxis.z);
+
+            if (simpleTorqueCalculation)
+            {
+                forceSaturation = Vector3.one * controlThruster.force;
+                maxTorqueSaturation = Vector3.one * controlThruster.force * simpleTorqueRadius;
+                minTorqueSaturation = maxTorqueSaturation * 0.05f;
+            }
         }
 
         private void FixedUpdate()
         {
+            if (PhysicsManager.timeScale > 1)
+            {
+                targetRotation = rb.rotation;
+            }
+
             rotation = rb.rotation;
 
             acceleration = (rb.velocity - lastVelocity) / Time.fixedDeltaTime;
@@ -133,7 +146,7 @@ namespace Decel
                     float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
                     float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
 
-                    float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) / 2;
+                    float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) * 0.5f;
 
                     if (totalEffectiveness > 0)
                     {

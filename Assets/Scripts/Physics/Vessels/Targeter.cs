@@ -39,28 +39,26 @@ namespace Decel
                 FireLinearGun();
             }
 
-            // if (vessel.fireMissile)
-            // {
-            //     for (int i = 0; i < missileGuns.Length; i++)
-            //     {
-            //         if (missileGuns[i].turret == null)
-            //         {
-            //             missileGuns[i].gun.FireSingleShot();
-            //         }
-            //         else
-            //         {
-            //             // Predict target position aim then fire
-            //         }
-            //     }
-            // }
+            if (vessel.fireMissile)
+            {
+                for (int i = 0; i < missileGuns.Length; i++)
+                {
+                    if (missileGuns[i].turret == null)
+                    {
+                        missileGuns[i].gun.FireSingleShot();
+                    }
+                    else
+                    {
+                        // Predict target position aim then fire
+                    }
+                }
+            }
 
             FireTurretedGuns();
         }
 
         private void FireLinearGun()
         {
-            linearGun.gun.FireSingleShot();
-
             List<Body> bodies = PhysicsManager.bodies;
             List<Body> targets = new List<Body>();
 
@@ -68,36 +66,53 @@ namespace Decel
             {
                 if (bodies[u] == body) { continue; }
 
-                if (bodies[u].bodyData.type == BodyType.Vessel)
+                if (bodies[u].bodyData.type == BodyType.Vessel || bodies[u].bodyData.type == BodyType.Missile || bodies[u].bodyData.type == BodyType.Celestial)
                 {
                     targets.Add(bodies[u]);
                 }
             }
 
+            Vector2 centerOfView = new Vector2(0.5f, 0.5f);
+            float centerRadius = 0.05f;
+
             int closestIndex = -1;
-            float maxDistance = -2;
+            float maxDistance = 1;
             for (int i = 0; i < targets.Count; i++)
             {
-                Vector3 localPoint = mainCamera.transform.InverseTransformPoint(targets[i].transform.position).normalized;
+                Vector3 position = mainCamera.WorldToViewportPoint(targets[i].rb.position);
 
-                var distance = Vector3.Dot(localPoint, Vector3.forward);
-
-                if (Vector3.Dot(localPoint, Vector3.forward) > maxDistance)
+                if (position.z < 0 || position.x > 1 || position.x < 0 || position.y > 1 || position.y < 0)
                 {
-                    maxDistance = distance;
-                    closestIndex = i;
+                    continue;
+                }
+
+                float distanceFromCenter = (new Vector2(position.x, position.y) - centerOfView).magnitude;
+
+                if (distanceFromCenter < centerRadius)
+                {
+                    if (distanceFromCenter < maxDistance)
+                    {
+                        maxDistance = distanceFromCenter;
+                        closestIndex = i;
+                    }
                 }
             }
 
-            if (closestIndex == -1)
+            if (closestIndex != -1)
             {
-                linearGun.target = null;
-                return;
+                linearGun.target = targets[closestIndex];
+                mover.targetRotation = Quaternion.LookRotation((PredictProjectile(linearGun.gun, linearGun.target, body).predictedPosition - body.rb.position).normalized, mainCamera.transform.up);
+            }
+            else
+            {
+                mover.targetRotation = mainCamera.transform.rotation;
             }
 
-            linearGun.target = targets[closestIndex];
+            if (Quaternion.Angle(mover.targetRotation, body.rb.rotation) < 10)
+            {
 
-            mover.targetRotation = Quaternion.LookRotation((PredictProjectile(linearGun.gun, linearGun.target).predictedPosition - body.rb.position).normalized, mainCamera.transform.up);
+                linearGun.gun.FireSingleShot();
+            }
         }
 
         private void FireTurretedGuns()
@@ -132,11 +147,11 @@ namespace Decel
                     // predict were the barrel will be when aimed see if its visable
                     //if (Physics.Linecast(pointDefenseGuns[j].gun.transform.position, target.rigidbody.position, layerMask, QueryTriggerInteraction.Ignore)) { continue;  timeAfterAim[k] = Mathf.Infinity}
 
-                    output[k] = PredictProjectile(turretedGuns[j].gun, target);
+                    output[k] = PredictProjectile(turretedGuns[j].gun, target, body);
 
                     var timeToAim = Vector3.Angle(turretedGuns[j].gun.transform.forward, output[k].predictedPosition) / (0.5f * (turretedGuns[j].turret.elevationSpeed + turretedGuns[j].turret.traverseSpeed));
 
-                    timeAfterAim[k] = output[k].timeToHit + timeToAim;
+                    timeAfterAim[k] = output[k].timeToHit + timeToAim; //output[k].timeToHit - timeToAim; would mean that slight neg is going to be behind vessel. 
                 }
 
                 var index = -1;
@@ -164,7 +179,7 @@ namespace Decel
             }
         }
 
-        private (Vector3 predictedPosition, float timeToHit) PredictProjectile(Gun gun, Body target)
+        public static (Vector3 predictedPosition, float timeToHit) PredictProjectile(Gun gun, Body target, Body body)
         {
             var position = gun.transform.position;
             var velocity = gun.body.rb.GetPointVelocity(position);
@@ -176,8 +191,8 @@ namespace Decel
             var relitiveVelocity = target.rb.velocity - velocity;
             var relitiveAcceleration = (Vector3)(target.bodyData.acceleration - body.bodyData.acceleration);
 
-            //var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
-            var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
+            var timeToHit = relitivePosition.magnitude / gun.muzzleVelocity;
+            //var timeToHit = TimeToHit(relitivePosition, relitiveVelocity, gun.muzzleVelocity);
 
             return (target.rb.position + relitiveVelocity * timeToHit + 0.5f * relitiveAcceleration * timeToHit * timeToHit, timeToHit);
         }

@@ -22,6 +22,10 @@ namespace Decel
 
             var velocity = (Vector3)(body.bodyData.velocity - PredictionManager.Instance.referenceFrameBody.bodyData.velocity);
 
+            var offset = body.transform.position;
+            var position = body.transform.forward * distance + offset;
+            forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
+
             if (velocity.magnitude < 1f)
             {
                 progradeArrow.gameObject.SetActive(false);
@@ -32,11 +36,7 @@ namespace Decel
                 progradeArrow.gameObject.SetActive(true);
                 retrogradeArrow.gameObject.SetActive(true);
 
-                var offset = body.transform.position;
                 velocity = velocity.normalized;
-
-                var position = body.transform.forward * distance + offset;
-                forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
                 position = velocity * distance + offset;
                 progradeArrow.SetPositionAndRotation(position, Quaternion.LookRotation(velocity));
                 position = -velocity * distance + offset;

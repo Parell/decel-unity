@@ -17,7 +17,6 @@ namespace Decel
         [SerializeField] private Vector2 minMaxDistance;
         [SerializeField] private LayerMask pullLayerMask;
         private Transform lastTarget;
-        private Vector3 lookInput;
 
         private void Update()
         {
@@ -25,11 +24,13 @@ namespace Decel
             {
                 UpdateCamera();
             }
+
             if (lastTarget != target)
             {
-                Vector3 extents = Body.FindBounds(target).extents;
-                //minMaxDistance.x = extents.magnitude;
-                wantedDistance = extents.magnitude + minPadding;
+                //Body.FindBounds(target).extents.magnitude;
+                float diameter = 0;
+                minMaxDistance.x = diameter;
+                wantedDistance = diameter + minPadding;
                 currentDistance = wantedDistance;
             }
 
@@ -44,9 +45,7 @@ namespace Decel
             Input.GetAxisRaw("Rotate Z") * sensitivity.z * Time.unscaledDeltaTime);
             float scrollInput = Input.GetKey(KeyCode.LeftAlt) ? 0 : Input.GetAxis("Mouse ScrollWheel");
 
-            lookInput = Vector3.MoveTowards(lookInput, targetLookInput, 10 * Time.unscaledDeltaTime);
-
-            transform.Rotate(lookInput);
+            transform.Rotate(targetLookInput);
             scrollSpeed = Mathf.Clamp(currentDistance - minMaxDistance.x + minMaxScrollSpeed.x, minMaxScrollSpeed.x, minMaxScrollSpeed.y);
             wantedDistance = Mathf.Clamp(wantedDistance - (scrollInput * scrollSpeed), minMaxDistance.x, minMaxDistance.y);
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2);

@@ -50,28 +50,28 @@ namespace Decel
 
         public void FindTarget()
         {
-            // List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
+            List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
 
-            // for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-            // {
-            //     if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
-            //     {
-            //         if (vessel.body == launcherBody) { continue; }
+            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            {
+                if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
+                {
+                    if (vessel.GetComponent<Body>() == launcherBody) { continue; }
 
-            //         data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
-            //     }
-            // }
+                    data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
+                }
+            }
 
-            // data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+            data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
 
-            // if (data.Count > 0)
-            // {
-            //     target = data[0].Item2.body;
-            //     if (target != null)
-            //     {
-            //         targetMover = target.GetComponent<Mover>();
-            //     }
-            // }
+            if (data.Count > 0)
+            {
+                target = data[0].Item2.GetComponent<Body>();
+                if (target != null)
+                {
+                    targetMover = target.GetComponent<Mover>();
+                }
+            }
         }
 
         // public void FindTarget()
@@ -174,15 +174,26 @@ namespace Decel
             targetVectorNormal = interceptVector.normalized;
 
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            //drift = accuracy > 0.99f && (Vector3.Dot(relVel, targetVectorNormal) > 100);
+            drift = accuracy > 0.9f;
 
-            rcs = Vector3.ProjectOnPlane(relVel, transform.up);
+            // Vector3 velocityOnXAxis = Vector3.ProjectOnPlane(relVel, transform.up); // Ignore movement in the Y direction
+            //velocityOnXAxis = Vector3.ProjectOnPlane(velocityOnXAxis, transform.forward); // Ignore movement in the Z direction
+
+            // Normalize the velocity to get the direction for the RCS thrusters
+            //rcs = Vector3.ClampMagnitude(velocityOnXAxis, 1);
 
             //Debug.DrawLine(transform.position, relVel);
 
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
-            mover.translation = rcs.normalized;
+            // if (drift)
+            // {
+            //     mover.translation = rcs;
+            // }
+            // else
+            // {
+            //     mover.translation = Vector3.zero;
+            // }
         }
 
         public float ClosestTimeToCPA(Vector3 relPosition, Vector3 relVelocity, Vector3 relAcceleration, float maxTime)

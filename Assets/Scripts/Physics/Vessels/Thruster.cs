@@ -80,7 +80,7 @@ namespace Decel
                 //    audioSource.Play();
                 //}
 
-                particleData.constant = maxStartSpeed * throttle;
+                particleData.constant = maxStartSpeed * throttle * PhysicsManager.timeScale;
                 particle.Play();
                 isOn = true;
             }

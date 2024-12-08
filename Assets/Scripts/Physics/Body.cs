@@ -168,16 +168,16 @@ namespace Decel
             Transform parent = bodyTransform;
 
             Bounds bounds = new Bounds(parent.position, Vector3.zero);
-            Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
+            Collider[] colliders = parent.GetComponentsInChildren<Collider>();
 
-            foreach (var renderer in renderers)
+            foreach (var collider in colliders)
             {
-                if (renderer.gameObject.activeSelf == false)
+                if (collider.gameObject.activeSelf == false)
                 {
                     continue;
                 }
 
-                Bounds nextBounds = renderer.bounds;
+                Bounds nextBounds = collider.bounds;
                 Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
                 Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
                 bounds.Encapsulate(parent.InverseTransformPoint(min));
