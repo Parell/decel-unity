@@ -13,6 +13,7 @@ namespace Decel
         [SerializeField] private Body body;
         [SerializeField] private LayerMask rayHitLayers = -1;
         [SerializeField] private float timeToLive = 5f;
+        [SerializeField] private Transform head;
         [SerializeField] private float length = 1f;
         [Header("Collisions")]
         [SerializeField] private int damage = 1;
@@ -158,7 +159,7 @@ namespace Decel
             }
             else
             {
-                var (hitSomething, hitInfo) = RunHitDetection(body.rb.position, body.rb.velocity, deltaTime);
+                var (hitSomething, hitInfo) = RunHitDetection(head.position, body.rb.velocity, deltaTime);
 
                 if (hitSomething)
                 {

@@ -178,7 +178,7 @@ MonoBehaviour:
   bulletPrefab: {fileID: 872040399451420079, guid: 5cd5d63b4d2328d4a9594b676e40b1bd, type: 3}
   muzzleFlashPrefab: {fileID: 0}
   isFiring: 0
-  ignoreOwnRigidbody: 1
+  ignoreOwnRigidbody: 0
   useAmmo: 0
   maxAmmo: 300
 --- !u!1 &83643447
@@ -24545,7 +24545,7 @@ Transform:
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_Children: []
   m_Father: {fileID: 772982690}
-  m_RootOrder: 1
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &365018824
 MeshRenderer:
@@ -29452,6 +29452,7 @@ Transform:
   m_Children:
   - {fileID: 515822265}
   - {fileID: 36168777}
+  - {fileID: 1407242109}
   m_Father: {fileID: 83643448}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -29507,8 +29508,7 @@ MonoBehaviour:
   - {fileID: 343622923}
   mainThrusters:
   - {fileID: 817308107}
-  simpleTorqueCalculation: 0
-  simpleTorqueRadius: 0
+  torqueClamping: 1
   forceSaturation: {x: 0, y: 0, z: 0}
   maxTorqueSaturation: {x: 0, y: 0, z: 0}
   minTorqueSaturation: {x: 0, y: 0, z: 0}
@@ -29572,9 +29572,9 @@ MonoBehaviour:
     type: 1
     mass: 1000
     position:
-      x: 3834.0001106262207
+      x: 3834
       y: 0
-      z: 2505.000114440918
+      z: 2505
     velocity:
       x: 0
       y: 0
@@ -29587,21 +29587,21 @@ MonoBehaviour:
     localPosition: {x: 0, y: 0, z: 0}
     localBody: {fileID: 0}
     forceKinematic: 0
-  scaledTransform: {fileID: 1715685505}
+  scaledTransform: {fileID: 0}
   rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 846973254}
-    a: 86586.8931375229
-    e: 0.11141539162699711
+    a: 86586.8933127062
+    e: 0.11141539037255456
     w: 90.0000007648485
     lAN: 180.000001529697
     i: 179.99998015215937
     meanAnomaly: NaN
     eAnomaly: NaN
-    trueAnomaly: 167.94661011791325
-    t: 506.2419746111228
-    sphereOfInfluence: 0.004383014996044557
+    trueAnomaly: 167.94661053870277
+    t: 506.2419761474721
+    sphereOfInfluence: 0.004383015004912309
   lineRenderer: {fileID: 0}
   generateMode: 0
   scaledMesh: {fileID: 0}
@@ -29639,7 +29639,11 @@ MonoBehaviour:
     target: {fileID: 0}
     isLaser: 0
   turretedGuns: []
-  missileGuns: []
+  missileGuns:
+  - gun: {fileID: 1407242110}
+    turret: {fileID: 0}
+    target: {fileID: 0}
+    isLaser: 0
   layerMask:
     serializedVersion: 2
     m_Bits: 0
@@ -34721,7 +34725,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   target: {fileID: 425103739}
-  offset: {x: 30, y: 0, z: 0}
+  offset: {x: 15, y: 15, z: 0}
   sensitivity: {x: 2, y: 2, z: 120}
   scrollSpeed: 10
   minMaxScrollSpeed: {x: 100, y: 100000}
@@ -34942,7 +34946,6 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
-  - {fileID: 1715685505}
   - {fileID: 365018823}
   - {fileID: 1619508395}
   m_Father: {fileID: 0}
@@ -45071,6 +45074,64 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
   m_PrefabInstance: {fileID: 1241607713}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1407242108
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1407242109}
+  - component: {fileID: 1407242110}
+  m_Layer: 6
+  m_Name: MissileGun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1407242109
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1407242108}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 64}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 425103739}
+  m_RootOrder: 2
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1407242110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1407242108}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireDelay: 1
+  muzzleVelocity: 100
+  deviation: 0.1
+  isSequentialFiring: 0
+  firePoints:
+  - {fileID: 1407242109}
+  recoilLength: 0.3
+  recoilRecoverSpeed: 1
+  recoilingBarrels: []
+  bulletPrefab: {fileID: 7092097529013853462, guid: a0c4f5155536a2e409b0643cd4d4e869, type: 3}
+  muzzleFlashPrefab: {fileID: 0}
+  isFiring: 0
+  ignoreOwnRigidbody: 0
+  useAmmo: 0
+  maxAmmo: 300
 --- !u!1 &1419782208
 GameObject:
   m_ObjectHideFlags: 0
@@ -50135,7 +50196,7 @@ Transform:
   m_LocalScale: {x: 10, y: 10, z: 10}
   m_Children: []
   m_Father: {fileID: 772982690}
-  m_RootOrder: 2
+  m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1619508396
 MeshRenderer:
@@ -55294,36 +55355,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 738dd263b5e501b49a336c329b614a20, type: 3}
   m_PrefabInstance: {fileID: 1713144003}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1715685504
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1715685505}
-  m_Layer: 3
-  m_Name: Vessel
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1715685505
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1715685504}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 3.834, y: 0, z: 2.505}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 772982690}
-  m_RootOrder: 0
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1817650699
 GameObject:
   m_ObjectHideFlags: 0

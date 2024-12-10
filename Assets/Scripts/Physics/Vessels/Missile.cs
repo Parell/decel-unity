@@ -174,10 +174,10 @@ namespace Decel
             targetVectorNormal = interceptVector.normalized;
 
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            drift = accuracy > 0.9f;
+            drift = accuracy > 0.99f && relVel.magnitude > 100f;
 
-            // Vector3 velocityOnXAxis = Vector3.ProjectOnPlane(relVel, transform.up); // Ignore movement in the Y direction
-            //velocityOnXAxis = Vector3.ProjectOnPlane(velocityOnXAxis, transform.forward); // Ignore movement in the Z direction
+            //Vector3 velocityOnXAxis = Vector3.ProjectOnPlane(relVel, transform.up); // Ignore movement in the Y direction
+            // velocityOnXAxis = Vector3.ProjectOnPlane(velocityOnXAxis, transform.forward); // Ignore movement in the Z direction
 
             // Normalize the velocity to get the direction for the RCS thrusters
             //rcs = Vector3.ClampMagnitude(velocityOnXAxis, 1);
@@ -188,7 +188,7 @@ namespace Decel
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
             // if (drift)
             // {
-            //     mover.translation = rcs;
+            //mover.translation = rcs;
             // }
             // else
             // {

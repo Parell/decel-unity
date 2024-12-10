@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Decel
 {
@@ -19,11 +20,15 @@ namespace Decel
 
         private void OnEnable()
         {
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            indicatorTargetStateChanged += IndicatorTargetStateChanged;
+        }
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
             mainCamera = Camera.main;
             screenCenter = new Vector3(Screen.width, Screen.height, 0) * 0.5f;
             screenBounds = screenCenter * screenBoundOffset;
-
-            indicatorTargetStateChanged += IndicatorTargetStateChanged;
         }
 
         private void OnDestroy()
@@ -88,8 +93,6 @@ namespace Decel
             if (indicator == null)
             {
                 indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
-
-                indicator.transform.SetParent(transform, false);
                 indicator.Activate(true);
             }
             else
@@ -98,7 +101,6 @@ namespace Decel
                 {
                     indicator.Activate(false);
                     indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
-                    indicator.transform.SetParent(transform, false);
                     indicator.Activate(true);
                 }
             }

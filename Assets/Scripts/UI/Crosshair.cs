@@ -7,11 +7,11 @@ namespace Decel
     {
         [SerializeField] private Image image;
         [SerializeField] private float maxDistance;
-        private Transform cameraTransform;
+        private Camera mainCamera;
 
         private void OnEnable()
         {
-            cameraTransform = Camera.main.transform;
+            mainCamera = Camera.main;
         }
 
         private void Update()
@@ -22,7 +22,7 @@ namespace Decel
                     image.color.r,
                     image.color.g,
                     image.color.b,
-                    Mathf.MoveTowards(image.color.a, Mathf.Clamp01(maxDistance - (PhysicsManager.mainBody.rb.position - cameraTransform.position).magnitude), Time.deltaTime)
+                    Mathf.MoveTowards(image.color.a, Mathf.Clamp01(maxDistance - (PhysicsManager.mainBody.rb.position - mainCamera.transform.position).magnitude), Time.deltaTime)
                     );
             }
         }

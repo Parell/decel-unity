@@ -36,7 +36,26 @@ namespace Decel
 
         public static void ClearAllPools()
         {
-            poolByGameObject = new Dictionary<GameObject, Pool>();
+            List<GameObject> array = new List<GameObject>();
+            foreach (var pool in poolByGameObject)
+            {
+                if (pool.Value.parent == null)
+                {
+                    array.Add(pool.Value.parent);
+                    //poolByGameObject.Remove(pool.Key);
+                }
+                else
+                {
+                    Debug.Log(pool.Value.parent);
+                }
+            }
+
+            for (int i = 0; i < array.Count; i++)
+            {
+                poolByGameObject.Remove(array[i]);
+            }
+
+            //poolByGameObject = new Dictionary<GameObject, Pool>();
             poolByPrefab = new Dictionary<GameObject, Pool>();
         }
     }

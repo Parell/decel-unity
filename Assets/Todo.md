@@ -3,6 +3,7 @@ Finished
 - Cleanup
 - Aim assist at prediction circle
 
+- Fix indicator bug when clearing pools pool / souldnt clear indicator pools only pools thaat dont exist anymore
 - Fixed missile turn stability with simplifyed thruster torques
 - Missile waits till pointed
 - Distance, velocity, name, direction arrow, or prediction circle if in physics range.

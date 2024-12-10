@@ -20,8 +20,7 @@ namespace Decel
         private Rigidbody rb;
         [SerializeField] private Thruster[] thrusters;
         [SerializeField] private Thruster[] mainThrusters;
-        [SerializeField] private bool simpleTorqueCalculation;
-        [SerializeField] private float simpleTorqueRadius;
+        [SerializeField] private bool torqueClamping = true;
         [SerializeField] private Vector3 forceSaturation;
         [SerializeField] private Vector3 maxTorqueSaturation;
         [SerializeField] private Vector3 minTorqueSaturation;
@@ -66,13 +65,6 @@ namespace Decel
                 maxTorqueSaturation += new Vector3(Mathf.Abs(thrusters[i].torque.x), Mathf.Abs(thrusters[i].torque.y), Mathf.Abs(thrusters[i].torque.z));
             }
             minTorqueSaturation = new Vector3(maxTorqueSaturation.x / amountOnAxis.x, maxTorqueSaturation.y / amountOnAxis.y, maxTorqueSaturation.z / amountOnAxis.z);
-
-            if (simpleTorqueCalculation)
-            {
-                forceSaturation = Vector3.one * controlThruster.force;
-                maxTorqueSaturation = Vector3.one * controlThruster.force * simpleTorqueRadius;
-                minTorqueSaturation = maxTorqueSaturation * 0.05f;
-            }
         }
 
         private void FixedUpdate()
@@ -102,9 +94,12 @@ namespace Decel
             targetTorque.Scale(rb.inertiaTensor);
             targetTorque = inertiaWorldRotation * targetTorque;
 
-            targetTorque.x = targetTorque.x > minTorqueSaturation.x || targetTorque.x < -minTorqueSaturation.x ? Mathf.Clamp(targetTorque.x, -maxTorqueSaturation.x, maxTorqueSaturation.x) : 0;
-            targetTorque.y = targetTorque.y > minTorqueSaturation.y || targetTorque.y < -minTorqueSaturation.y ? Mathf.Clamp(targetTorque.y, -maxTorqueSaturation.y, maxTorqueSaturation.y) : 0;
-            targetTorque.z = targetTorque.z > minTorqueSaturation.z || targetTorque.z < -minTorqueSaturation.z ? Mathf.Clamp(targetTorque.z, -maxTorqueSaturation.z, maxTorqueSaturation.z) : 0;
+            if (torqueClamping)
+            {
+                targetTorque.x = targetTorque.x > minTorqueSaturation.x || targetTorque.x < -minTorqueSaturation.x ? Mathf.Clamp(targetTorque.x, -maxTorqueSaturation.x, maxTorqueSaturation.x) : 0;
+                targetTorque.y = targetTorque.y > minTorqueSaturation.y || targetTorque.y < -minTorqueSaturation.y ? Mathf.Clamp(targetTorque.y, -maxTorqueSaturation.y, maxTorqueSaturation.y) : 0;
+                targetTorque.z = targetTorque.z > minTorqueSaturation.z || targetTorque.z < -minTorqueSaturation.z ? Mathf.Clamp(targetTorque.z, -maxTorqueSaturation.z, maxTorqueSaturation.z) : 0;
+            }
 
             torque = targetTorque;
 
