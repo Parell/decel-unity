@@ -2,13 +2,15 @@ Finished
 - Time warp locks for guns
 - Cleanup
 - Aim assist at prediction circle
-
-- Fix indicator bug when clearing pools pool / souldnt clear indicator pools only pools thaat dont exist anymore
+- Fix indicator bug when clearing pools pool / shouldn't clear indicator pools only pools that dont exist anymore
 - Fixed missile turn stability with simplifyed thruster torques
 - Missile waits till pointed
+- Missile thrusters
+
+- Fix missile explosion happening on destruction.
+- Fix guns shooting at missile spawn
 - Distance, velocity, name, direction arrow, or prediction circle if in physics range.
 - Missile targeting
-- Missile thrusters
 - Lasers
 - Station keeping
 - Programable actions
@@ -28,7 +30,6 @@ Finished
 - Gun main thruster
 - Batched raycast
 - Multithreader Physics.BakeMesh
-- Fix guns shooting at missile spawn
 
 The Idea: Old arastocracies where all humans are dead but still the fighting continues. Linear mission based.
             

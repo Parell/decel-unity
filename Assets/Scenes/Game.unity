@@ -29447,7 +29447,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 425103738}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 3834, y: 0, z: 2505}
+  m_LocalPosition: {x: 3384, y: 0, z: 2458}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 515822265}
@@ -29572,9 +29572,9 @@ MonoBehaviour:
     type: 1
     mass: 1000
     position:
-      x: 3834
+      x: 3384
       y: 0
-      z: 2505
+      z: 2458
     velocity:
       x: 0
       y: 0
@@ -29592,16 +29592,16 @@ MonoBehaviour:
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 846973254}
-    a: 86586.8933127062
-    e: 0.11141539037255456
+    a: 87320.06742794893
+    e: 0.10722409116723552
     w: 90.0000007648485
     lAN: 180.000001529697
     i: 179.99998015215937
     meanAnomaly: NaN
     eAnomaly: NaN
-    trueAnomaly: 167.94661053870277
-    t: 506.2419761474721
-    sphereOfInfluence: 0.004383015004912309
+    trueAnomaly: 167.70659432447522
+    t: 512.6854706488508
+    sphereOfInfluence: 0.004420128164021929
   lineRenderer: {fileID: 0}
   generateMode: 0
   scaledMesh: {fileID: 0}
@@ -45099,7 +45099,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1407242108}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 64}
+  m_LocalPosition: {x: 0, y: 0, z: 462}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 425103739}
@@ -45118,7 +45118,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 0.1
-  muzzleVelocity: 500
+  muzzleVelocity: 100
   deviation: 0.1
   isSequentialFiring: 0
   firePoints:
@@ -65017,7 +65017,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1950709891
 Transform:
   m_ObjectHideFlags: 0

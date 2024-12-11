@@ -173,8 +173,15 @@ namespace Decel
             }
             targetVectorNormal = interceptVector.normalized;
 
+
+            bool lineOfSight = false;
+            if (Vector3.Angle(target.rb.position - transform.position, transform.forward) <= 20f && Physics.Raycast(transform.position, targetVector.normalized, targetVector.magnitude * 0.9f) == false)
+            {
+                lineOfSight = true;
+            }
+
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            drift = accuracy > 0.9f && relVel.magnitude > 100f;
+            drift = accuracy > 0.9f && relVel.magnitude > 100f || !lineOfSight;
 
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
