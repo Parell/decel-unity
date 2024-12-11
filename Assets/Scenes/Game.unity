@@ -45117,8 +45117,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 1
-  muzzleVelocity: 100
+  fireDelay: 0.1
+  muzzleVelocity: 500
   deviation: 0.1
   isSequentialFiring: 0
   firePoints:
@@ -65017,7 +65017,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1950709891
 Transform:
   m_ObjectHideFlags: 0

@@ -43716,7 +43716,7 @@ MonoBehaviour:
     kp: 0
     kd: 0
     ki: 0
-    frequency: 5
+    frequency: 2
     damping: 1
   rotation: {x: 0, y: 0, z: 0, w: 0}
   targetRotation: {x: 0, y: 0, z: 0, w: 0}

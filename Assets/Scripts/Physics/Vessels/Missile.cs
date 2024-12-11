@@ -174,26 +174,10 @@ namespace Decel
             targetVectorNormal = interceptVector.normalized;
 
             accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            drift = accuracy > 0.99f && relVel.magnitude > 100f;
-
-            //Vector3 velocityOnXAxis = Vector3.ProjectOnPlane(relVel, transform.up); // Ignore movement in the Y direction
-            // velocityOnXAxis = Vector3.ProjectOnPlane(velocityOnXAxis, transform.forward); // Ignore movement in the Z direction
-
-            // Normalize the velocity to get the direction for the RCS thrusters
-            //rcs = Vector3.ClampMagnitude(velocityOnXAxis, 1);
-
-            //Debug.DrawLine(transform.position, relVel);
+            drift = accuracy > 0.9f && relVel.magnitude > 100f;
 
             mover.mainEngine = drift ? false : true;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
-            // if (drift)
-            // {
-            //mover.translation = rcs;
-            // }
-            // else
-            // {
-            //     mover.translation = Vector3.zero;
-            // }
         }
 
         public float ClosestTimeToCPA(Vector3 relPosition, Vector3 relVelocity, Vector3 relAcceleration, float maxTime)

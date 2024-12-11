@@ -92,7 +92,7 @@ namespace Decel
 
             if (indicator == null)
             {
-                indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
+                indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity, true).GetComponent<Indicator>();
                 indicator.Activate(true);
             }
             else
@@ -100,7 +100,7 @@ namespace Decel
                 if (indicator.type != type)
                 {
                     indicator.Activate(false);
-                    indicator = PoolManager.Allocate(gameObject, pooledObject).GetComponent<Indicator>();
+                    indicator = PoolManager.Allocate(gameObject, pooledObject, Vector3.zero, Quaternion.identity, true).GetComponent<Indicator>();
                     indicator.Activate(true);
                 }
             }

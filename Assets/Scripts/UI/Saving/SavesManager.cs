@@ -37,7 +37,7 @@ namespace Decel
 
         public static string Path(int i)
         {
-            return $"{Application.dataPath}/Data/save{i}.json";
+            return $"{Application.dataPath}/Data/SaveData{i}.json";
         }
 
         private void InitalizeSlots()
