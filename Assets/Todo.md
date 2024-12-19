@@ -1,35 +1,32 @@
-Finished
-- Time warp locks for guns
-- Cleanup
-- Aim assist at prediction circle
-- Fix indicator bug when clearing pools pool / shouldn't clear indicator pools only pools that dont exist anymore
-- Fixed missile turn stability with simplifyed thruster torques
-- Missile waits till pointed
-- Missile thrusters
-
+- Projectile knockback
 - Fix missile explosion happening on destruction.
-- Fix guns shooting at missile spawn
-- Distance, velocity, name, direction arrow, or prediction circle if in physics range.
-- Missile targeting
+- Fix guns shooting at missile spawn with no line of sight
 - Lasers
+- Thruster lights
+- Distance, velocity, name, relitive velocity dots on the indicator
+
 - Station keeping
-- Programable actions
-- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
-- Shatterer, deformation
-- Tempature stamina
+- Basic enemy AI
+
 - Text typer utility
 - Quest status
-- Distant object
-- Thruster mesh, dust, lights
+
+- Placement tools https://www.youtube.com/watch?v=Ww12q6HsmJA&t=1476s
 - Atmosphere
 - Clouds
 - Rentry
 - Icosphere seams
 - Heightmap
 - Camera heightmaps
-- Gun main thruster
+
+Other
+- Add diffrence bool to color blindness
+- Distant object system
 - Batched raycast
 - Multithreader Physics.BakeMesh
+- Shatterer, deformation
+- Gun main thruster for orion drive
+- Thruster dynamic mesh like waterfall mod, with reflection for dust
 
 The Idea: Old arastocracies where all humans are dead but still the fighting continues. Linear mission based.
             
@@ -62,3 +59,6 @@ maybe thats were the rampancy comes from.
 
 Use silence, shapes of missles, thruster boosts, gun play, sacarfice, defence.
 
+Mission idea: Your OS is on a moon on the solar system and an enemy is attacking, you have to defend the server or the data moshing will intensify till you die.
+
+Navstar is the company that made you.

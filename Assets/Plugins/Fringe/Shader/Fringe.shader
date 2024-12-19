@@ -29,7 +29,7 @@ Shader "Hidden/Kino/Fringe"
 
     CGINCLUDE
 
-    #pragma multi_compile _ AXIAL_SAMPLE_LOW AXIAL_SAMPLE_HIGH
+    #pragma multi_compile
 
     #include "UnityCG.cginc"
 
@@ -42,7 +42,6 @@ Shader "Hidden/Kino/Fringe"
     float _AxialShift;
 
     // Poisson disk sample points
-    #if AXIAL_SAMPLE_LOW
     static const uint SAMPLE_NUM = 8;
     static const float2 POISSON_SAMPLES[SAMPLE_NUM] =
     {
@@ -55,28 +54,6 @@ Shader "Hidden/Kino/Fringe"
         float2( 0.961200130218f, 0.219135111748f ),
         float2( -0.896666615007f, -0.440304757692f )
     };
-    #else
-    static const uint SAMPLE_NUM = 16;
-    static const float2 POISSON_SAMPLES[SAMPLE_NUM] =
-    {
-        float2( 0.0984258332809f, 0.918808284462f ),
-        float2( 0.00259138629413f, -0.999838959623f ),
-        float2( -0.987959729023f, -0.00429660140761f ),
-        float2( 0.981234239267f, -0.140666219895f ),
-        float2( -0.0212157973013f, -0.0443286928994f ),
-        float2( -0.652058534734f, 0.695078086985f ),
-        float2( -0.68090417832f, -0.681862769398f ),
-        float2( 0.779643686501f, 0.603399060386f ),
-        float2( 0.67941165083f, -0.731372789969f ),
-        float2( 0.468821477499f, -0.251621416756f ),
-        float2( 0.278991228738f, 0.39302189329f ),
-        float2( -0.191188273806f, -0.527976638433f ),
-        float2( -0.464789669525f, 0.216311272754f ),
-        float2( -0.559833960421f, -0.256176089172f ),
-        float2( 0.65988403582f, 0.170056284903f ),
-        float2( -0.170289189543f, 0.551561042407f )
-    };
-    #endif
 
     // Poisson filter
     half3 poisson_filter(float2 uv)
@@ -110,11 +87,9 @@ Shader "Hidden/Kino/Fringe"
         src.r = tex2D(_MainTex, (i.uv - 0.5) * f_r + 0.5).r;
         src.b = tex2D(_MainTex, (i.uv - 0.5) * f_b + 0.5).b;
 
-        #if AXIAL_SAMPLE_LOW || AXIAL_SAMPLE_HIGH
         half3 blur = poisson_filter(i.uv);
         half ldiff = luminance(blur) - luminance(src.rgb);
         src.rb = max(src.rb, blur.rb * ldiff * _AxialStrength);
-        #endif
 
         return src;
     }

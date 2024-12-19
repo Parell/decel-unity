@@ -89,9 +89,9 @@ namespace Decel
                 {
                     var gameObject = Object.Instantiate(this.pooledPrefab);
                     disabledGameObjects.Enqueue(gameObject);
+                    poolByGameObject.Add(gameObject, this);
                     gameObject.transform.SetParent(parent.transform);
                     gameObject.SetActive(false);
-                    PoolManager.poolByGameObject.Add(gameObject, this);
                 }
             }
 
@@ -120,7 +120,7 @@ namespace Decel
             {
                 GameObject gameObject = Object.Instantiate(pooledPrefab);
                 enabledGameObjects.Add(gameObject);
-                PoolManager.poolByGameObject.Add(gameObject, this);
+                poolByGameObject.Add(gameObject, this);
                 gameObject.transform.SetParent(parent.transform);
                 return gameObject;
             }

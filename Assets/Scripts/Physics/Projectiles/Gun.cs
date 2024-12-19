@@ -212,6 +212,7 @@ namespace Decel
         {
             var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation).GetComponent<Projectile>();
             bullet.Reset();
+            bullet.firedFrom = body;
             var bulletBody = bullet.GetComponent<Body>();
             PhysicsManager.Instance.AddBody(bulletBody);
 

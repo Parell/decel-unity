@@ -9,13 +9,9 @@ namespace Decel
         private float maxScale;
         private float scale;
 
-        private void Start()
-        {
-            maxScale = Random.Range(scaleRange.x, scaleRange.y);
-        }
-
         private void OnEnable()
         {
+            maxScale = Random.Range(scaleRange.x, scaleRange.y);
             scale = maxScale;
             transform.localScale = Vector3.one * scale;
         }
@@ -28,8 +24,7 @@ namespace Decel
 
             if (scale == 0)
             {
-                var body = GetComponent<Body>();
-                PhysicsManager.Instance.RemoveBody(body);
+                PhysicsManager.Instance.RemoveBody(GetComponent<Body>());
                 PoolManager.Deallocate(gameObject);
             }
         }

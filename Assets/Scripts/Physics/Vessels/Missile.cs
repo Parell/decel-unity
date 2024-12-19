@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -8,7 +7,6 @@ namespace Decel
     [RequireComponent(typeof(Mover))]
     public class Missile : MonoBehaviour, IDamageable
     {
-        public Body launcherBody;
         public Body target;
         [SerializeField] private Mover targetMover;
         private Mover mover;
@@ -16,21 +14,14 @@ namespace Decel
         public Body body;
         [SerializeField] private Vector3 targetVector;
         [SerializeField] private Vector3 targetVectorNormal;
-        [SerializeField] private Vector3 relVel;
-        [SerializeField] private Vector3 relVelNrm;
-        [SerializeField] private float relVelMag;
         [SerializeField] public float timeToHit;
-        [SerializeField] private Vector3 lead;
         [SerializeField] private Vector3 interceptVector;
-        [SerializeField] private float accuracy;
         [SerializeField] private bool drift;
         [SerializeField] public float maxAcceleration;
-        [SerializeField] private Vector3 rcs;
         public bool interceptor;
         [SerializeField] private bool selfDestruct;
         [SerializeField] private float selfDestructTimer;
         [SerializeField] private int health;
-
         public int Health { get; set; }
         public int MaxHealth { get; set; }
 
@@ -50,75 +41,29 @@ namespace Decel
 
         public void FindTarget()
         {
-            List<Tuple<Vector3, Vessel>> data = new List<Tuple<Vector3, Vessel>>();
+            List<(Vector3 position, Body body)> data = new List<(Vector3 position, Body body)>();
 
-            for (int i = 0; i < PhysicsManager.bodies.Count; i++)
+            foreach (var body in PhysicsManager.bodies)
             {
-                if (PhysicsManager.bodies[i].TryGetComponent(out Vessel vessel))
+                if (body.bodyData.type == BodyType.Vessel)
                 {
-                    if (vessel.GetComponent<Body>() == launcherBody) { continue; }
+                    //if (body == projectile.firedFrom) { continue; }
 
-                    data.Add(new Tuple<Vector3, Vessel>(PhysicsManager.bodies[i].transform.position, vessel));
+                    data.Add((body.rb.position, body));
                 }
             }
 
-            data = data.OrderBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
+            data = data.OrderBy(i => (body.rb.position - i.position).sqrMagnitude).ToList();
 
             if (data.Count > 0)
             {
-                target = data[0].Item2.GetComponent<Body>();
+                target = data[0].body;
                 if (target != null)
                 {
                     targetMover = target.GetComponent<Mover>();
                 }
             }
         }
-
-        // public void FindTarget()
-        // {
-        //     if (interceptor == true)
-        //     {
-        //         List<Tuple<Vector3, int, Missile>> tuples = new List<Tuple<Vector3, int, Missile>>();
-
-        //         for (int i = 0; i < PhysicsManager.bodies.Count; i++)
-        //         {
-        //             if (PhysicsManager.bodies[i].TryGetComponent(out Missile missile))
-        //             {
-        //                 if (missile == this) { continue; }
-        //                 if (missile.launcherBody == launcherBody) { continue; }
-
-        //                 int amountIncoming = 0;
-        //                 for (int k = 0; k < PhysicsManager.bodies.Count; k++)
-        //                 {
-        //                     if (PhysicsManager.bodies[k].TryGetComponent(out Missile incomingMissile))
-        //                     {
-        //                         if (incomingMissile.target == missile.body)
-        //                         {
-        //                             amountIncoming++;
-        //                         }
-        //                     }
-        //                 }
-
-        //                 tuples.Add(new Tuple<Vector3, int, Missile>(PhysicsManager.bodies[i].transform.position, amountIncoming, missile));
-        //             }
-        //         }
-
-        //         tuples = tuples.OrderBy(j => j.Item2).ThenBy(j => (body.transform.position - j.Item1).sqrMagnitude).ToList();
-
-        //         if (tuples.Count > 0)
-        //         {
-        //             target = tuples[0].Item3.body;
-        //             if (target != null)
-        //             {
-        //                 targetMover = target.GetComponent<Mover>();
-        //             }
-        //         }
-        //     }
-        //     else
-        //     {
-        //         FindClosestTarget();
-        //     }
-        // }
 
         private void FixedUpdate()
         {
@@ -146,44 +91,25 @@ namespace Decel
             }
 
             targetVector = target.rb.position - body.rb.position;
-            relVel = body.rb.velocity - target.rb.velocity;
-            relVelNrm = relVel.normalized;
-            relVelMag = relVel.magnitude;
             maxAcceleration = mover.mainThruster.force / body.rb.mass;
+            Vector3 acceleration = transform.forward * maxAcceleration;
+            Vector3 targetRelVel = target.rb.velocity - body.rb.velocity;
 
-            if (interceptor == false)
+            timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - acceleration, 60f);
+            interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - (acceleration * 0.5f), timeToHit);
+            interceptVector = interceptVector.normalized;
+
+            if (Vector3.Dot(interceptVector, targetVector.normalized) < 0)
             {
-                timeToHit = SolveTime(targetVector.magnitude, maxAcceleration, Vector3.Dot(relVel, targetVector.normalized));
-                lead = (-1f * relVelMag * timeToHit * relVelNrm) + (0.5f * Mathf.Pow(timeToHit, 2f) * (mover.acceleration - targetMover.acceleration));
-                interceptVector = target.rb.position + lead - body.rb.position;
+                interceptVector = targetVector.normalized;
             }
-            else
-            {
-                Vector3 acceleration = transform.forward * maxAcceleration;
-                Vector3 targetRelVel = target.rb.velocity - body.rb.velocity;
 
-                timeToHit = ClosestTimeToCPA(targetVector, targetRelVel, targetMover.acceleration - acceleration, 60);
-                interceptVector = PredictPosition(targetVector, targetRelVel, targetMover.acceleration - (acceleration * 0.5f), timeToHit);
-                interceptVector = interceptVector.normalized;
-
-                if (Vector3.Dot(interceptVector, targetVector.normalized) < 0)
-                {
-                    interceptVector = targetVector.normalized;
-                }
-            }
             targetVectorNormal = interceptVector.normalized;
 
+            // Nothing between missile and the target
+            drift = Physics.Raycast(transform.position, targetVector.normalized, targetVector.magnitude * 0.9f);
 
-            bool lineOfSight = false;
-            if (Vector3.Angle(target.rb.position - transform.position, transform.forward) <= 20f && Physics.Raycast(transform.position, targetVector.normalized, targetVector.magnitude * 0.9f) == false)
-            {
-                lineOfSight = true;
-            }
-
-            accuracy = Vector3.Dot(targetVectorNormal, relVelNrm);
-            drift = accuracy > 0.9f && relVel.magnitude > 100f || !lineOfSight;
-
-            mover.mainEngine = drift ? false : true;
+            mover.mainEngine = !drift;
             mover.targetRotation = Quaternion.LookRotation(targetVectorNormal, transform.up);
         }
 
@@ -245,16 +171,6 @@ namespace Decel
         public Vector3 PredictPosition(Vector3 position, Vector3 velocity, Vector3 acceleration, float time)
         {
             return position + (velocity * time) + (0.5f * acceleration * Mathf.Pow(time, 2f));
-        }
-
-        public float SolveTime(float distance, float acceleration, float vel)
-        {
-            float a = 0.5f * acceleration;
-            float b = vel;
-            float c = Mathf.Abs(distance) * -1f;
-            float x = (-b + Mathf.Sqrt((b * b) - (4f * a * c))) / (2f * a);
-
-            return x;
         }
 
         public void ResetHealth()

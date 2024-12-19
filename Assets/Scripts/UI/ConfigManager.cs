@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Decel
@@ -9,10 +10,15 @@ namespace Decel
         [SerializeField] private Dropdown resolutionDropdown;
         [SerializeField] private Toggle fullscreenToggle;
         [SerializeField] private Toggle vsyncToggle;
+        [SerializeField] private Dropdown colorBlindDropdown;
+        [SerializeField] private Slider colorBlindSeveritySlider;
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider effectSlider;
         [SerializeField] private Slider voiceSlider;
         private Resolution[] resolutions;
+        private Camera mainCamera;
+        private ColorBlindness colorBlindness;
+
         private string path => $"{Application.dataPath}/Data/Config.json";
 
         private void Awake()
@@ -21,12 +27,32 @@ namespace Decel
             fullscreenToggle.onValueChanged.AddListener(Fullscreen);
             resolutionDropdown.onValueChanged.AddListener(Resolution);
             vsyncToggle.onValueChanged.AddListener(Vsync);
+            colorBlindDropdown.onValueChanged.AddListener(ColorBlind);
+            colorBlindSeveritySlider.onValueChanged.AddListener(ColorBlindSeverity);
             voiceSlider.onValueChanged.AddListener(VoicesVolume);
             musicSlider.onValueChanged.AddListener(MusicVolume);
             effectSlider.onValueChanged.AddListener(EffectsVolume);
 
             if (!FileManager.Exists(path)) { ResetConfig(); }
             LoadConfig();
+
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+
+        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            colorBlindness = null;
+            mainCamera = Camera.main;
+            if (mainCamera == null) { return; }
+            mainCamera.TryGetComponent(out colorBlindness);
+
+            if (colorBlindness != null)
+            {
+                ConfigData configData = FileManager.Load<ConfigData>(path);
+                ColorBlind(configData.colorBlind);
+                ColorBlindSeverity(configData.colorBlindSeverity);
+            }
         }
 
         private void OnApplicationQuit()
@@ -63,13 +89,27 @@ namespace Decel
             Screen.fullScreen = value;
         }
 
+        public void ColorBlind(int value)
+        {
+            if (colorBlindness == null) { return; }
+            if (value == 0) { colorBlindness.enabled = false; }
+            else
+            {
+                colorBlindness.enabled = true;
+                colorBlindness.blindType = (ColorBlindness.BlindTypes)(value - 1);
+            }
+        }
+
+        public void ColorBlindSeverity(float value)
+        {
+            if (colorBlindness == null) { return; }
+            colorBlindness.severity = value;
+        }
+
         public void Vsync(bool value)
         {
-            if (!value) { QualitySettings.vSyncCount = 0; }
-            else { QualitySettings.vSyncCount = 1; }
-
-            ConfigData configData = FileManager.Load<ConfigData>(path);
-            FrameRate(configData.framerate);
+            if (value) { QualitySettings.vSyncCount = 1; }
+            else { QualitySettings.vSyncCount = 0; }
         }
 
         public void VoicesVolume(float volume)
@@ -100,9 +140,11 @@ namespace Decel
 
             ConfigData configData;
             configData.resolution = resolutionIndex;
-            configData.framerate = 60;
+            configData.framerate = 6000;
             configData.fullscreen = true;
             configData.vsync = true;
+            configData.colorBlind = 0;
+            configData.colorBlindSeverity = 0.5f;
             configData.musicVolume = 10;
             configData.effectVolume = 10;
             configData.voiceVolume = 10;
@@ -116,13 +158,19 @@ namespace Decel
             resolutionDropdown.value = configData.resolution;
             Resolution(configData.resolution);
 
-            FrameRate(configData.framerate);
-
             fullscreenToggle.isOn = configData.fullscreen;
             Fullscreen(configData.fullscreen);
 
             vsyncToggle.isOn = configData.vsync;
             Vsync(configData.vsync);
+
+            colorBlindDropdown.value = configData.colorBlind;
+            ColorBlind(configData.colorBlind);
+
+            colorBlindSeveritySlider.value = configData.colorBlindSeverity;
+            ColorBlindSeverity(configData.colorBlindSeverity);
+
+            FrameRate(configData.framerate);
 
             musicSlider.value = configData.musicVolume;
             MusicVolume(configData.musicVolume);
@@ -138,9 +186,11 @@ namespace Decel
         {
             ConfigData configData;
             configData.resolution = resolutionDropdown.value;
-            configData.framerate = 60;
+            configData.framerate = 6000;
             configData.fullscreen = fullscreenToggle.isOn;
             configData.vsync = vsyncToggle.isOn;
+            configData.colorBlind = colorBlindDropdown.value;
+            configData.colorBlindSeverity = colorBlindSeveritySlider.value;
             configData.musicVolume = musicSlider.value;
             configData.effectVolume = effectSlider.value;
             configData.voiceVolume = voiceSlider.value;
@@ -153,6 +203,8 @@ namespace Decel
             public int framerate;
             public bool fullscreen;
             public bool vsync;
+            public int colorBlind;
+            public float colorBlindSeverity;
             public float musicVolume;
             public float effectVolume;
             public float voiceVolume;

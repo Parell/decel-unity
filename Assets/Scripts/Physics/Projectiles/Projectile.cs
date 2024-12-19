@@ -10,11 +10,12 @@ namespace Decel
         [SerializeField] private Body impactFXPrefab;
         [SerializeField] private List<CustomTrailRenderer> childLines = new List<CustomTrailRenderer>();
         [Header("Motion")]
+        public Body firedFrom;
         [SerializeField] private Body body;
         [SerializeField] private LayerMask rayHitLayers = -1;
         [SerializeField] private float timeToLive = 5f;
         [SerializeField] private Transform head;
-        [SerializeField] private float length = 1f;
+        [SerializeField] private float lengthToHead = 1f;
         [Header("Collisions")]
         [SerializeField] private int damage = 1;
         [SerializeField] private bool bounce;
@@ -129,9 +130,9 @@ namespace Decel
             void SpawnEffect(GameObject effect, out Body particleBody)
             {
                 particleBody = PoolManager.Allocate(null, effect, impactedPosition, impactRotation).GetComponent<Body>();
-                PhysicsManager.Instance.AddBody(particleBody);
-                particleBody.bodyData.velocity = body.bodyData.velocity;
                 particleBody.bodyData.position = (Vector3d)impactedPosition;
+                particleBody.bodyData.velocity = body.bodyData.velocity;
+                PhysicsManager.Instance.AddBody(particleBody);
             }
 
             DestroySilently();
@@ -211,7 +212,7 @@ namespace Decel
                 origin: position,
                 direction: velocity.normalized,
                 radius: diameter * .5f,
-                maxDistance: length + velocity.magnitude * deltaTime,
+                maxDistance: lengthToHead + velocity.magnitude * deltaTime,
                 results: raycastHits,
                 layerMask: rayHitLayers);
 
@@ -225,7 +226,7 @@ namespace Decel
                 hitCount = Physics.RaycastNonAlloc(
                     origin: position,
                     direction: velocity.normalized,
-                    maxDistance: length + velocity.magnitude * deltaTime,
+                    maxDistance: lengthToHead + velocity.magnitude * deltaTime,
                     layerMask: rayHitLayers,
                     results: raycastHits);
 
@@ -240,7 +241,7 @@ namespace Decel
             int hitCount = Physics.RaycastNonAlloc(
                 origin: position,
                 direction: velocity.normalized,
-                maxDistance: length + velocity.magnitude * deltaTime,
+                maxDistance: lengthToHead + velocity.magnitude * deltaTime,
                 layerMask: rayHitLayers,
                 results: raycastHits);
 
@@ -316,9 +317,9 @@ namespace Decel
 
             Gizmos.DrawLine(Vector3.right, Vector3.left);
             Gizmos.DrawLine(Vector3.up, Vector3.down);
-            Gizmos.DrawLine(Vector3.zero, transform.forward * length);
+            Gizmos.DrawLine(Vector3.zero, transform.forward * lengthToHead);
 
-            var bulletHead = new Vector3(0f, 0f, length);
+            var bulletHead = new Vector3(0f, 0f, lengthToHead);
             Gizmos.DrawLine(bulletHead + Vector3.right, bulletHead + Vector3.right);
             Gizmos.DrawLine(bulletHead + Vector3.up, bulletHead + Vector3.down);
 
@@ -334,11 +335,11 @@ namespace Decel
             {
                 Gizmos.color = Color.red;
                 Gizmos.DrawLine(transform.position - velocity, transform.position);
-                Gizmos.DrawWireSphere(transform.position, diameter * .5f);
+                Gizmos.DrawWireSphere(head.position, diameter * .5f);
 
                 Gizmos.color = Color.yellow;
                 Gizmos.DrawLine(transform.position + velocity, transform.position);
-                Gizmos.DrawWireSphere(transform.position + velocity, diameter * .5f);
+                Gizmos.DrawWireSphere(head.position + velocity, diameter * .5f);
             }
             else
             {

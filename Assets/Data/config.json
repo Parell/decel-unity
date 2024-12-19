@@ -1,8 +1,10 @@
 {
     "resolution": 12,
-    "framerate": 60,
+    "framerate": 6000,
     "fullscreen": true,
     "vsync": true,
+    "colorBlind": 0,
+    "colorBlindSeverity": 0.47597357630729678,
     "musicVolume": 10.0,
     "effectVolume": 10.0,
     "voiceVolume": 10.0
