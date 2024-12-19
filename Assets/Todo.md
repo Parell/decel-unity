@@ -1,12 +1,11 @@
 - Projectile knockback
-- Fix missile explosion happening on destruction.
-- Fix guns shooting at missile spawn with no line of sight
-- Lasers
-- Thruster lights
-- Distance, velocity, name, relitive velocity dots on the indicator
+- Add a collider to the explosion and add a damager script for splash damage.
 
-- Station keeping
-- Basic enemy AI
+- Fix guns shooting at missile spawn with no line of sight
+- Fix missile explosion happening on destruction.
+
+- Lasers
+- Distance, velocity, name, relitive velocity dots on the indicator
 
 - Text typer utility
 - Quest status
@@ -18,6 +17,9 @@
 - Icosphere seams
 - Heightmap
 - Camera heightmaps
+
+- Station keeping
+- Basic enemy AI
 
 Other
 - Add diffrence bool to color blindness

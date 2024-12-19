@@ -10,9 +10,9 @@ namespace Decel
         public Vector3 force;
         public Vector3 torque;
         private bool isOn;
-        private GameObject lightObject;
+        [SerializeField] private GameObject lightSource;
+        [SerializeField] private AudioSource audioSource;
         private ParticleSystem particle;
-        private AudioSource audioSource;
         private ParticleSystem.MinMaxCurve particleData;
         private float maxStartSpeed;
 
@@ -34,9 +34,9 @@ namespace Decel
         {
             if (!isOn)
             {
-                if (lightObject)
+                if (lightSource)
                 {
-                    lightObject.SetActive(true);
+                    lightSource.SetActive(true);
                 }
                 //if (audioSource)
                 //{
@@ -54,9 +54,9 @@ namespace Decel
         {
             if (isOn)
             {
-                if (lightObject)
+                if (lightSource)
                 {
-                    lightObject.SetActive(false);
+                    lightSource.SetActive(false);
                 }
                 //if (audioSource)
                 //{
@@ -71,9 +71,9 @@ namespace Decel
         {
             if (!isOn)
             {
-                if (lightObject)
+                if (lightSource)
                 {
-                    lightObject.SetActive(true);
+                    lightSource.SetActive(true);
                 }
                 //if (audioSource)
                 //{
