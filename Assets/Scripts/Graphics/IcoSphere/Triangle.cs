@@ -8,6 +8,8 @@ namespace Decel
         public int depth;
         public int wantedDepth;
         public bool visible = true;
+        public int seamed;
+        public Vector3 seamVertex;
         public Triangle parent;
         // adjacency1 is always between v1 and v2;
         // adjacency2 is always between v2 and v3;

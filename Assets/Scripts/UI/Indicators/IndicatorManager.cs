@@ -77,7 +77,7 @@ namespace Decel
 
                 if (indicator != null)
                 {
-                    indicator.SetImageColor(target.targetColor);
+                    indicator.SetIndicatorImageColor(target.targetColor);
                     indicator.SetText(distance, velocityMagnitude, target.label);
 
                     indicator.transform.position = screenPosition;

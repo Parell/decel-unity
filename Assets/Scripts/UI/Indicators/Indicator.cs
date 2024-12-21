@@ -13,6 +13,7 @@ namespace Decel
     {
         [SerializeField] private IndicatorType indicatorType;
         private Image indicatorImage;
+        [SerializeField] private Image directionImage;
         private Text text;
 
         private void Awake()
@@ -21,9 +22,14 @@ namespace Decel
             text = GetComponentInChildren<Text>();
         }
 
-        public void SetImageColor(Color color)
+        public void SetIndicatorImageColor(Color color)
         {
             indicatorImage.color = color;
+        }
+
+        public void SetDirectionImageColor(Color color)
+        {
+            directionImage.color = color;
         }
 
         public void SetText(float distance, float velocity, string label)
