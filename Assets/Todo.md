@@ -14,9 +14,32 @@
 - Atmosphere
 - Clouds
 - Rentry
-- Icosphere seams
 - Heightmap
 - Camera heightmaps
+- Update Icosphere when 100m change from last update
+- Triangle screen space to cull if screen space = 0 then cull if screen space bigger the 100px then recurse, replaces distance function.
+- Let simulating take steps and slowly iterate.
+- Frustum & backface culling
+
+float ScreenSpaceArea(Vector3 v1, Vector3 v2, Vector3 v3)
+{
+    return Mathf.Abs(
+        (v1.x * (v2.y - v3.y) +
+         v2.x * (v3.y - v1.y) +
+         v3.x * (v1.y - v2.y)) * 0.5f);
+}
+--------------------------------------------------------------------------------------------
+Bounds bounds = new Bounds(vertex1, Vector3.zero);
+bounds.Encapsulate(vertex2);
+bounds.Encapsulate(vertex3);
+
+Plane[] frustumPlanes = GeometryUtility.CalculateFrustumPlanes(Camera.main);
+bool isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, bounds);
+--------------------------------------------------------------------------------------------
+
+Vector3 normal = Vector3.Cross(vertex2 - vertex1, vertex3 - vertex1).normalized;
+Vector3 cameraDirection = (Camera.main.transform.position - vertex1).normalized;
+bool isBackface = Vector3.Dot(normal, cameraDirection) < 0;a
 
 - Station keeping
 - Basic enemy AI

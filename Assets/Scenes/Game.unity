@@ -45403,7 +45403,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 1
-  muzzleVelocity: 100
+  muzzleVelocity: 500
   deviation: 0.1
   isSequentialFiring: 0
   firePoints:
