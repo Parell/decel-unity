@@ -1,20 +1,20 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Decel
 {
     public class IcoSphereQuadTree : MonoBehaviour
     {
         [SerializeField] private float radius = 1;
-        [SerializeField] private int startingRecursiveDepth = 1;
+        [SerializeField] private float[] thresholds;
+        // [SerializeField] private float areaThreshold = 0.001f;
+        // [SerializeField] private float thresholdBuffer = 0.5f;
         [SerializeField] private Mesh mesh;
         [SerializeField] private MeshCollider meshCollider;
-        [SerializeField] private Noise.Layer noiseLayer;
         private Dictionary<int, Triangle> faces;
         private List<int> triangles;
         private List<Vector3> vertices;
+        private List<Vector3> normals;
         private List<Vector2> UV;
         private Dictionary<int, Triangle> meshToIcoSphereMap;
         private Dictionary<int, int> IcoSphereToUVMap;
@@ -27,222 +27,59 @@ namespace Decel
         private Vector2 atlasObservedTriangleC = new Vector2(1795f / 4000f, 3222f / 4000f);
 
         private bool updateMesh;
-        private int latestIndex;
-        private Vector3 previousCameraLocalPosition;
+        private int currentIndex;
+        private Vector3 previousCameraPosition;
+        private Quaternion previousCameraRotation;
+        private Camera mainCamera;
+
+        private FastNoiseLite noise;
 
         private void Start()
         {
-            cameraTransfrom = FindObjectOfType<LocalCamera>(true).transform;
-
-            CreateIcoSphere();
-
+            mainCamera = Camera.main;
+            cameraTransfrom = mainCamera.transform;
             mesh = GetComponent<MeshFilter>().mesh;
             meshCollider = GetComponent<MeshCollider>();
+
+            noise = new FastNoiseLite();
+            noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
+            noise.SetFractalType(FastNoiseLite.FractalType.FBm);
+            noise.SetFractalLacunarity(2);
+            noise.SetFractalOctaves(3);
+            noise.SetFractalGain(0.5f);
+            noise.SetFrequency(0.3f);
+
+            CreateUnitIcosahedron();
 
             GetMeshData();
             CreateMesh();
         }
 
-        private void Update()
-        {
-            updateMesh = false;
-
-            Vector3 cameraLocalPosition = transform.InverseTransformPoint(cameraTransfrom.position);
-            if (cameraLocalPosition != previousCameraLocalPosition)
-            {
-                Dictionary<int, Triangle> temporaryFaces = new Dictionary<int, Triangle>();
-
-                foreach (Triangle triangle in faces.Values)
-                {
-                    if (!triangle.visible) { continue; }
-
-                    float distance = (triangle.centerAdjusted - cameraLocalPosition).sqrMagnitude;
-
-                    if (distance >= (1000 * 1000))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth;
-                    }
-                    if (distance < (700 * 700))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth + 1;
-                    }
-                    if (distance < (500 * 500))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth + 2;
-                    }
-                    if (distance < (200 * 200))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth + 3;
-                    }
-                    if (distance < (50 * 50))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth + 4;
-                    }
-                    if (distance < (25 * 25))
-                    {
-                        triangle.wantedDepth = startingRecursiveDepth + 5;
-                    }
-
-                    temporaryFaces.Add(triangle.index, triangle);
-                }
-
-                foreach (Triangle triangle in temporaryFaces.Values)
-                {
-                    if (triangle.depth < triangle.wantedDepth)
-                    {
-                        RecurseFaceAndDescendants(triangle.index);
-                        updateMesh = true;
-                        continue;
-                    }
-
-                    if (triangle.parent != null)
-                    {
-                        if (triangle.parent.d1.depth > triangle.parent.d1.wantedDepth && triangle.parent.d2.depth > triangle.parent.d2.wantedDepth
-                        && triangle.parent.d3.depth > triangle.parent.d3.wantedDepth && triangle.parent.d4.depth > triangle.parent.d4.wantedDepth)
-                        {
-                            AscendFace(triangle.index);
-                            updateMesh = true;
-                            continue;
-                        }
-                    }
-                }
-
-                //Pass 2
-                temporaryFaces.Clear();
-                foreach (Triangle triangle in faces.Values)
-                {
-                    if (!triangle.visible) { continue; }
-
-                    temporaryFaces.Add(triangle.index, triangle);
-                }
-
-                foreach (Triangle triangle in temporaryFaces.Values)
-                {
-                    Seam(triangle.index);
-                    updateMesh = true;
-                    continue;
-                }
-            }
-            previousCameraLocalPosition = cameraLocalPosition;
-
-            if (updateMesh == true)
-            {
-                GetMeshData();
-                CreateMesh();
-            }
-        }
-
-        private void Seam(int index)
-        {
-            Triangle triangle = faces[index];
-
-            // Optimize by not checking twice?
-            bool seamA1 = triangle.a1 != null && !triangle.a1.visible && triangle.a1.d4 != null && triangle.a1.d4.visible;
-            bool seamA2 = triangle.a2 != null && !triangle.a2.visible && triangle.a2.d4 != null && triangle.a2.d4.visible;
-            bool seamA3 = triangle.a3 != null && !triangle.a3.visible && triangle.a3.d4 != null && triangle.a3.d4.visible;
-
-            int seamCount = (seamA1 ? 1 : 0) + (seamA2 ? 1 : 0) + (seamA3 ? 1 : 0);
-
-            triangle.seamed = 0;
-
-            if (seamCount == 2)
-            {
-                RecurseFaceAndDescendants(triangle.index);
-                // Find which triangle is above it and do a seam pass on it
-            }
-            else if (seamCount == 1)
-            {
-                if (seamA1)
-                {
-                    triangle.seamed = 1;
-
-                    if (triangle.v1 == triangle.a1.v3)
-                    {
-                        triangle.seamVertex = triangle.a1.d4.v1;
-                    }
-                    else if (triangle.v2 == triangle.a1.v3)
-                    {
-                        triangle.seamVertex = triangle.a1.d4.v2;
-                    }
-                    else
-                    {
-                        triangle.seamVertex = triangle.a1.d4.v3;
-                    }
-                }
-                else if (seamA2)
-                {
-                    triangle.seamed = 2;
-
-                    if (triangle.v3 == triangle.a2.v2)
-                    {
-                        triangle.seamVertex = triangle.a2.d4.v1;
-                    }
-                    else
-                    {
-                        triangle.seamVertex = triangle.a2.d4.v3;
-                    }
-                }
-                else if (seamA3)
-                {
-                    triangle.seamed = 3;
-
-                    if (triangle.v3 == triangle.a3.v1)
-                    {
-                        triangle.seamVertex = triangle.a3.d4.v2;
-                    }
-                    else
-                    {
-                        triangle.seamVertex = triangle.a3.d4.v3;
-                    }
-                }
-            }
-            else if (seamCount == 3)
-            {
-                RecurseFaceAndDescendants(triangle.index);
-            }
-        }
-
-        private void CreateIcoSphere()
-        {
-            faces = new Dictionary<int, Triangle>();
-
-            CreateUnitIcosahedron();
-            latestIndex = faces.Count;
-
-            for (int i = 0; i < startingRecursiveDepth; i++)
-            {
-                UniformlyRecurse();
-            }
-
-            PurgeAncestry();
-        }
-
         private void CreateUnitIcosahedron()
         {
-            // golden ratio
-            float t = (1f + Mathf.Sqrt(5.0f)) * 0.5f;
+            // Golden ratio (1 + sqrt(5)) * 0.5
+            float t = 1.61803398875f;
 
-            // create unit vertices with 3 orthogonal rectangles
+            // Create unit vertices with 3 orthogonal rectangles
             Dictionary<int, Vector3> vertices = new Dictionary<int, Vector3>
             {
-                // four vertices of a golden rectangle r1
-                { 0, FastNorimalize(new Vector3(-1, t, 0)) },
-                { 1, FastNorimalize(new Vector3(1, t, 0)) },
-                { 2, FastNorimalize(new Vector3(-1, -t, 0)) },
-                { 3, FastNorimalize(new Vector3(1, -t, 0)) },
+                // Four vertices of a golden rectangle r1
+                { 0, MathExtentions.FastNorimalize(new Vector3(-1, t, 0)) },
+                { 1, MathExtentions.FastNorimalize(new Vector3(1, t, 0)) },
+                { 2, MathExtentions.FastNorimalize(new Vector3(-1, -t, 0)) },
+                { 3, MathExtentions.FastNorimalize(new Vector3(1, -t, 0)) },
 
-                // four vertices of a golden rectangle orthagonal to the last r2
-                { 4, FastNorimalize(new Vector3(0, -1, t)) },
-                { 5, FastNorimalize(new Vector3(0, 1, t)) },
-                { 6, FastNorimalize(new Vector3(0, -1, -t)) },
-                { 7, FastNorimalize(new Vector3(0, 1, -t)) },
+                // Four vertices of a golden rectangle orthagonal to the last r2
+                { 4, MathExtentions.FastNorimalize(new Vector3(0, -1, t)) },
+                { 5, MathExtentions.FastNorimalize(new Vector3(0, 1, t)) },
+                { 6, MathExtentions.FastNorimalize(new Vector3(0, -1, -t)) },
+                { 7, MathExtentions.FastNorimalize(new Vector3(0, 1, -t)) },
 
-                // four vertices of a golden rectangle orthagonal to the last two r3
-                { 8, FastNorimalize(new Vector3(t, 0, -1)) },
-                { 9, FastNorimalize(new Vector3(t, 0, 1)) },
-                { 10, FastNorimalize(new Vector3(-t, 0, -1)) },
-                { 11, FastNorimalize(new Vector3(-t, 0, 1)) }
-
+                // Four vertices of a golden rectangle orthagonal to the last two r3
+                { 8, MathExtentions.FastNorimalize(new Vector3(t, 0, -1)) },
+                { 9, MathExtentions.FastNorimalize(new Vector3(t, 0, 1)) },
+                { 10, MathExtentions.FastNorimalize(new Vector3(-t, 0, -1)) },
+                { 11, MathExtentions.FastNorimalize(new Vector3(-t, 0, 1)) }
             };
 
             faces = new Dictionary<int, Triangle>
@@ -276,7 +113,18 @@ namespace Decel
                 { 19, new Triangle(19, 0, vertices[9], vertices[8], vertices[1]) }
             };
 
-            // assign face adjacencies
+            foreach (var triangle in faces.Values)
+            {
+                triangle.v1 *= Height(triangle.v1);
+                triangle.v2 *= Height(triangle.v2);
+                triangle.v3 *= Height(triangle.v3);
+
+                triangle.Initialize();
+            }
+
+            currentIndex = faces.Count;
+
+            // Assign face adjacencies
             faces[0].a1 = faces[4];
             faces[0].a2 = faces[6];
             faces[0].a3 = faces[1];
@@ -358,151 +206,268 @@ namespace Decel
             faces[19].a3 = faces[5];
         }
 
-        private float FastInverseSqrt(float number)
+        private void Update()
         {
-            const float threehalfs = 1.5f;
-            float x2 = number * 0.5f;
-            float y = number;
-            // Convert float to int (reinterpret bits)
-            byte[] bytes = BitConverter.GetBytes(y);
-            int i = BitConverter.ToInt32(bytes, 0);
-            // Apply the magic constant operation
-            i = 0x5f3759df - (i >> 1);
-            // Convert int back to float (reinterpret bits)
-            bytes = BitConverter.GetBytes(i);
-            y = BitConverter.ToSingle(bytes, 0);
-            // Perform the Newton-Raphson iteration
-            y = y * (threehalfs - (x2 * y * y));
-            return y;
-        }
+            updateMesh = false;
 
-        private Vector3 FastNorimalize(Vector3 vector)
-        {
-            return vector * FastInverseSqrt(vector.sqrMagnitude);
-        }
-
-        // this purges any triangles which are not currently visible, freeing up memory
-        // this should only be called at the completion of construction,
-        // when the icosphere is of a uniform recursive depth, will break if called after asymmetric recursion
-        private void PurgeAncestry()
-        {
-            List<int> facesToPurge = new List<int>();
+            // if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 1 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 1)
+            // {
+            Dictionary<int, Triangle> temporaryFaces = new Dictionary<int, Triangle>();
 
             foreach (Triangle triangle in faces.Values)
             {
-                if (!triangle.visible)
+                if (!triangle.active) { continue; }
+
+                float distance = (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude;
+
+                for (int i = thresholds.Length - 1; i >= 0; i--)
                 {
-                    facesToPurge.Add(triangle.index);
+                    if (distance < thresholds[i] * thresholds[i])
+                    {
+                        triangle.wantedDepth = i;
+                        break;
+                    }
                 }
+
+                // Vector3 v1 = WorldToClipSpace(transform.position + triangle.v1);
+                // Vector3 v2 = WorldToClipSpace(transform.position + triangle.v2);
+                // Vector3 v3 = WorldToClipSpace(transform.position + triangle.v3);
+
+                // float area = 0.5f * Mathf.Abs(v1.x * (v2.y - v3.y) + v2.x * (v3.y - v1.y) + v3.x * (v1.y - v2.y));
+
+                // if (triangle.depth < 7 && area > areaThreshold * (1 + thresholdBuffer))
+                // {
+                //     triangle.wantedDepth = Mathf.Clamp(triangle.depth + 1, 0, 7); // Go deeper if area is large
+                // }
+                // else if (triangle.depth > 0 && area < areaThreshold * (1 - thresholdBuffer))
+                // {
+                //     triangle.wantedDepth = Mathf.Clamp(triangle.depth - 1, 0, 7); // Ascend if area is too small
+                // }
+                // else
+                // {
+                //     triangle.wantedDepth = triangle.depth; // Maintain current depth
+                // }
+
+                temporaryFaces.Add(triangle.index, triangle);
             }
 
-            foreach (int face in facesToPurge)
+            foreach (Triangle triangle in temporaryFaces.Values)
             {
-                faces.Remove(face);
+                if (triangle.depth < triangle.wantedDepth)
+                {
+                    RecurseFaceAndDescendants(triangle.index);
+                    updateMesh = true;
+                    continue;
+                }
+
+                if (triangle.parent != null)
+                {
+                    if (triangle.parent.d1.depth > triangle.parent.d1.wantedDepth && triangle.parent.d2.depth > triangle.parent.d2.wantedDepth
+                    && triangle.parent.d3.depth > triangle.parent.d3.wantedDepth && triangle.parent.d4.depth > triangle.parent.d4.wantedDepth)
+                    {
+                        AscendFace(triangle.index);
+                        updateMesh = true;
+                        continue;
+                    }
+                }
+
+                updateMesh = true;
+            }
+
+            //Pass 2
+            temporaryFaces.Clear();
+            foreach (Triangle triangle in faces.Values)
+            {
+                if (!triangle.active) { continue; }
+
+                temporaryFaces.Add(triangle.index, triangle);
+            }
+
+            foreach (Triangle triangle in temporaryFaces.Values)
+            {
+                Seam(triangle.index);
+                updateMesh = true;
+                continue;
+            }
+
+            //     previousCameraPosition = cameraTransfrom.position;
+            //     previousCameraRotation = cameraTransfrom.rotation;
+            // }
+
+            if (updateMesh == true)
+            {
+                GetMeshData();
+                CreateMesh();
+            }
+        }
+
+        private Vector3 WorldToClipSpace(Vector3 vector)
+        {
+            Vector3 viewSpacePos = mainCamera.worldToCameraMatrix.MultiplyPoint3x4(vector);
+            Vector4 clipSpacePos = mainCamera.projectionMatrix * new Vector4(viewSpacePos.x, viewSpacePos.y, viewSpacePos.z, 1);
+            return clipSpacePos / clipSpacePos.w;
+        }
+
+        private void Culling(Triangle triangle, Vector3 cameraPosition)
+        {
+            bool isFrontFacing, isInFrustum;
+            Plane[] frustumPlanes = GeometryUtility.CalculateFrustumPlanes(mainCamera);
+            isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
+            isFrontFacing = Vector3.Dot(triangle.normal, MathExtentions.FastNorimalize(cameraPosition - (transform.position + triangle.center))) > 0;
+
+            if (isInFrustum && isFrontFacing)
+            {
+                triangle.visible = true;
+            }
+            else
+            {
+                triangle.visible = false;
+            }
+        }
+
+        private void Seam(int index)
+        {
+            Triangle triangle = faces[index];
+
+            // Optimize by not checking twice?
+            bool seamA1 = triangle.a1 != null && !triangle.a1.active && triangle.a1.d4 != null && triangle.a1.d4.active;
+            bool seamA2 = triangle.a2 != null && !triangle.a2.active && triangle.a2.d4 != null && triangle.a2.d4.active;
+            bool seamA3 = triangle.a3 != null && !triangle.a3.active && triangle.a3.d4 != null && triangle.a3.d4.active;
+
+            int seamCount = (seamA1 ? 1 : 0) + (seamA2 ? 1 : 0) + (seamA3 ? 1 : 0);
+
+            triangle.seamed = 0;
+
+            if (seamCount == 1)
+            {
+                if (seamA1)
+                {
+                    triangle.seamed = 1;
+
+                    if (triangle.v1 == triangle.a1.v3)
+                    {
+                        triangle.seam = triangle.a1.d4.v1;
+                    }
+                    else if (triangle.v2 == triangle.a1.v3)
+                    {
+                        triangle.seam = triangle.a1.d4.v2;
+                    }
+                    else
+                    {
+                        triangle.seam = triangle.a1.d4.v3;
+                    }
+                }
+                else if (seamA2)
+                {
+                    triangle.seamed = 2;
+
+                    if (triangle.v3 == triangle.a2.v2)
+                    {
+                        triangle.seam = triangle.a2.d4.v1;
+                    }
+                    else
+                    {
+                        triangle.seam = triangle.a2.d4.v3;
+                    }
+                }
+                else if (seamA3)
+                {
+                    triangle.seamed = 3;
+
+                    if (triangle.v3 == triangle.a3.v1)
+                    {
+                        triangle.seam = triangle.a3.d4.v2;
+                    }
+                    else
+                    {
+                        triangle.seam = triangle.a3.d4.v3;
+                    }
+                }
+            }
+            else if (seamCount == 2)
+            {
+                RecurseFaceAndDescendants(triangle.index);
+                // Find which triangle is above it and do a seam pass on it
+            }
+            else if (seamCount == 3)
+            {
+                RecurseFaceAndDescendants(triangle.index);
             }
         }
 
         private void GetMeshData()
         {
             vertices = new List<Vector3>();
+            normals = new List<Vector3>();
             triangles = new List<int>();
             UV = new List<Vector2>();
 
             meshToIcoSphereMap = new Dictionary<int, Triangle>();
             IcoSphereToUVMap = new Dictionary<int, int>();
 
-            int currentMeshTriangle = 0;
+            int triangleIndex = 0;
 
             foreach (Triangle triangle in faces.Values)
             {
-                // if the triangle is not visible, do not render it
+                if (!triangle.active) { continue; }
+
+                Culling(triangle, cameraTransfrom.position);
+
                 if (!triangle.visible) { continue; }
-
-                // Calculate Offsets once
-                if (triangle.v1Adjusted == Vector3.zero || triangle.v2Adjusted == Vector3.zero || triangle.v3Adjusted == Vector3.zero)
-                {
-                    triangle.v1Adjusted = CalculateHeight(triangle.v1);
-                    triangle.v2Adjusted = CalculateHeight(triangle.v2);
-                    triangle.v3Adjusted = CalculateHeight(triangle.v3);
-
-                    triangle.centerAdjusted = (triangle.v1Adjusted + triangle.v2Adjusted + triangle.v3Adjusted) * 0.33333333333333333333f;
-                }
 
                 if (triangle.seamed > 0)
                 {
                     if (triangle.seamed == 1)
                     {
-                        vertices.Add(triangle.v1Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
-                        vertices.Add(triangle.v3Adjusted);
+                        vertices.InsertRange(triangleIndex * 3, new Vector3[] { triangle.v1, triangle.seam, triangle.v3, triangle.v2, triangle.v3, triangle.seam });
 
-                        vertices.Add(triangle.v2Adjusted);
-                        vertices.Add(triangle.v3Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
+                        //Triangle triangle1 = new Triangle(triangleIndex * 3, triangle.depth, triangle.v1, triangle.seam, triangle.v3);
+                        //triangle.Initialize();
                     }
                     else if (triangle.seamed == 2)
                     {
-                        vertices.Add(triangle.v1Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
-                        vertices.Add(triangle.v3Adjusted);
-
-                        vertices.Add(triangle.v1Adjusted);
-                        vertices.Add(triangle.v2Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
+                        vertices.InsertRange(triangleIndex * 3, new Vector3[] { triangle.v1, triangle.seam, triangle.v3, triangle.v1, triangle.v2, triangle.seam });
                     }
                     else if (triangle.seamed == 3)
                     {
-                        vertices.Add(triangle.v2Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
-                        vertices.Add(triangle.v1Adjusted);
-
-                        vertices.Add(triangle.v3Adjusted);
-                        vertices.Add(CalculateHeight(triangle.seamVertex));
-                        vertices.Add(triangle.v2Adjusted);
+                        vertices.InsertRange(triangleIndex * 3, new Vector3[] { triangle.v2, triangle.seam, triangle.v1, triangle.v3, triangle.seam, triangle.v2 });
                     }
 
-                    //Triangle triangle1 = new Triangle(-1);
+                    normals.InsertRange(triangleIndex * 3, new Vector3[] { triangle.normal, triangle.normal, triangle.normal, triangle.normal, triangle.normal, triangle.normal });
+
+
                     //Triangle triangle2 = new Triangle();
 
                     // meshToIcoSphereMap.Add(currentMeshTriangle, triangle);
                     // meshToIcoSphereMap.Add(currentMeshTriangle, triangle);
 
-                    triangles.Add(currentMeshTriangle * 3);
-                    triangles.Add((currentMeshTriangle * 3) + 1);
-                    triangles.Add((currentMeshTriangle * 3) + 2);
-                    triangles.Add((currentMeshTriangle * 3) + 3);
-                    triangles.Add((currentMeshTriangle * 3) + 4);
-                    triangles.Add((currentMeshTriangle * 3) + 5);
-                    currentMeshTriangle += 2;
+                    triangles.InsertRange(triangleIndex * 3, new int[] { triangleIndex * 3, triangleIndex * 3 + 1, triangleIndex * 3 + 2, triangleIndex * 3 + 3, triangleIndex * 3 + 4, triangleIndex * 3 + 5 });
+                    triangleIndex += 2;
                     continue;
                 }
 
-                vertices.Add(triangle.v1Adjusted);
-                vertices.Add(triangle.v2Adjusted);
-                vertices.Add(triangle.v3Adjusted);
+                vertices.InsertRange(triangleIndex * 3, new Vector3[] { triangle.v1, triangle.v2, triangle.v3 });
+                normals.InsertRange(triangleIndex * 3, new Vector3[] { triangle.normal, triangle.normal, triangle.normal });
 
-                // maintain a mapping of mesh triangle indices to abstract triangle indices
-                meshToIcoSphereMap.Add(currentMeshTriangle, triangle);
+                // Maintain a mapping of mesh triangle indices to abstract triangle indices
+                meshToIcoSphereMap.Add(triangleIndex, triangle);
 
-                triangles.Add(currentMeshTriangle * 3);
-                triangles.Add((currentMeshTriangle * 3) + 1);
-                triangles.Add((currentMeshTriangle * 3) + 2);
+                triangles.InsertRange(triangleIndex * 3, new int[] { triangleIndex * 3, triangleIndex * 3 + 1, triangleIndex * 3 + 2 });
 
-                // create a mapping from the abstract triangle index to the UV index
+                // Create a mapping from the abstract triangle index to the UV index
                 IcoSphereToUVMap.Add(triangle.index, UV.Count);
 
-                // set UVs, maintaining track of which triangle corresponds to which UV index
-                UV.Add(atlasUnobservedTriangleA);
-                UV.Add(atlasUnobservedTriangleB);
-                UV.Add(atlasUnobservedTriangleC);
+                // Set UVs, maintaining track of which triangle corresponds to which UV index
+                UV.AddRange(new Vector2[] { atlasUnobservedTriangleA, atlasUnobservedTriangleB, atlasUnobservedTriangleC });
 
-                currentMeshTriangle++;
+                triangleIndex++;
             }
         }
 
-        private Vector3 CalculateHeight(Vector3 vertex)
+        private float Height(Vector3 vertex)
         {
-            return vertex * (radius * Noise.GenerateValue(noiseLayer, vertex));
+            //return radius * (1 + Noise.GenerateValue(noiseLayer, vertex));
+            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.01f);
         }
 
         private void CreateMesh()
@@ -510,37 +475,30 @@ namespace Decel
             if (vertices.Count > 65534)
             {
                 Debug.Log("Max 16bit vertex count of 65534 excceded by " + (vertices.Count - 65534));
-                mesh.indexFormat = IndexFormat.UInt32;
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             }
 
             mesh.Clear();
             mesh.SetVertices(vertices);
             mesh.triangles = triangles.ToArray();
+            mesh.SetNormals(normals);
             //mesh.uv = UV.ToArray();
             //meshCollider.sharedMesh = mesh;
         }
 
-        private Vector3 Midpoint(Vector3 p1, Vector3 p2)
+        private void AscendFace(int index)
         {
-            return new Vector3((p1.x + p2.x) * 0.5f, (p1.y + p2.y) * 0.5f, (p1.z + p2.z) * 0.5f);
-        }
+            Triangle triangle = faces[index];
 
-        private void UniformlyRecurse()
-        {
-            Dictionary<int, Triangle> temporaryFaces = new Dictionary<int, Triangle>();
+            // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
+            if (!triangle.active || triangle.depth <= triangle.depth - 1) { return; }
 
-            foreach (Triangle triangle in faces.Values)
-            {
-                if (triangle.visible)
-                {
-                    temporaryFaces.Add(triangle.index, triangle);
-                }
-            }
+            // If the triangle is below the taret depth, set it to invisible.
+            triangle.active = false;
+            triangle.visible = false;
 
-            foreach (Triangle triangle in temporaryFaces.Values)
-            {
-                RecurseFace(triangle.index);
-            }
+            triangle.parent.active = true;
+            triangle.parent.visible = true;
         }
 
         private void RecurseFace(int index)
@@ -550,7 +508,12 @@ namespace Decel
             // if it has desendents then simply turn off current and turn on decendants
             if (recurseFace.d1 != null || recurseFace.d2 != null || recurseFace.d3 != null || recurseFace.d4 != null)
             {
+                recurseFace.active = false;
                 recurseFace.visible = false;
+                recurseFace.d1.active = true;
+                recurseFace.d2.active = true;
+                recurseFace.d3.active = true;
+                recurseFace.d4.active = true;
                 recurseFace.d1.visible = true;
                 recurseFace.d2.visible = true;
                 recurseFace.d3.visible = true;
@@ -564,16 +527,26 @@ namespace Decel
             // midpoint b, between v2 and v3, projected to the unit sphere
             // midpoint c, between v3 and v1, projected to the unit sphere
 
+            Vector3 m1 = (recurseFace.v1 + recurseFace.v2) * 0.5f;
+            Vector3 m2 = (recurseFace.v2 + recurseFace.v3) * 0.5f;
+            Vector3 m3 = (recurseFace.v3 + recurseFace.v1) * 0.5f;
+
             // obtain the midpoints of each side of the triangle
-            Vector3 a = FastNorimalize(Midpoint(recurseFace.v1, recurseFace.v2));
-            Vector3 b = FastNorimalize(Midpoint(recurseFace.v2, recurseFace.v3));
-            Vector3 c = FastNorimalize(Midpoint(recurseFace.v3, recurseFace.v1));
+            Vector3 a = MathExtentions.FastNorimalize(m1) * Height(m1);
+            Vector3 b = MathExtentions.FastNorimalize(m2) * Height(m2);
+            Vector3 c = MathExtentions.FastNorimalize(m3) * Height(m3);
 
             // construct four triangles
-            Triangle t1 = new Triangle(latestIndex++, recurseFace, nextDepth, recurseFace.v1, a, c);
-            Triangle t2 = new Triangle(latestIndex++, recurseFace, nextDepth, a, recurseFace.v2, b);
-            Triangle t3 = new Triangle(latestIndex++, recurseFace, nextDepth, c, b, recurseFace.v3);
-            Triangle t4 = new Triangle(latestIndex++, recurseFace, nextDepth, b, c, a);
+            Triangle t1 = new Triangle(currentIndex++, recurseFace, nextDepth, recurseFace.v1, a, c);
+            Triangle t2 = new Triangle(currentIndex++, recurseFace, nextDepth, a, recurseFace.v2, b);
+            Triangle t3 = new Triangle(currentIndex++, recurseFace, nextDepth, c, b, recurseFace.v3);
+            Triangle t4 = new Triangle(currentIndex++, recurseFace, nextDepth, b, c, a);
+
+            Triangle[] temp = new Triangle[] { t1, t2, t3, t4 };
+            for (int i = 0; i < 4; i++)
+            {
+                temp[i].Initialize();
+            }
 
             // assign triangles as descendants of the parent
             recurseFace.d1 = t1;
@@ -593,6 +566,7 @@ namespace Decel
             faces.Add(t3.index, t3);
             faces.Add(t4.index, t4);
 
+            recurseFace.active = false;
             recurseFace.visible = false;
         }
 
@@ -617,18 +591,6 @@ namespace Decel
                 RecurseSingleFaceAndDescendants(faces[index].d3.index, currentGeneration + 1, targetGeneration);
                 RecurseSingleFaceAndDescendants(faces[index].d4.index, currentGeneration + 1, targetGeneration);
             }
-        }
-
-        private void AscendFace(int index)
-        {
-            Triangle triangle = faces[index];
-
-            // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
-            if (!triangle.visible || triangle.depth <= triangle.depth - 1) { return; }
-            // If the triangle is below the taret depth, set it to invisible.
-            triangle.visible = false;
-
-            triangle.parent.visible = true;
         }
 
         // 1: descendant has co-descendants of matching recursive depth, co-descendants will be the descendants of the parent triangle’s adjacencies

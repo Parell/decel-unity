@@ -4,6 +4,7 @@ namespace Decel
 {
     public class Billboard : MonoBehaviour
     {
+        [SerializeField] private bool cameraUp = true;
         private Transform cameraTransfrom;
 
         private void Start()
@@ -13,7 +14,14 @@ namespace Decel
 
         private void Update()
         {
-            transform.rotation = Quaternion.LookRotation(cameraTransfrom.position);
+            Vector3 forward = cameraTransfrom.position - transform.position;
+
+            if (cameraUp)
+            {
+                transform.rotation = Quaternion.LookRotation(forward, cameraTransfrom.up);
+                return;
+            }
+            transform.rotation = Quaternion.LookRotation(forward);
         }
     }
 }
