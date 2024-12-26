@@ -30,6 +30,25 @@ Other
 - Gun main thruster for orion drive
 - Thruster dynamic mesh like waterfall mod, with reflection for dust
 
+
+better normaization for cube sphere.
+		Vector2 circle;
+		circle.x = square.x * Mathf.Sqrt(1f - square.y * square.y * 0.5f);
+		circle.y = square.y * Mathf.Sqrt(1f - square.x * square.x * 0.5f);
+
+		float x2 = v.x * v.x;
+		float y2 = v.y * v.y;
+		float z2 = v.z * v.z;
+		Vector3 s;
+		s.x = v.x * Mathf.Sqrt(1f - y2 / 2f - z2 / 2f + y2 * z2 / 3f);
+		s.y = v.y * Mathf.Sqrt(1f - x2 / 2f - z2 / 2f + x2 * z2 / 3f);
+		s.z = v.z * Mathf.Sqrt(1f - x2 / 2f - y2 / 2f + x2 * y2 / 3f);
+
+
+
+
+
+
 The Idea: Old arastocracies where all humans are dead but still the fighting continues. Linear mission based.
             
 The ship lays in a launch tower dust passes over the moon.

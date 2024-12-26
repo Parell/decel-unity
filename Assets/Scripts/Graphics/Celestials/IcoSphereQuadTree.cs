@@ -7,8 +7,6 @@ namespace Decel
     {
         [SerializeField] private float radius = 1;
         [SerializeField] private float[] thresholds;
-        // [SerializeField] private float areaThreshold = 0.001f;
-        // [SerializeField] private float thresholdBuffer = 0.5f;
         [SerializeField] private Mesh mesh;
         [SerializeField] private MeshCollider meshCollider;
         private Dictionary<int, Triangle> faces;
@@ -47,7 +45,7 @@ namespace Decel
             noise.SetFractalLacunarity(2);
             noise.SetFractalOctaves(3);
             noise.SetFractalGain(0.5f);
-            noise.SetFrequency(0.3f);
+            noise.SetFrequency(0);
 
             CreateUnitIcosahedron();
 
@@ -58,54 +56,42 @@ namespace Decel
         private void CreateUnitIcosahedron()
         {
             // Golden ratio (1 + sqrt(5)) * 0.5
-            float t = 1.61803398875f;
+            float r = 1.61803398875f;
 
             // Create unit vertices with 3 orthogonal rectangles
             Dictionary<int, Vector3> vertices = new Dictionary<int, Vector3>
             {
-                // Four vertices of a golden rectangle r1
-                { 0, MathExtentions.FastNorimalize(new Vector3(-1, t, 0)) },
-                { 1, MathExtentions.FastNorimalize(new Vector3(1, t, 0)) },
-                { 2, MathExtentions.FastNorimalize(new Vector3(-1, -t, 0)) },
-                { 3, MathExtentions.FastNorimalize(new Vector3(1, -t, 0)) },
-
-                // Four vertices of a golden rectangle orthagonal to the last r2
-                { 4, MathExtentions.FastNorimalize(new Vector3(0, -1, t)) },
-                { 5, MathExtentions.FastNorimalize(new Vector3(0, 1, t)) },
-                { 6, MathExtentions.FastNorimalize(new Vector3(0, -1, -t)) },
-                { 7, MathExtentions.FastNorimalize(new Vector3(0, 1, -t)) },
-
-                // Four vertices of a golden rectangle orthagonal to the last two r3
-                { 8, MathExtentions.FastNorimalize(new Vector3(t, 0, -1)) },
-                { 9, MathExtentions.FastNorimalize(new Vector3(t, 0, 1)) },
-                { 10, MathExtentions.FastNorimalize(new Vector3(-t, 0, -1)) },
-                { 11, MathExtentions.FastNorimalize(new Vector3(-t, 0, 1)) }
+                { 0, MathExtentions.FastNorimalize(new Vector3(-1, r, 0)) },
+                { 1, MathExtentions.FastNorimalize(new Vector3(1, r, 0)) },
+                { 2, MathExtentions.FastNorimalize(new Vector3(-1, -r, 0)) },
+                { 3, MathExtentions.FastNorimalize(new Vector3(1, -r, 0)) },
+                { 4, MathExtentions.FastNorimalize(new Vector3(0, -1, r)) },
+                { 5, MathExtentions.FastNorimalize(new Vector3(0, 1, r)) },
+                { 6, MathExtentions.FastNorimalize(new Vector3(0, -1, -r)) },
+                { 7, MathExtentions.FastNorimalize(new Vector3(0, 1, -r)) },
+                { 8, MathExtentions.FastNorimalize(new Vector3(r, 0, -1)) },
+                { 9, MathExtentions.FastNorimalize(new Vector3(r, 0, 1)) },
+                { 10, MathExtentions.FastNorimalize(new Vector3(-r, 0, -1)) },
+                { 11, MathExtentions.FastNorimalize(new Vector3(-r, 0, 1)) }
             };
 
             faces = new Dictionary<int, Triangle>
             {
-                // 5 faces around point 0
                 { 0, new Triangle(0, 0, vertices[0], vertices[11], vertices[5]) },
                 { 1, new Triangle(1, 0, vertices[0], vertices[5], vertices[1]) },
                 { 2, new Triangle(2, 0, vertices[0], vertices[1], vertices[7]) },
                 { 3, new Triangle(3, 0, vertices[0], vertices[7], vertices[10]) },
                 { 4, new Triangle(4, 0, vertices[0], vertices[10], vertices[11]) },
-
-                // 5 adjacent faces
                 { 5, new Triangle(5, 0, vertices[1], vertices[5], vertices[9]) },
                 { 6, new Triangle(6, 0, vertices[5], vertices[11], vertices[4]) },
                 { 7, new Triangle(7, 0, vertices[11], vertices[10], vertices[2]) },
                 { 8, new Triangle(8, 0, vertices[10], vertices[7], vertices[6]) },
                 { 9, new Triangle(9, 0, vertices[7], vertices[1], vertices[8]) },
-
-                // 5 faces around point 3
                 { 10, new Triangle(10, 0, vertices[3], vertices[9], vertices[4]) },
                 { 11, new Triangle(11, 0, vertices[3], vertices[4], vertices[2]) },
                 { 12, new Triangle(12, 0, vertices[3], vertices[2], vertices[6]) },
                 { 13, new Triangle(13, 0, vertices[3], vertices[6], vertices[8]) },
                 { 14, new Triangle(14, 0, vertices[3], vertices[8], vertices[9]) },
-
-                // 5 adjacent faces
                 { 15, new Triangle(15, 0, vertices[4], vertices[9], vertices[5]) },
                 { 16, new Triangle(16, 0, vertices[2], vertices[4], vertices[11]) },
                 { 17, new Triangle(17, 0, vertices[6], vertices[2], vertices[10]) },
@@ -210,89 +196,70 @@ namespace Decel
         {
             updateMesh = false;
 
-            // if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 1 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 1)
-            // {
-            Dictionary<int, Triangle> temporaryFaces = new Dictionary<int, Triangle>();
-
-            foreach (Triangle triangle in faces.Values)
+            if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 5 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 1)
             {
-                if (!triangle.active) { continue; }
+                Dictionary<int, Triangle> temporaryFaces = new Dictionary<int, Triangle>();
 
-                float distance = (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude;
-
-                for (int i = thresholds.Length - 1; i >= 0; i--)
+                foreach (Triangle triangle in faces.Values)
                 {
-                    if (distance < thresholds[i] * thresholds[i])
+                    if (!triangle.active) { continue; }
+
+                    float distance = (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude;
+
+                    for (int i = thresholds.Length - 1; i >= 0; i--)
                     {
-                        triangle.wantedDepth = i;
-                        break;
+                        if (distance < thresholds[i] * thresholds[i])
+                        {
+                            triangle.wantedDepth = i;
+                            break;
+                        }
                     }
+
+                    temporaryFaces.Add(triangle.index, triangle);
                 }
 
-                // Vector3 v1 = WorldToClipSpace(transform.position + triangle.v1);
-                // Vector3 v2 = WorldToClipSpace(transform.position + triangle.v2);
-                // Vector3 v3 = WorldToClipSpace(transform.position + triangle.v3);
-
-                // float area = 0.5f * Mathf.Abs(v1.x * (v2.y - v3.y) + v2.x * (v3.y - v1.y) + v3.x * (v1.y - v2.y));
-
-                // if (triangle.depth < 7 && area > areaThreshold * (1 + thresholdBuffer))
-                // {
-                //     triangle.wantedDepth = Mathf.Clamp(triangle.depth + 1, 0, 7); // Go deeper if area is large
-                // }
-                // else if (triangle.depth > 0 && area < areaThreshold * (1 - thresholdBuffer))
-                // {
-                //     triangle.wantedDepth = Mathf.Clamp(triangle.depth - 1, 0, 7); // Ascend if area is too small
-                // }
-                // else
-                // {
-                //     triangle.wantedDepth = triangle.depth; // Maintain current depth
-                // }
-
-                temporaryFaces.Add(triangle.index, triangle);
-            }
-
-            foreach (Triangle triangle in temporaryFaces.Values)
-            {
-                if (triangle.depth < triangle.wantedDepth)
+                foreach (Triangle triangle in temporaryFaces.Values)
                 {
-                    RecurseFaceAndDescendants(triangle.index);
+                    if (triangle.depth < triangle.wantedDepth)
+                    {
+                        RecurseFaceAndDescendants(triangle.index);
+                        updateMesh = true;
+                        continue;
+                    }
+
+                    if (triangle.parent != null)
+                    {
+                        if (triangle.parent.d1.depth > triangle.parent.d1.wantedDepth && triangle.parent.d2.depth > triangle.parent.d2.wantedDepth
+                        && triangle.parent.d3.depth > triangle.parent.d3.wantedDepth && triangle.parent.d4.depth > triangle.parent.d4.wantedDepth)
+                        {
+                            AscendFace(triangle.index);
+                            updateMesh = true;
+                            continue;
+                        }
+                    }
+
+                    updateMesh = true;
+                }
+
+                //Pass 2
+                temporaryFaces.Clear();
+                foreach (Triangle triangle in faces.Values)
+                {
+                    if (!triangle.active) { continue; }
+
+                    temporaryFaces.Add(triangle.index, triangle);
+                }
+
+                foreach (Triangle triangle in temporaryFaces.Values)
+                {
+                    Seam(triangle.index);
                     updateMesh = true;
                     continue;
                 }
 
-                if (triangle.parent != null)
-                {
-                    if (triangle.parent.d1.depth > triangle.parent.d1.wantedDepth && triangle.parent.d2.depth > triangle.parent.d2.wantedDepth
-                    && triangle.parent.d3.depth > triangle.parent.d3.wantedDepth && triangle.parent.d4.depth > triangle.parent.d4.wantedDepth)
-                    {
-                        AscendFace(triangle.index);
-                        updateMesh = true;
-                        continue;
-                    }
-                }
-
-                updateMesh = true;
+                previousCameraPosition = cameraTransfrom.position;
+                previousCameraRotation = cameraTransfrom.rotation;
             }
-
-            //Pass 2
-            temporaryFaces.Clear();
-            foreach (Triangle triangle in faces.Values)
-            {
-                if (!triangle.active) { continue; }
-
-                temporaryFaces.Add(triangle.index, triangle);
-            }
-
-            foreach (Triangle triangle in temporaryFaces.Values)
-            {
-                Seam(triangle.index);
-                updateMesh = true;
-                continue;
-            }
-
-            //     previousCameraPosition = cameraTransfrom.position;
-            //     previousCameraRotation = cameraTransfrom.rotation;
-            // }
 
             if (updateMesh == true)
             {
@@ -301,19 +268,13 @@ namespace Decel
             }
         }
 
-        private Vector3 WorldToClipSpace(Vector3 vector)
-        {
-            Vector3 viewSpacePos = mainCamera.worldToCameraMatrix.MultiplyPoint3x4(vector);
-            Vector4 clipSpacePos = mainCamera.projectionMatrix * new Vector4(viewSpacePos.x, viewSpacePos.y, viewSpacePos.z, 1);
-            return clipSpacePos / clipSpacePos.w;
-        }
-
         private void Culling(Triangle triangle, Vector3 cameraPosition)
         {
             bool isFrontFacing, isInFrustum;
-            Plane[] frustumPlanes = GeometryUtility.CalculateFrustumPlanes(mainCamera);
-            isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
+            //Plane[] frustumPlanes = GeometryUtility.CalculateFrustumPlanes(mainCamera);
+            //isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
             isFrontFacing = Vector3.Dot(triangle.normal, MathExtentions.FastNorimalize(cameraPosition - (transform.position + triangle.center))) > 0;
+            isInFrustum = true;
 
             if (isInFrustum && isFrontFacing)
             {
@@ -466,7 +427,6 @@ namespace Decel
 
         private float Height(Vector3 vertex)
         {
-            //return radius * (1 + Noise.GenerateValue(noiseLayer, vertex));
             return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.01f);
         }
 
@@ -491,7 +451,7 @@ namespace Decel
             Triangle triangle = faces[index];
 
             // If the triangle is not visible, or if the triangle is above the target depth, no need to act.
-            if (!triangle.active || triangle.depth <= triangle.depth - 1) { return; }
+            //if (!triangle.active || triangle.depth <= triangle.depth - 1) { return; }
 
             // If the triangle is below the taret depth, set it to invisible.
             triangle.active = false;
@@ -918,6 +878,52 @@ namespace Decel
                 }
             }
             return adjacency;
+        }
+
+        // a1 is always between v1 and v2;
+        // a2 is always between v2 and v3;
+        // a3 is always between v3 and v1.
+        // d1 is always defined by its parent’s v1, a, and c.
+        // d2 is always defined by a, its parent’s v2, and b.
+        // d3 is always defined by c, b, and its parents v3.
+        // d4 is always defined by b, c, and a.
+        private class Triangle
+        {
+            // Remove wantedDepth = depth++ when screenArea added
+            public int index, depth, wantedDepth, seamed;
+            public bool active = true, visible = true;
+            public Triangle parent, a1, a2, a3, d1, d2, d3, d4;
+            public Vector3 v1, v2, v3, center, normal, seam;
+            public Bounds bounds;
+
+            public Triangle(int index, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
+            {
+                this.index = index;
+                this.depth = depth;
+                this.v1 = v1;
+                this.v2 = v2;
+                this.v3 = v3;
+            }
+
+            public Triangle(int index, Triangle parent, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
+            {
+                this.index = index;
+                this.parent = parent;
+                this.depth = depth;
+                this.v1 = v1;
+                this.v2 = v2;
+                this.v3 = v3;
+            }
+
+            public void Initialize()
+            {
+                Vector3 min = Vector3.Min(v1, Vector3.Min(v2, v3));
+                Vector3 max = Vector3.Max(v1, Vector3.Max(v2, v3));
+
+                bounds = new Bounds((min + max) * 0.5f, max - min);
+                center = (v1 + v2 + v3) * 0.3333333f;
+                normal = MathExtentions.FastNorimalize(Vector3.Cross(v2 - v1, v3 - v1));
+            }
         }
     }
 }

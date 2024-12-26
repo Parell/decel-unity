@@ -25,4 +25,9 @@ public class MathExtentions
     {
         return vector * FastInverseSqrt(vector.sqrMagnitude);
     }
+
+    public static float FastDistance(Vector3 vector1, Vector3 vector2)
+    {
+        return 1 / FastInverseSqrt((vector1 - vector2).sqrMagnitude);
+    }
 }
