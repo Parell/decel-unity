@@ -4,8 +4,14 @@ namespace Decel
 {
     public class ExposureManager : MonoBehaviour
     {
-        [SerializeField] private Body starBody;
+        public static ExposureManager Instance;
+        public Body starBody;
         [SerializeField] private Camera localCamera;
+
+        private void Start()
+        {
+            Instance = this;
+        }
 
         private void OnDisable()
         {

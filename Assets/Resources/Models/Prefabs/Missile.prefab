@@ -43670,7 +43670,7 @@ MonoBehaviour:
   timeToLive: 60
   head: {fileID: 4010093971594177060}
   lengthToHead: 6.27
-  damage: 1
+  damage: 10
   bounce: 0
   isThick: 1
   diameter: 5

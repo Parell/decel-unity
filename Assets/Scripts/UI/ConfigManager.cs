@@ -11,6 +11,7 @@ namespace Decel
         [SerializeField] private Toggle fullscreenToggle;
         [SerializeField] private Toggle vsyncToggle;
         [SerializeField] private Dropdown colorBlindDropdown;
+        [SerializeField] private Toggle colorBlindDiffrence;
         [SerializeField] private Slider colorBlindSeveritySlider;
         [SerializeField] private Slider musicSlider;
         [SerializeField] private Slider effectSlider;
@@ -28,6 +29,7 @@ namespace Decel
             resolutionDropdown.onValueChanged.AddListener(Resolution);
             vsyncToggle.onValueChanged.AddListener(Vsync);
             colorBlindDropdown.onValueChanged.AddListener(ColorBlind);
+            colorBlindDiffrence.onValueChanged.AddListener(ColorBlindDiffrence);
             colorBlindSeveritySlider.onValueChanged.AddListener(ColorBlindSeverity);
             voiceSlider.onValueChanged.AddListener(VoicesVolume);
             musicSlider.onValueChanged.AddListener(MusicVolume);
@@ -38,7 +40,6 @@ namespace Decel
 
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
-
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
@@ -51,6 +52,7 @@ namespace Decel
             {
                 ConfigData configData = FileManager.Load<ConfigData>(path);
                 ColorBlind(configData.colorBlind);
+                ColorBlindDiffrence(configData.colorBlindDiffrence);
                 ColorBlindSeverity(configData.colorBlindSeverity);
             }
         }
@@ -100,6 +102,12 @@ namespace Decel
             }
         }
 
+        public void ColorBlindDiffrence(bool value)
+        {
+            if (colorBlindness == null) { return; }
+            colorBlindness.difference = value;
+        }
+
         public void ColorBlindSeverity(float value)
         {
             if (colorBlindness == null) { return; }
@@ -144,6 +152,7 @@ namespace Decel
             configData.fullscreen = true;
             configData.vsync = true;
             configData.colorBlind = 0;
+            configData.colorBlindDiffrence = false;
             configData.colorBlindSeverity = 0.5f;
             configData.musicVolume = 10;
             configData.effectVolume = 10;
@@ -166,6 +175,9 @@ namespace Decel
 
             colorBlindDropdown.value = configData.colorBlind;
             ColorBlind(configData.colorBlind);
+
+            colorBlindDiffrence.isOn = configData.colorBlindDiffrence;
+            ColorBlindDiffrence(configData.colorBlindDiffrence);
 
             colorBlindSeveritySlider.value = configData.colorBlindSeverity;
             ColorBlindSeverity(configData.colorBlindSeverity);
@@ -190,6 +202,7 @@ namespace Decel
             configData.fullscreen = fullscreenToggle.isOn;
             configData.vsync = vsyncToggle.isOn;
             configData.colorBlind = colorBlindDropdown.value;
+            configData.colorBlindDiffrence = colorBlindDiffrence.isOn;
             configData.colorBlindSeverity = colorBlindSeveritySlider.value;
             configData.musicVolume = musicSlider.value;
             configData.effectVolume = effectSlider.value;
@@ -204,6 +217,7 @@ namespace Decel
             public bool fullscreen;
             public bool vsync;
             public int colorBlind;
+            public bool colorBlindDiffrence;
             public float colorBlindSeverity;
             public float musicVolume;
             public float effectVolume;

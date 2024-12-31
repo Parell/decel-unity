@@ -22,8 +22,7 @@ namespace Decel
                     image.color.r,
                     image.color.g,
                     image.color.b,
-                    Mathf.MoveTowards(image.color.a, Mathf.Clamp01(maxDistance - (PhysicsManager.mainBody.rb.position - mainCamera.transform.position).magnitude), Time.deltaTime)
-                    );
+                    Mathf.MoveTowards(image.color.a, Mathf.Clamp01(maxDistance - (PhysicsManager.mainBody.rb.position - mainCamera.transform.position).magnitude), Time.deltaTime));
             }
         }
     }

@@ -29666,7 +29666,7 @@ MonoBehaviour:
     force: 0
   mainThruster:
     isp: 1000000
-    acceleration: 20
+    acceleration: 15
     massFlowRate: 0
     force: 0
   translation: {x: 0, y: 0, z: 0}
@@ -29742,6 +29742,14 @@ MonoBehaviour:
   tapSpeed: 0.3
   fireMissile: 0
   fireLinear: 0
+  recoveryMultiplier: 1
+  recoveryPower: 500
+  maxTemperature: 1000
+  temperature: 0
+  gainedTemperature: 0
+  mainThrusterGain: 100
+  deltaTemperature: 0
+  lossedTemperature: 0
   health: 100
   damageEvents:
     m_PersistentCalls:
@@ -50771,7 +50779,7 @@ Camera:
   m_AllowMSAA: 1
   m_AllowDynamicResolution: 0
   m_ForceIntoRT: 0
-  m_OcclusionCulling: 1
+  m_OcclusionCulling: 0
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
 --- !u!4 &1657516951

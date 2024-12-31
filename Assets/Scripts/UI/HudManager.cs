@@ -10,8 +10,12 @@ namespace Decel
         [SerializeField] private Text velocityText;
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
+        [SerializeField] private Text healthText;
+        [SerializeField] private Slider temperatureSlider;
         private int referenceFrameValue;
         private List<(string text, Body body)> referenceFrames;
+        private Vessel vessel;
+        private Body mainBody;
 
         private void Update()
         {
@@ -19,9 +23,18 @@ namespace Decel
             {
                 if (!PhysicsManager.Instance || !PredictionManager.Instance) { return; }
 
-                Body body = PhysicsManager.mainBody;
-                Body referenceBody = PredictionManager.Instance.referenceFrameBody;
-                var velocity = (referenceBody.bodyData.velocity - body.bodyData.velocity).magnitude;
+                mainBody = PhysicsManager.mainBody;
+                if (vessel == null)
+                {
+                    vessel = mainBody.GetComponent<Vessel>();
+                }
+
+                healthText.text = vessel.Health + "/" + vessel.MaxHealth;
+
+                temperatureSlider.maxValue = vessel.maxTemperature;
+                temperatureSlider.value = vessel.temperature;
+
+                var velocity = (PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity).magnitude;
 
                 timeScaleText.text = "TIME SCALE " + PhysicsManager.timeScale.ToString("###0.0");
 
@@ -49,7 +62,7 @@ namespace Decel
 
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies[i] == PhysicsManager.mainBody || bodies[i].bodyData.type != BodyType.Celestial) { continue; }
+                if (bodies[i] == mainBody || bodies[i].bodyData.type != BodyType.Celestial) { continue; }
 
                 referenceFrames.Add((bodies[i].name.ToUpper(), bodies[i]));
             }
