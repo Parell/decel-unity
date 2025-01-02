@@ -12,6 +12,8 @@ namespace Decel
         private bool isOn;
         [SerializeField] private GameObject lightSource;
         [SerializeField] private AudioSource audioSource;
+        [SerializeField] private bool useShake;
+        [SerializeField] private PerlinShake.Params shakeParams;
         private ParticleSystem particle;
         private ParticleSystem.MinMaxCurve particleData;
         private float maxStartSpeed;
@@ -30,26 +32,6 @@ namespace Decel
             }
         }
 
-        public void StartThruster()
-        {
-            if (!isOn)
-            {
-                if (lightSource)
-                {
-                    lightSource.SetActive(true);
-                }
-                //if (audioSource)
-                //{
-                //    audioSource.Play();
-                //}
-                particle.Play();
-                isOn = true;
-
-                // body.rigidbody.AddTorque(torque);
-                // body.AddForce(transform.TransformVector(force));
-            }
-        }
-
         public void StopThruster()
         {
             if (isOn)
@@ -62,6 +44,10 @@ namespace Decel
                 //{
                 //    audioSource.Stop();
                 //}
+                if (useShake)
+                {
+                    CameraShaker.Shake(new PerlinShake(shakeParams, 1));
+                }
                 particle.Stop();
                 isOn = false;
             }
@@ -79,6 +65,10 @@ namespace Decel
                 //{
                 //    audioSource.Play();
                 //}
+                if (useShake)
+                {
+                    CameraShaker.Shake(new PerlinShake(shakeParams, 1));
+                }
 
                 particleData.constant = maxStartSpeed * throttle * PhysicsManager.timeScale;
                 particle.Play();

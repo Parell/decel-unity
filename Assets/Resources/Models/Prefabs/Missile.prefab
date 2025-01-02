@@ -52,6 +52,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &7334511208875977166
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -4876,6 +4894,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &5533909498215642950
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -9700,6 +9736,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &6909369512301650648
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -14524,6 +14578,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &2046432780067720443
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -19378,6 +19450,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &6351727407428949900
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -24202,6 +24292,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &8130939986418404197
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -29107,6 +29215,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &6929942676903033913
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -33931,6 +34057,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &5706495559797831760
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -38755,6 +38899,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &5964808282885142361
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -43670,7 +43832,8 @@ MonoBehaviour:
   timeToLive: 60
   head: {fileID: 4010093971594177060}
   lengthToHead: 6.27
-  damage: 10
+  damage: 20
+  impactPower: 10
   bounce: 0
   isThick: 1
   diameter: 5
@@ -43755,23 +43918,6 @@ MonoBehaviour:
   maxTorqueSaturation: {x: 0, y: 0, z: 0}
   minTorqueSaturation: {x: 0, y: 0, z: 0}
   thrusterOcclusionDistance: 1000
-  mainThrusterShakeParams:
-    strength:
-      position: {x: 0, y: 0, z: 0}
-      eulerAngles: {x: 2, y: 2, z: 0.8}
-    noiseModes:
-    - freq: 12
-      amplitude: 1
-    envelope:
-      attack: 10
-      sustain: 0
-      decay: 1
-      degree: 2
-    attenuation:
-      clippingDistance: 10
-      falloffScale: 50
-      falloffDegree: 1
-      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!114 &-2832195903045920406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43844,6 +43990,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &4691248265055594390
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -48668,6 +48832,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &8138916681967388454
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -53573,6 +53755,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &2695967334994912025
 ParticleSystem:
   m_ObjectHideFlags: 0
@@ -58522,6 +58722,24 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   lightSource: {fileID: 0}
   audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 2, y: 2, z: 0.8}
+    noiseModes:
+    - freq: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
 --- !u!198 &7485304684359667650
 ParticleSystem:
   m_ObjectHideFlags: 0

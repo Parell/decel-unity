@@ -1,17 +1,17 @@
 Vertical slice 1
-- Gun camera shake
-- Projectile knockback
-- Explosion knockback
-- Camera shake on projectile hit
+- Scale indicators at distance
+- Impact damage
+- Fix CubeSphere triangle neighbor updating https://www.osti.gov/servlets/purl/632827
+- Add vertex morphing (bottom of page 6) https://www.osti.gov/servlets/purl/632827
+
 - Fix guns shooting at spawned missiles / missiles spawned at zero and moved
 - Fix missile explosion happening on destruction / missiles spawned at zero and moved
+
 - Laser, explosion on hit
-- Add a collider to the explosion and add a damager script for splash damage.
-- Distance, velocity, name, velocity line billboard
 - Distant object system flares
-- Station keeping
-- Enemy AI pathfinding
-- Enemy AI combat
+- AI Station keeping
+- AI pathfinding
+- AI combat
 - Text typer utilities
 - Quest status UI
 - Atmosphere
@@ -19,17 +19,16 @@ Vertical slice 1
 - Shatterer destruction
 - Gun main thruster for orion drive
 - Thruster dynamic mesh like waterfall mod, with reflection for dust
-- Temperature system
-- Fix CubeSphere triangle order for binary trees
 - Make damaged version of ships
-- Docking
 Vertical slice 2
+- Docking
 - Multithreader Physics.BakeMesh
 - Camera based heightmaps add to noise
 - Clouds
 - Rentry
 - Click to zoom out to orbital view
 - Gpu line drawing
+- Remove if triangle.active and triangle.visible and continue, This causes branching, instead store visable and active in seperate lists and change on the fly
 
 
     // better normaization for cube sphere.

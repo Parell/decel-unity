@@ -11,7 +11,7 @@ namespace Decel
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
         [SerializeField] private Text healthText;
-        [SerializeField] private Slider temperatureSlider;
+        [SerializeField] private Slider healthSlider;
         private int referenceFrameValue;
         private List<(string text, Body body)> referenceFrames;
         private Vessel vessel;
@@ -30,13 +30,12 @@ namespace Decel
                 }
 
                 healthText.text = vessel.Health + "/" + vessel.MaxHealth;
-
-                temperatureSlider.maxValue = vessel.maxTemperature;
-                temperatureSlider.value = vessel.temperature;
+                healthSlider.maxValue = vessel.MaxHealth;
+                healthSlider.value = vessel.Health;
 
                 var velocity = (PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity).magnitude;
 
-                timeScaleText.text = "TIME SCALE " + PhysicsManager.timeScale.ToString("###0.0");
+                timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
 
                 if (velocity >= 1000) { velocityText.text = (velocity / 1000).ToString("###0.00 km/s"); }
                 else { velocityText.text = velocity.ToString("###0.0 m/s"); }

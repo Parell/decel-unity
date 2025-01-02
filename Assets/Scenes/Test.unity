@@ -218,6 +218,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cb43aff3f8c86f49968e07312dc9ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  testIndex: 7
   radius: 50
   thresholds:
   - 8000

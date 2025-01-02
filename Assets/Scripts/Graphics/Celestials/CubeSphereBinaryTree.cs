@@ -62,26 +62,20 @@ namespace Decel
                 { 7, MathExtentions.FastNorimalize(new Vector3(1, 1, 1)) }
             };
 
-            // Triangles in wrong order
-            faces = new Dictionary<int, Triangle>
+            faces = new Dictionary<int, Triangle> // Front(0,1) Back(2,3) Left(4,5) Right(6,7) Top(8,9) Bottom(10,11)
             {
-                { 0, new Triangle(0, 0, vertices[2], vertices[1], vertices[0]) },
-                { 1, new Triangle(1, 0, vertices[3], vertices[1], vertices[2]) },
-
-                { 2, new Triangle(2, 0, vertices[4], vertices[5], vertices[6]) },
-                { 3, new Triangle(3, 0, vertices[6], vertices[5], vertices[7]) },
-
-                { 4, new Triangle(4, 0, vertices[4], vertices[2], vertices[0]) },
-                { 5, new Triangle(5, 0, vertices[4], vertices[6], vertices[2]) },
-
+                { 0, new Triangle(0, 0, vertices[0], vertices[2], vertices[3]) },
+                { 1, new Triangle(1, 0, vertices[3], vertices[1], vertices[0]) },
+                { 2, new Triangle(2, 0, vertices[6], vertices[5], vertices[7]) },
+                { 3, new Triangle(3, 0, vertices[4], vertices[5], vertices[6]) },
+                { 4, new Triangle(4, 0, vertices[6], vertices[2], vertices[0]) },
+                { 5, new Triangle(5, 0, vertices[0], vertices[4], vertices[6]) },
                 { 6, new Triangle(6, 0, vertices[1], vertices[3], vertices[5]) },
                 { 7, new Triangle(7, 0, vertices[3], vertices[7], vertices[5]) },
-
                 { 8, new Triangle(8, 0, vertices[6], vertices[3], vertices[2]) },
                 { 9, new Triangle(9, 0, vertices[6], vertices[7], vertices[3]) },
-
-                { 10, new Triangle(10, 0, vertices[0], vertices[1], vertices[4]) },
-                { 11, new Triangle(11, 0, vertices[1], vertices[5], vertices[4]) }
+                { 10, new Triangle(10, 0, vertices[5], vertices[4], vertices[0]) },
+                { 11, new Triangle(11, 0, vertices[1], vertices[5], vertices[0]) }
             };
 
             foreach (var triangle in faces.Values)
@@ -91,65 +85,111 @@ namespace Decel
                 triangle.v3 *= Height(triangle.v3);
                 triangle.Initialize();
             }
+
+            faces[0].baseNeighbor = faces[1];
+            faces[0].leftNeighbor = faces[4];
+            faces[0].rightNeighbor = faces[8];
+
+            faces[1].baseNeighbor = faces[0];
+            faces[1].leftNeighbor = faces[6];
+            faces[1].rightNeighbor = faces[11];
+
+            faces[2].baseNeighbor = faces[3];
+            faces[2].leftNeighbor = faces[7];
+            faces[2].rightNeighbor = faces[9];
+
+            faces[3].baseNeighbor = faces[2];
+            faces[3].leftNeighbor = faces[5];
+            faces[3].rightNeighbor = faces[10];
+
+            faces[4].baseNeighbor = faces[5];
+            faces[4].leftNeighbor = faces[8];
+            faces[4].rightNeighbor = faces[0];
+
+            faces[5].baseNeighbor = faces[4];
+            faces[5].leftNeighbor = faces[10];
+            faces[5].rightNeighbor = faces[3];
+
+            faces[6].baseNeighbor = faces[7];
+            faces[6].leftNeighbor = faces[11];
+            faces[6].rightNeighbor = faces[1];
+
+            faces[7].baseNeighbor = faces[6];
+            faces[7].leftNeighbor = faces[9];
+            faces[7].rightNeighbor = faces[2];
+
+            faces[8].baseNeighbor = faces[9];
+            faces[8].leftNeighbor = faces[0];
+            faces[8].rightNeighbor = faces[4];
+
+            faces[9].baseNeighbor = faces[8];
+            faces[9].leftNeighbor = faces[2];
+            faces[9].rightNeighbor = faces[7];
+
+            faces[10].baseNeighbor = faces[11];
+            faces[10].leftNeighbor = faces[3];
+            faces[10].rightNeighbor = faces[5];
+
+            faces[11].baseNeighbor = faces[10];
+            faces[11].leftNeighbor = faces[1];
+            faces[11].rightNeighbor = faces[6];
         }
 
-        // private void Update()
-        // {
-        //     updateMesh = false;
+        private void Update()
+        {
+            updateMesh = false;
 
-        //     if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 5 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 5)
-        //     {
-        //         List<Triangle> trianglesToProcess = new List<Triangle>(faces.Values.Count);
+            if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 5 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 5)
+            {
+                List<Triangle> trianglesToProcess = new List<Triangle>(faces.Values.Count);
 
-        //         foreach (Triangle triangle in faces.Values)
-        //         {
-        //             if (!triangle.active) { continue; }
+                foreach (Triangle triangle in faces.Values)
+                {
+                    if (!triangle.active) { continue; }
+                    triangle.wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude, 0, thresholds.Length - 1);
+                    if (triangle.visible) { trianglesToProcess.Add(triangle); }
+                }
 
-        //             float distanceSqr = (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude;
-        //             triangle.wantedDepth = FindThresholdIndexRecursive(thresholds, distanceSqr, 0, thresholds.Length - 1);
+                foreach (Triangle triangle in trianglesToProcess)
+                {
+                    if (triangle.depth < triangle.wantedDepth)
+                    {
+                        RecurseFace(triangle.index);
+                    }
+                    else if (triangle.parent != null)
+                    {
+                        if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
+                        {
+                            AscendFace(triangle.index);
+                        }
+                    }
+                    updateMesh = true;
+                }
 
-        //             if (triangle.visible) { trianglesToProcess.Add(triangle); }
-        //         }
+                previousCameraPosition = cameraTransfrom.position;
+                previousCameraRotation = cameraTransfrom.rotation;
+            }
 
-        //         foreach (Triangle triangle in trianglesToProcess)
-        //         {
-        //             if (triangle.depth < triangle.wantedDepth)
-        //             {
-        //                 RecurseFace(triangle.index);
-        //             }
-        //             else if (triangle.parent != null)
-        //             {
-        //                 if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
-        //                 {
-        //                     AscendFace(triangle.index);
-        //                 }
-        //             }
-        //             updateMesh = true;
-        //         }
+            // foreach (Triangle triangle in faces.Values)
+            // {
+            //     if (!triangle.active) { continue; }
+            //     if (triangle.baseNeighbor == null) { continue; }
 
-        //         previousCameraPosition = cameraTransfrom.position;
-        //         previousCameraRotation = cameraTransfrom.rotation;
-        //     }
+            //     var position = transform.position + triangle.center;
+            //     Debug.DrawLine(position, position + triangle.normal * 2, Color.red);
 
-        // foreach (Triangle triangle in faces.Values)
-        // {
-        //     if (!triangle.active) { continue; }
+            //     position = transform.position + triangle.baseNeighbor.center;
+            //     Debug.DrawLine(position, position + triangle.baseNeighbor.normal * 5, Color.blue);
+            // }
 
-        //     var pos = transform.position + triangle.center;
-        //     Debug.DrawRay(pos, triangle.normal * 5, Color.red);
+            if (updateMesh == true)
+            {
+                GetMeshData();
+                CreateMesh();
+            }
+        }
 
-        //     pos = transform.position + triangle.a1.center;
-        //     Debug.DrawRay(pos, triangle.normal * 5, Color.green);
-        // }
-
-        //             if (updateMesh == true)
-        //             {
-        //                 GetMeshData();
-        //         CreateMesh();
-        //     }
-        // }
-
-        private int FindThresholdIndexRecursive(float[] thresholds, float distanceSqr, int top, int bottom)
+        private int FindWantedDepth(float[] thresholds, float distanceSqr, int top, int bottom)
         {
             if (top > bottom)
             {
@@ -161,11 +201,11 @@ namespace Decel
 
             if (distanceSqr >= midThresholdSqr)
             {
-                return FindThresholdIndexRecursive(thresholds, distanceSqr, top, mid - 1);
+                return FindWantedDepth(thresholds, distanceSqr, top, mid - 1);
             }
             else
             {
-                return FindThresholdIndexRecursive(thresholds, distanceSqr, mid + 1, bottom);
+                return FindWantedDepth(thresholds, distanceSqr, mid + 1, bottom);
             }
         }
 
@@ -300,7 +340,18 @@ namespace Decel
             faces.Add(leftTriangle.index, leftTriangle);
             faces.Add(rightTriangle.index, rightTriangle);
 
+            //Check if left and right child are consistenly left or right <-- probably the issue
+            //Must update neighbors children
+
             //Update neighbors
+            // leftTriangle.baseNeighbor = leftTriangle.parent.leftNeighbor.rightChild;
+            // leftTriangle.leftNeighbor = leftTriangle.parent.rightChild;
+            // leftTriangle.rightNeighbor = leftTriangle.parent.baseNeighbor.rightChild;
+
+            // rightTriangle.baseNeighbor = rightTriangle.parent.rightNeighbor.leftChild;
+            // rightTriangle.leftNeighbor = rightTriangle.parent.baseNeighbor.leftChild;
+            // rightTriangle.rightNeighbor = rightTriangle.parent.leftChild;
+
 
             triangle.active = false;
             triangle.visible = false;
@@ -315,7 +366,7 @@ namespace Decel
         {
             public int index, depth, wantedDepth;
             public bool active, visible;
-            public Triangle parent, leftChild, rightChild, a1, a2, a3;
+            public Triangle parent, leftChild, rightChild, baseNeighbor, leftNeighbor, rightNeighbor;
             public Vector3 v1, v2, v3, center, normal;
             public Bounds bounds;
 

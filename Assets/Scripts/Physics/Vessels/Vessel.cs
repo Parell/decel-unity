@@ -17,6 +17,7 @@ namespace Decel
         private float lastTapTime;
         private Transform cameraTransform;
         private Mover mover;
+        [SerializeField] private PerlinShake.Params hitShakeParams;
 
         // [SerializeField] private float recoveryPower = 500;
         // public float maxTemperature;
@@ -193,12 +194,17 @@ namespace Decel
             Health = MaxHealth;
         }
 
-        public void Damage(int amount)
+        public void Damage(int amount) // Pass in damage type
         {
             if (Health != 0)
             {
                 Health -= amount;
                 Health = Mathf.Clamp(Health, 0, MaxHealth);
+
+                if (isPlayer)
+                {
+                    CameraShaker.Shake(new PerlinShake(hitShakeParams, 1));
+                }
 
                 if (Health <= 0)
                 {

@@ -18,6 +18,7 @@ namespace Decel
         [SerializeField] private float lengthToHead = 1f;
         [Header("Collisions")]
         [SerializeField] private int damage = 1;
+        [SerializeField] private int impactPower;
         [SerializeField] private bool bounce;
         [SerializeField] private bool isThick;
         [SerializeField] private float diameter = 1f;
@@ -192,6 +193,10 @@ namespace Decel
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
+            if (impactPower > 0)
+            {
+                hitInfo.rigidbody.AddForceAtPosition(MathExtentions.FastNorimalize(body.rb.velocity) * impactPower * 1000, hitInfo.point, ForceMode.Impulse);
+            }
             if (hitInfo.transform.TryGetComponent(out IDamageable hit))
             {
                 hit.Damage(damage);

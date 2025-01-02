@@ -180,7 +180,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &6193520595012406751
 Transform:
   m_ObjectHideFlags: 0
@@ -272,11 +272,28 @@ MonoBehaviour:
   isSequentialFiring: 0
   firePoints:
   - {fileID: 1503358541828377624}
-  recoilLength: 0.3
-  recoilRecoverSpeed: 1
+  recoilLength: 0.5
+  recoilRecoverSpeed: 10
   recoilingBarrels:
   - {fileID: 6978321925535059334}
-  bulletPrefab: {fileID: 872040399451420079, guid: b3f6ab7004b6321449cb4500ba50fd44, type: 3}
+  shakeParams:
+    strength:
+      position: {x: 0.25, y: 0.25, z: 0.25}
+      eulerAngles: {x: 0, y: 0, z: 0}
+    noiseModes:
+    - freq: 20
+      amplitude: 0.25
+    envelope:
+      attack: 100
+      sustain: 10
+      decay: 1
+      degree: 0
+    attenuation:
+      clippingDistance: 0
+      falloffScale: 500
+      falloffDegree: 0
+      axesMultiplier: {x: 1, y: 1, z: 1}
+  bulletPrefab: {fileID: 872040399451420079, guid: 5cd5d63b4d2328d4a9594b676e40b1bd, type: 3}
   muzzleFlashPrefab: {fileID: 0}
   isFiring: 0
   ignoreOwnRigidbody: 1

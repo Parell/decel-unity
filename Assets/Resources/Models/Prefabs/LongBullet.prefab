@@ -190,7 +190,7 @@ GameObject:
   - component: {fileID: 3264090851633551014}
   - component: {fileID: 872040399451420079}
   m_Layer: 0
-  m_Name: LinearBullet
+  m_Name: LongBullet
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -302,7 +302,8 @@ MonoBehaviour:
   timeToLive: 10
   head: {fileID: 5755879126668626592}
   lengthToHead: 6
-  damage: 1
+  damage: 40
+  impactPower: 10
   bounce: 1
   isThick: 1
   diameter: 4
