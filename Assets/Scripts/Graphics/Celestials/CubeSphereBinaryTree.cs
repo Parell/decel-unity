@@ -23,8 +23,6 @@ namespace Decel
         private Quaternion previousCameraRotation;
         private Camera mainCamera;
 
-        private Dictionary<(Vector3, Vector3), Triangle> edgeMap = new Dictionary<(Vector3, Vector3), Triangle>();
-
         private FastNoiseLite noise;
 
         private void Start()
@@ -86,53 +84,53 @@ namespace Decel
                 triangle.Initialize();
             }
 
-            faces[0].baseNeighbor = faces[1];
-            faces[0].leftNeighbor = faces[4];
-            faces[0].rightNeighbor = faces[8];
+            // faces[0].baseNeighbor = faces[1];
+            // faces[0].leftNeighbor = faces[4];
+            // faces[0].rightNeighbor = faces[8];
 
-            faces[1].baseNeighbor = faces[0];
-            faces[1].leftNeighbor = faces[6];
-            faces[1].rightNeighbor = faces[11];
+            // faces[1].baseNeighbor = faces[0];
+            // faces[1].leftNeighbor = faces[6];
+            // faces[1].rightNeighbor = faces[11];
 
-            faces[2].baseNeighbor = faces[3];
-            faces[2].leftNeighbor = faces[7];
-            faces[2].rightNeighbor = faces[9];
+            // faces[2].baseNeighbor = faces[3];
+            // faces[2].leftNeighbor = faces[7];
+            // faces[2].rightNeighbor = faces[9];
 
-            faces[3].baseNeighbor = faces[2];
-            faces[3].leftNeighbor = faces[5];
-            faces[3].rightNeighbor = faces[10];
+            // faces[3].baseNeighbor = faces[2];
+            // faces[3].leftNeighbor = faces[5];
+            // faces[3].rightNeighbor = faces[10];
 
-            faces[4].baseNeighbor = faces[5];
-            faces[4].leftNeighbor = faces[8];
-            faces[4].rightNeighbor = faces[0];
+            // faces[4].baseNeighbor = faces[5];
+            // faces[4].leftNeighbor = faces[8];
+            // faces[4].rightNeighbor = faces[0];
 
-            faces[5].baseNeighbor = faces[4];
-            faces[5].leftNeighbor = faces[10];
-            faces[5].rightNeighbor = faces[3];
+            // faces[5].baseNeighbor = faces[4];
+            // faces[5].leftNeighbor = faces[10];
+            // faces[5].rightNeighbor = faces[3];
 
-            faces[6].baseNeighbor = faces[7];
-            faces[6].leftNeighbor = faces[11];
-            faces[6].rightNeighbor = faces[1];
+            // faces[6].baseNeighbor = faces[7];
+            // faces[6].leftNeighbor = faces[11];
+            // faces[6].rightNeighbor = faces[1];
 
-            faces[7].baseNeighbor = faces[6];
-            faces[7].leftNeighbor = faces[9];
-            faces[7].rightNeighbor = faces[2];
+            // faces[7].baseNeighbor = faces[6];
+            // faces[7].leftNeighbor = faces[9];
+            // faces[7].rightNeighbor = faces[2];
 
-            faces[8].baseNeighbor = faces[9];
-            faces[8].leftNeighbor = faces[0];
-            faces[8].rightNeighbor = faces[4];
+            // faces[8].baseNeighbor = faces[9];
+            // faces[8].leftNeighbor = faces[0];
+            // faces[8].rightNeighbor = faces[4];
 
-            faces[9].baseNeighbor = faces[8];
-            faces[9].leftNeighbor = faces[2];
-            faces[9].rightNeighbor = faces[7];
+            // faces[9].baseNeighbor = faces[8];
+            // faces[9].leftNeighbor = faces[2];
+            // faces[9].rightNeighbor = faces[7];
 
-            faces[10].baseNeighbor = faces[11];
-            faces[10].leftNeighbor = faces[3];
-            faces[10].rightNeighbor = faces[5];
+            // faces[10].baseNeighbor = faces[11];
+            // faces[10].leftNeighbor = faces[3];
+            // faces[10].rightNeighbor = faces[5];
 
-            faces[11].baseNeighbor = faces[10];
-            faces[11].leftNeighbor = faces[1];
-            faces[11].rightNeighbor = faces[6];
+            // faces[11].baseNeighbor = faces[10];
+            // faces[11].leftNeighbor = faces[1];
+            // faces[11].rightNeighbor = faces[6];
         }
 
         private void Update()
@@ -169,18 +167,6 @@ namespace Decel
                 previousCameraPosition = cameraTransfrom.position;
                 previousCameraRotation = cameraTransfrom.rotation;
             }
-
-            // foreach (Triangle triangle in faces.Values)
-            // {
-            //     if (!triangle.active) { continue; }
-            //     if (triangle.baseNeighbor == null) { continue; }
-
-            //     var position = transform.position + triangle.center;
-            //     Debug.DrawLine(position, position + triangle.normal * 2, Color.red);
-
-            //     position = transform.position + triangle.baseNeighbor.center;
-            //     Debug.DrawLine(position, position + triangle.baseNeighbor.normal * 5, Color.blue);
-            // }
 
             if (updateMesh == true)
             {
@@ -307,51 +293,44 @@ namespace Decel
             float edge2 = (triangle.v2 - triangle.v3).sqrMagnitude;
             float edge3 = (triangle.v3 - triangle.v1).sqrMagnitude;
 
-            Triangle leftTriangle, rightTriangle;
+            Triangle leftChild, rightChild;
 
-            if (edge1 >= edge2 && edge1 >= edge3)
+            if (edge2 >= edge1 && edge2 >= edge3)
             {
-                Vector3 midpoint = (triangle.v1 + triangle.v2) * 0.5f;
-                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftTriangle = new Triangle(faces.Count, triangle, nextDepth, triangle.v1, midpoint, triangle.v3);
-                rightTriangle = new Triangle(faces.Count + 1, triangle, nextDepth, midpoint, triangle.v2, triangle.v3);
-            }
-            else if (edge2 >= edge1 && edge2 >= edge3)
-            {
+                Debug.Log(2);
                 Vector3 midpoint = (triangle.v2 + triangle.v3) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftTriangle = new Triangle(faces.Count, triangle, nextDepth, triangle.v2, midpoint, triangle.v1);
-                rightTriangle = new Triangle(faces.Count + 1, triangle, nextDepth, midpoint, triangle.v3, triangle.v1);
+                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v1, triangle.v2, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v3, triangle.v1, midpoint);
+            }
+            else if (edge3 >= edge1 && edge3 >= edge2)
+            {
+                Debug.Log(3);
+                Vector3 midpoint = (triangle.v3 + triangle.v1) * 0.5f;
+                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
+                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v2, triangle.v3, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v1, triangle.v2, midpoint);
             }
             else
             {
-                Vector3 midpoint = (triangle.v3 + triangle.v1) * 0.5f;
+                Debug.Log(1);
+                Vector3 midpoint = (triangle.v1 + triangle.v2) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftTriangle = new Triangle(faces.Count, triangle, nextDepth, triangle.v3, midpoint, triangle.v2);
-                rightTriangle = new Triangle(faces.Count + 1, triangle, nextDepth, midpoint, triangle.v1, triangle.v2);
+                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v3, triangle.v1, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v2, triangle.v3, midpoint);
             }
 
-            leftTriangle.Initialize();
-            rightTriangle.Initialize();
+            triangle.leftChild = leftChild;
+            triangle.rightChild = rightChild;
 
-            triangle.leftChild = leftTriangle;
-            triangle.rightChild = rightTriangle;
+            leftChild.Initialize();
+            rightChild.Initialize();
 
-            faces.Add(leftTriangle.index, leftTriangle);
-            faces.Add(rightTriangle.index, rightTriangle);
+            leftChild.parent = triangle;
+            rightChild.parent = triangle;
 
-            //Check if left and right child are consistenly left or right <-- probably the issue
-            //Must update neighbors children
-
-            //Update neighbors
-            // leftTriangle.baseNeighbor = leftTriangle.parent.leftNeighbor.rightChild;
-            // leftTriangle.leftNeighbor = leftTriangle.parent.rightChild;
-            // leftTriangle.rightNeighbor = leftTriangle.parent.baseNeighbor.rightChild;
-
-            // rightTriangle.baseNeighbor = rightTriangle.parent.rightNeighbor.leftChild;
-            // rightTriangle.leftNeighbor = rightTriangle.parent.baseNeighbor.leftChild;
-            // rightTriangle.rightNeighbor = rightTriangle.parent.leftChild;
-
+            faces.Add(leftChild.index, leftChild);
+            faces.Add(rightChild.index, rightChild);
 
             triangle.active = false;
             triangle.visible = false;
@@ -366,7 +345,7 @@ namespace Decel
         {
             public int index, depth, wantedDepth;
             public bool active, visible;
-            public Triangle parent, leftChild, rightChild, baseNeighbor, leftNeighbor, rightNeighbor;
+            public Triangle parent, leftChild, rightChild;
             public Vector3 v1, v2, v3, center, normal;
             public Bounds bounds;
 
