@@ -63,6 +63,22 @@ Vertical slice 2
     //     triangle.wantedDepth = triangle.depth; // Maintain current depth
     // } 
 
+            // private void Culling(Triangle triangle, Vector3 cameraPosition, Plane[] frustumPlanes)
+        // {
+                                // Culling criteria: Only split if inside frustrum, Merge outside as much as possible
+
+        //     triangle.visible = false;
+
+        //     bool isFrontFacing = Vector3.Dot(triangle.normal, cameraPosition - (transform.position + triangle.center)) > 0;
+
+        //     Vector3 center = triangle.bounds.center;
+        //     triangle.bounds.center += transform.position;
+        //     bool isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
+        //     triangle.bounds.center = center;
+
+        //     triangle.visible = isFrontFacing && isInFrustum;
+        // }
+
     // Once bitmasking is implimented, get lower depths to decide culling to reduce face culling cost, use equation in screenshot folder.
 
     //         Vector2[] uvs = new Vector2[vertices.Count];

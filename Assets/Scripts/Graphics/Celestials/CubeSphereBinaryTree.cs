@@ -62,18 +62,18 @@ namespace Decel
 
             faces = new Dictionary<int, Triangle> // Front(0,1) Back(2,3) Left(4,5) Right(6,7) Top(8,9) Bottom(10,11)
             {
-                { 0, new Triangle(0, 0, vertices[0], vertices[2], vertices[3]) },
-                { 1, new Triangle(1, 0, vertices[3], vertices[1], vertices[0]) },
-                { 2, new Triangle(2, 0, vertices[6], vertices[5], vertices[7]) },
-                { 3, new Triangle(3, 0, vertices[4], vertices[5], vertices[6]) },
-                { 4, new Triangle(4, 0, vertices[6], vertices[2], vertices[0]) },
-                { 5, new Triangle(5, 0, vertices[0], vertices[4], vertices[6]) },
-                { 6, new Triangle(6, 0, vertices[1], vertices[3], vertices[5]) },
-                { 7, new Triangle(7, 0, vertices[3], vertices[7], vertices[5]) },
-                { 8, new Triangle(8, 0, vertices[6], vertices[3], vertices[2]) },
-                { 9, new Triangle(9, 0, vertices[6], vertices[7], vertices[3]) },
-                { 10, new Triangle(10, 0, vertices[5], vertices[4], vertices[0]) },
-                { 11, new Triangle(11, 0, vertices[1], vertices[5], vertices[0]) }
+                { 0, new Triangle(0, null, 0, vertices[0], vertices[2], vertices[3]) },
+                { 1, new Triangle(1, null, 0, vertices[3], vertices[1], vertices[0]) },
+                { 2, new Triangle(2, null, 0, vertices[6], vertices[5], vertices[7]) },
+                { 3, new Triangle(3, null, 0, vertices[4], vertices[5], vertices[6]) },
+                { 4, new Triangle(4, null, 0, vertices[6], vertices[2], vertices[0]) },
+                { 5, new Triangle(5, null, 0, vertices[0], vertices[4], vertices[6]) },
+                { 6, new Triangle(6, null, 0, vertices[1], vertices[3], vertices[5]) },
+                { 7, new Triangle(7, null, 0, vertices[3], vertices[7], vertices[5]) },
+                { 8, new Triangle(8, null, 0, vertices[6], vertices[3], vertices[2]) },
+                { 9, new Triangle(9, null, 0, vertices[6], vertices[7], vertices[3]) },
+                { 10, new Triangle(10, null, 0, vertices[5], vertices[4], vertices[0]) },
+                { 11, new Triangle(11, null, 0, vertices[1], vertices[5], vertices[0]) }
             };
 
             foreach (var triangle in faces.Values)
@@ -83,54 +83,6 @@ namespace Decel
                 triangle.v3 *= Height(triangle.v3);
                 triangle.Initialize();
             }
-
-            // faces[0].baseNeighbor = faces[1];
-            // faces[0].leftNeighbor = faces[4];
-            // faces[0].rightNeighbor = faces[8];
-
-            // faces[1].baseNeighbor = faces[0];
-            // faces[1].leftNeighbor = faces[6];
-            // faces[1].rightNeighbor = faces[11];
-
-            // faces[2].baseNeighbor = faces[3];
-            // faces[2].leftNeighbor = faces[7];
-            // faces[2].rightNeighbor = faces[9];
-
-            // faces[3].baseNeighbor = faces[2];
-            // faces[3].leftNeighbor = faces[5];
-            // faces[3].rightNeighbor = faces[10];
-
-            // faces[4].baseNeighbor = faces[5];
-            // faces[4].leftNeighbor = faces[8];
-            // faces[4].rightNeighbor = faces[0];
-
-            // faces[5].baseNeighbor = faces[4];
-            // faces[5].leftNeighbor = faces[10];
-            // faces[5].rightNeighbor = faces[3];
-
-            // faces[6].baseNeighbor = faces[7];
-            // faces[6].leftNeighbor = faces[11];
-            // faces[6].rightNeighbor = faces[1];
-
-            // faces[7].baseNeighbor = faces[6];
-            // faces[7].leftNeighbor = faces[9];
-            // faces[7].rightNeighbor = faces[2];
-
-            // faces[8].baseNeighbor = faces[9];
-            // faces[8].leftNeighbor = faces[0];
-            // faces[8].rightNeighbor = faces[4];
-
-            // faces[9].baseNeighbor = faces[8];
-            // faces[9].leftNeighbor = faces[2];
-            // faces[9].rightNeighbor = faces[7];
-
-            // faces[10].baseNeighbor = faces[11];
-            // faces[10].leftNeighbor = faces[3];
-            // faces[10].rightNeighbor = faces[5];
-
-            // faces[11].baseNeighbor = faces[10];
-            // faces[11].leftNeighbor = faces[1];
-            // faces[11].rightNeighbor = faces[6];
         }
 
         private void Update()
@@ -145,11 +97,13 @@ namespace Decel
                 {
                     if (!triangle.active) { continue; }
                     triangle.wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + triangle.center)).sqrMagnitude, 0, thresholds.Length - 1);
-                    if (triangle.visible) { trianglesToProcess.Add(triangle); }
+                    trianglesToProcess.Add(triangle);
                 }
 
                 foreach (Triangle triangle in trianglesToProcess)
                 {
+                    if (!triangle.active) { continue; }
+
                     if (triangle.depth < triangle.wantedDepth)
                     {
                         RecurseFace(triangle.index);
@@ -210,16 +164,7 @@ namespace Decel
             {
                 if (!triangle.active) { continue; }
 
-                if (culling)
-                {
-                    Culling(triangle, cameraTransfrom.position, frustumPlanes);
-                }
-                else
-                {
-                    triangle.visible = true;
-                }
-
-                if (!triangle.visible) { continue; }
+                if (culling) { }
 
                 vertices.Add(triangle.v1);
                 vertices.Add(triangle.v2);
@@ -232,8 +177,59 @@ namespace Decel
                 triangles.Add(triangleIndex * 3);
                 triangles.Add(triangleIndex * 3 + 1);
                 triangles.Add(triangleIndex * 3 + 2);
-
                 triangleIndex++;
+
+                // Add flanges if necessary
+                if (triangle.parent != null)
+                {
+                    Vector3 v1, v2;
+
+                    if (triangle.edge == 0)
+                    {
+                        v1 = triangle.parent.v1;
+                        v2 = triangle.parent.v2;
+                    }
+                    else if (triangle.edge == 1)
+                    {
+                        v1 = triangle.parent.v2;
+                        v2 = triangle.parent.v3;
+                    }
+                    else
+                    {
+                        v1 = triangle.parent.v3;
+                        v2 = triangle.parent.v1;
+                    }
+
+                    Vector3 flangeMidpoint = (v1 + v2) * 0.5f;
+
+                    // First flange triangle
+                    vertices.Add(triangle.splitMidpoint);
+                    vertices.Add(v1);
+                    vertices.Add(flangeMidpoint);
+
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+
+                    triangles.Add(triangleIndex * 3);
+                    triangles.Add(triangleIndex * 3 + 1);
+                    triangles.Add(triangleIndex * 3 + 2);
+                    triangleIndex++;
+
+                    // Second flange triangle
+                    vertices.Add(flangeMidpoint);
+                    vertices.Add(v2);
+                    vertices.Add(triangle.splitMidpoint);
+
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+
+                    triangles.Add(triangleIndex * 3);
+                    triangles.Add(triangleIndex * 3 + 1);
+                    triangles.Add(triangleIndex * 3 + 2);
+                    triangleIndex++;
+                }
             }
         }
 
@@ -246,94 +242,71 @@ namespace Decel
             //meshCollider.sharedMesh = mesh;
         }
 
-        private void Culling(Triangle triangle, Vector3 cameraPosition, Plane[] frustumPlanes)
-        {
-            triangle.visible = false;
-
-            bool isFrontFacing = Vector3.Dot(triangle.normal, cameraPosition - (transform.position + triangle.center)) > 0;
-
-            Vector3 center = triangle.bounds.center;
-            triangle.bounds.center += transform.position;
-            bool isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
-            triangle.bounds.center = center;
-
-            triangle.visible = isFrontFacing && isInFrustum;
-        }
-
         private void AscendFace(int index)
         {
             Triangle triangle = faces[index];
 
-            triangle.active = false;
-            triangle.visible = false;
+            triangle.parent.leftChild.active = false;
+            triangle.parent.rightChild.active = false;
 
             triangle.parent.active = true;
-            triangle.parent.visible = true;
         }
 
         private void RecurseFace(int index)
         {
             Triangle triangle = faces[index];
-
-            // If it has desendents then simply turn off current and turn on decendants
             if (triangle.leftChild != null || triangle.rightChild != null)
             {
                 triangle.active = false;
-                triangle.visible = false;
                 triangle.leftChild.active = true;
-                triangle.leftChild.visible = true;
                 triangle.rightChild.active = true;
-                triangle.rightChild.visible = true;
                 return;
             }
 
-            int nextDepth = triangle.depth + 1;
-
+            Triangle leftChild, rightChild;
+            Vector3 midpoint;
             float edge1 = (triangle.v1 - triangle.v2).sqrMagnitude;
             float edge2 = (triangle.v2 - triangle.v3).sqrMagnitude;
             float edge3 = (triangle.v3 - triangle.v1).sqrMagnitude;
 
-            Triangle leftChild, rightChild;
-
             if (edge2 >= edge1 && edge2 >= edge3)
             {
-                Debug.Log(2);
-                Vector3 midpoint = (triangle.v2 + triangle.v3) * 0.5f;
+                midpoint = (triangle.v2 + triangle.v3) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v1, triangle.v2, midpoint);
-                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v3, triangle.v1, midpoint);
+                leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
+                triangle.edge = 1;
             }
             else if (edge3 >= edge1 && edge3 >= edge2)
             {
-                Debug.Log(3);
-                Vector3 midpoint = (triangle.v3 + triangle.v1) * 0.5f;
+                midpoint = (triangle.v3 + triangle.v1) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v2, triangle.v3, midpoint);
-                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v1, triangle.v2, midpoint);
+                leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
+                triangle.edge = 2;
             }
             else
             {
-                Debug.Log(1);
-                Vector3 midpoint = (triangle.v1 + triangle.v2) * 0.5f;
+                midpoint = (triangle.v1 + triangle.v2) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftChild = new Triangle(faces.Count, triangle, nextDepth, triangle.v3, triangle.v1, midpoint);
-                rightChild = new Triangle(faces.Count + 1, triangle, nextDepth, triangle.v2, triangle.v3, midpoint);
+                leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
+                triangle.edge = 0;
             }
 
-            triangle.leftChild = leftChild;
-            triangle.rightChild = rightChild;
+            leftChild.splitMidpoint = midpoint;
+            rightChild.splitMidpoint = midpoint;
 
             leftChild.Initialize();
             rightChild.Initialize();
 
-            leftChild.parent = triangle;
-            rightChild.parent = triangle;
-
             faces.Add(leftChild.index, leftChild);
             faces.Add(rightChild.index, rightChild);
 
+            triangle.leftChild = leftChild;
+            triangle.rightChild = rightChild;
+
             triangle.active = false;
-            triangle.visible = false;
         }
 
         private float Height(Vector3 vertex)
@@ -343,28 +316,18 @@ namespace Decel
 
         private class Triangle
         {
-            public int index, depth, wantedDepth;
-            public bool active, visible;
+            public int index, depth, wantedDepth, edge; // 0 Not new, greater is New and edge #
+            public bool active;
             public Triangle parent, leftChild, rightChild;
-            public Vector3 v1, v2, v3, center, normal;
+            public Vector3 v1, v2, v3, center, normal, flange;
             public Bounds bounds;
 
-            public Triangle(int index, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
-            {
-                this.index = index;
-                active = true;
-                visible = true;
-                this.depth = depth;
-                this.v1 = v1;
-                this.v2 = v2;
-                this.v3 = v3;
-            }
+            public Vector3 splitMidpoint; // Midpoint of the split edge
 
             public Triangle(int index, Triangle parent, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
             {
                 this.index = index;
                 active = true;
-                visible = true;
                 this.depth = depth;
                 this.parent = parent;
                 this.v1 = v1;
