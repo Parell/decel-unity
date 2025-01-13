@@ -151,7 +151,7 @@ MonoBehaviour:
     localBody: {fileID: 0}
     forceKinematic: 0
   scaledTransform: {fileID: 0}
-  rigidbody: {fileID: 0}
+  rb: {fileID: 0}
   inAtmosphere: 0
   keplerian:
     parentBody: {fileID: 0}
@@ -166,7 +166,6 @@ MonoBehaviour:
     t: 0
     sphereOfInfluence: 0
   lineRenderer: {fileID: 0}
-  luminocity: 0
   generateMode: 0
   scaledMesh: {fileID: 0}
 --- !u!198 &1088733328122081262
@@ -4925,7 +4924,7 @@ SphereCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1189583564125797528}
-  m_Material: {fileID: 13400000, guid: 3b57c10c8beb54a4eb168c67ced165cc, type: 2}
+  m_Material: {fileID: 0}
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2

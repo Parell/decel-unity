@@ -114,7 +114,7 @@ namespace Decel
                 }
                 else
                 {
-                    distance = (_mainBody.rb.position - _bodies[j].rb.position).magnitude;
+                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position);
                 }
 
                 if (distance <= _physicsRange)
@@ -230,7 +230,7 @@ namespace Decel
                 if (i == index) { continue; }
                 if (_bodyData[i].mass < 1e9) { continue; }
                 var r1 = _bodyData[i].position - position;
-                if (r1.magnitude == 0) { continue; }
+                if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
             }
 
@@ -276,7 +276,7 @@ namespace Decel
         private Quaternion IntegrateRotatation(Quaternion rotation, Vector3 angularVelocity, float deltaTime)
         {
             Vector3 deltaRotation = angularVelocity * deltaTime * 0.5f;
-            float magnitude = deltaRotation.magnitude;
+            float magnitude = MathExtentions.FastMagnitude(deltaRotation);
 
             if (magnitude < 1e-6f)
             {
@@ -328,7 +328,7 @@ namespace Decel
         {
             var offset = _mainBody.bodyData.velocity;
 
-            if (offset.magnitude > 10)
+            if (offset.sqrMagnitude > 100)
             {
                 for (int i = 0; i < _bodies.Count; i++)
                 {
@@ -342,7 +342,7 @@ namespace Decel
         {
             var offset = _mainBody.bodyData.position;
 
-            if (offset.magnitude > 1000)
+            if (offset.sqrMagnitude > 1000000)
             {
                 for (int i = 0; i < _bodies.Count; i++)
                 {

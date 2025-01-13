@@ -128,7 +128,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cc1935df9b2aa114d8afa065f6b50da7, type: 2}
+  - {fileID: 2100000, guid: cd5e07efa7575fe4e9215eec3b85ae5b, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -164,4 +164,3 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   scaleRange: {x: 40, y: 80}
   speed: 40
-  damage: 1

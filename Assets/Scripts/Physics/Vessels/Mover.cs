@@ -114,7 +114,7 @@ namespace Decel
 
             body.AddForce(transform.TransformVector(force));
 
-            if ((cameraTransform.position - transform.position).magnitude < thrusterOcclusionDistance)
+            if (MathExtentions.FastMagnitude(cameraTransform.position - transform.position) < thrusterOcclusionDistance)
             {
                 float[] throttle = new float[thrusters.Length];
                 float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));

@@ -217,7 +217,7 @@ namespace Decel
                 origin: position,
                 direction: velocity.normalized,
                 radius: diameter * .5f,
-                maxDistance: lengthToHead + velocity.magnitude * deltaTime,
+                maxDistance: lengthToHead + MathExtentions.FastMagnitude(velocity) * deltaTime,
                 results: raycastHits,
                 layerMask: rayHitLayers);
 
@@ -231,7 +231,7 @@ namespace Decel
                 hitCount = Physics.RaycastNonAlloc(
                     origin: position,
                     direction: velocity.normalized,
-                    maxDistance: lengthToHead + velocity.magnitude * deltaTime,
+                    maxDistance: lengthToHead + MathExtentions.FastMagnitude(velocity) * deltaTime,
                     layerMask: rayHitLayers,
                     results: raycastHits);
 
@@ -246,7 +246,7 @@ namespace Decel
             int hitCount = Physics.RaycastNonAlloc(
                 origin: position,
                 direction: velocity.normalized,
-                maxDistance: lengthToHead + velocity.magnitude * deltaTime,
+                maxDistance: lengthToHead + MathExtentions.FastMagnitude(velocity) * deltaTime,
                 layerMask: rayHitLayers,
                 results: raycastHits);
 

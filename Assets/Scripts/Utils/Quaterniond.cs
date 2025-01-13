@@ -191,7 +191,7 @@ namespace UnityEngine
             var m21 = forward.y;
             var m22 = forward.z;
 
-            double num8 = (m00 + m11) + m22;
+            double num8 = m00 + m11 + m22;
             var quaternion = new Quaterniond();
             if (num8 > 0d)
             {
@@ -205,7 +205,7 @@ namespace UnityEngine
             }
             if ((m00 >= m11) && (m00 >= m22))
             {
-                var num7 = (double)Math.Sqrt(((1d + m00) - m11) - m22);
+                var num7 = (double)Math.Sqrt(1d + m00 - m11 - m22);
                 var num4 = 0.5d / num7;
                 quaternion.x = 0.5d * num7;
                 quaternion.y = (m01 + m10) * num4;
@@ -215,7 +215,7 @@ namespace UnityEngine
             }
             if (m11 > m22)
             {
-                var num6 = (double)Math.Sqrt(((1d + m11) - m00) - m22);
+                var num6 = (double)Math.Sqrt(1d + m11 - m00 - m22);
                 var num3 = 0.5d / num6;
                 quaternion.x = (m10 + m01) * num3;
                 quaternion.y = 0.5d * num6;
@@ -223,7 +223,7 @@ namespace UnityEngine
                 quaternion.w = (m20 - m02) * num3;
                 return quaternion;
             }
-            var num5 = (double)Math.Sqrt(((1d + m22) - m00) - m11);
+            var num5 = (double)Math.Sqrt(1d + m22 - m00 - m11);
             var num2 = 0.5d / num5;
             quaternion.x = (m20 + m02) * num2;
             quaternion.y = (m21 + m12) * num2;

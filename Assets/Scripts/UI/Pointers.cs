@@ -26,7 +26,7 @@ namespace Decel
             var position = body.transform.forward * distance + offset;
             forwardArrow.SetPositionAndRotation(position, Quaternion.LookRotation(body.transform.forward));
 
-            if (velocity.magnitude < 1f)
+            if (MathExtentions.FastMagnitude(velocity) < 1f)
             {
                 progradeArrow.gameObject.SetActive(false);
                 retrogradeArrow.gameObject.SetActive(false);

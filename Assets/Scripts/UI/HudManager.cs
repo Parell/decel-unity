@@ -33,7 +33,7 @@ namespace Decel
                 healthSlider.maxValue = vessel.MaxHealth;
                 healthSlider.value = vessel.Health;
 
-                var velocity = (PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity).magnitude;
+                float velocity = MathExtentions.FastMagnitude(PredictionManager.Instance.referenceFrameBody.rb.velocity - mainBody.rb.velocity);
 
                 timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
 

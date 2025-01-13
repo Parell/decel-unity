@@ -7,7 +7,7 @@ namespace Decel
         public static float Strength(StrengthAttenuationParams pars, Vector3 sourcePosition, Vector3 cameraPosition)
         {
             Vector3 vec = cameraPosition - sourcePosition;
-            float distance = Vector3.Scale(pars.axesMultiplier, vec).magnitude;
+            float distance = MathExtentions.FastMagnitude(Vector3.Scale(pars.axesMultiplier, vec));
             float strength = Mathf.Clamp01(1 - (distance - pars.clippingDistance) / pars.falloffScale);
 
             return Power.Evaluate(strength, pars.falloffDegree);

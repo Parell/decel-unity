@@ -26,7 +26,7 @@ namespace Decel
 
             if (lastTarget != target)
             {
-                //Body.FindBounds(target).extents.magnitude;
+                //MathExtentions.FastMagnitude(Body.FindBounds(target).extents);
                 float diameter = 0;
                 minMaxDistance.x = diameter;
                 wantedDistance = diameter + minPadding;

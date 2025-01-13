@@ -59,6 +59,11 @@ namespace Decel
             text.rectTransform.rotation = rotation;
         }
 
+        public void SetIndicatorScale(Vector3 scale)
+        {
+            indicatorImage.rectTransform.localScale = scale;
+        }
+
         public void Activate(bool value)
         {
             if (value)

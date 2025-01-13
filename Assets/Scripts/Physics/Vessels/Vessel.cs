@@ -13,26 +13,15 @@ namespace Decel
         [SerializeField] private float tapSpeed = 0.3f;
         public bool fireMissile;
         public bool fireLinear;
-
         private float lastTapTime;
         private Transform cameraTransform;
-        private Mover mover;
         [SerializeField] private PerlinShake.Params hitShakeParams;
-
-        // [SerializeField] private float recoveryPower = 500;
-        // public float maxTemperature;
-        // public float temperature;
-        // [SerializeField] private float gainedTemperature;
-        // [SerializeField] private float lossedTemperature;
-        // [SerializeField] private float mainThrusterGain = 100;
-
         [SerializeField] private int health;
         [SerializeField] private UnityEvent damageEvents;
-
+        private Mover mover;
+        private CollisionBody body;
         public int Health { get; set; }
         public int MaxHealth { get; set; }
-
-        private Body body;
 
         private void Start()
         {
@@ -41,13 +30,11 @@ namespace Decel
 
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
-            body = GetComponent<Body>();
+            body = GetComponent<CollisionBody>();
         }
 
         private void Update()
         {
-            // UpdateTemperature();
-
             if (!controlable) { return; }
 
             if (aI)
@@ -67,46 +54,6 @@ namespace Decel
                 fireLinear = Input.GetKey(KeyCode.Mouse0);
             }
         }
-
-        // private void UpdateDetectionRange()
-        // {
-
-        // }
-
-        // private void UpdateTemperature()
-        // {
-        //     gainedTemperature = 0;
-
-        //     maxTemperature = (float)body.bodyData.mass;
-
-        //     lossedTemperature = -recoveryPower * (1 + (temperature - maxTemperature) / maxTemperature);
-
-        //     bool inShadow = false;
-        //     //bool inAtmosphere = true;
-
-        //     if (!inShadow)
-        //     {
-        //         gainedTemperature += 100000000000f / ((float)(ExposureManager.Instance.starBody.bodyData.position - body.bodyData.position).sqrMagnitude);
-        //     }
-
-        //     if (mover.mainEngine)
-        //     {
-        //         gainedTemperature += mainThrusterGain;
-        //     }
-
-        //     temperature += (gainedTemperature + lossedTemperature) * Time.deltaTime;
-        //     temperature = Mathf.Clamp(temperature, 0, maxTemperature);
-
-        //     if (temperature == maxTemperature)
-        //     {
-        //         controlable = false;
-        //         mover.mainEngine = false;
-        //     }
-        //     else
-        //     {
-        //         controlable = true;
-        //     }
-        // }
 
         private void MoveInput()
         {

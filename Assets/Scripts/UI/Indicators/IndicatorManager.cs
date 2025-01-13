@@ -47,14 +47,13 @@ namespace Decel
             {
                 Indicator indicator = null;
 
-                var screenPosition = WorldToScreenPoint(mainCamera, target.transform.position);
-                var targetVisible = TargetVisible(screenPosition);
+                Vector3 screenPosition = WorldToScreenPoint(mainCamera, target.transform.position);
+                bool targetVisible = TargetVisible(screenPosition);
 
-                var distance = target.needDistanceText ?
-                (target.transform.position - PhysicsManager.mainBody.transform.position).magnitude : float.MinValue;
+                float distance = target.needDistanceText ? MathExtentions.FastMagnitude(target.transform.position - PhysicsManager.mainBody.transform.position) : float.MinValue;
 
-                var velocity = target.body.rb.velocity - PredictionManager.Instance.referenceFrameBody.rb.velocity;
-                var velocityMagnitude = target.needVelocityText ? velocity.magnitude : float.MinValue;
+                Vector3 velocity = target.body.rb.velocity - PredictionManager.Instance.referenceFrameBody.rb.velocity;
+                float velocityMagnitude = target.needVelocityText ? MathExtentions.FastMagnitude(velocity) : float.MinValue;
 
                 if (targetVisible && target.needBoxIndicator)
                 {
@@ -63,7 +62,7 @@ namespace Decel
                 }
                 else if (!targetVisible && target.needArrowIndicator)
                 {
-                    var angle = 0f;
+                    float angle = 0f;
                     PositionAndAngleToCenter(ref screenPosition, ref angle, screenCenter, screenBounds);
                     indicator = GetIndicator(ref target.indicator, IndicatorType.Arrow);
 
@@ -82,6 +81,8 @@ namespace Decel
 
                     indicator.transform.position = screenPosition;
                     indicator.SetTextRotation(Quaternion.identity);
+
+                    indicator.SetIndicatorScale(Vector3.one * Mathf.Clamp(1 - MathExtentions.FastMagnitude(target.transform.position - mainCamera.transform.position) / 10000, 0.5f, 1f));
                 }
             }
         }
