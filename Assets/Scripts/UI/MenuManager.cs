@@ -199,7 +199,8 @@ namespace Decel
             yield return FadeManager.Fade(buttonGroup, FadeDirection.Out, FadeManager.fadeTime);
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
             titleScreen.SetActive(false);
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, 10);
+            yield return SceneManager.LoadSceneAsync(3, LoadSceneMode.Single);
+            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
 
             // Show text intro
 
@@ -213,7 +214,6 @@ namespace Decel
             // CursorVisible(false);
 
             // titleScreen.SetActive(false);
-            // yield return SceneManager.LoadSceneAsync(2, LoadSceneMode.Single);
 
             // var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
             // playerVessel.controlable = false;

@@ -6,7 +6,7 @@ namespace Decel
     public class CubeSphereBinaryTree : MonoBehaviour
     {
         [SerializeField] private float radius = 1;
-        [SerializeField] private float[] thresholds;
+        [SerializeField] private int[] thresholds;
         [SerializeField] private bool culling;
         private Mesh mesh;
         private MeshCollider meshCollider;
@@ -139,25 +139,26 @@ namespace Decel
 
                 foreach (Triangle triangle in faces.Values)
                 {
-                    if (!triangle.active) { continue; }
-                    triangle.wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + triangle.v1)).sqrMagnitude, 0, thresholds.Length - 1);
-                    trianglesToProcess.Add(triangle);
+                    if (triangle.active)
+                    {
+                        triangle.wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + triangle.v1)).sqrMagnitude, 0, thresholds.Length - 1);
+                        trianglesToProcess.Add(triangle);
+                    }
                 }
 
                 foreach (Triangle triangle in trianglesToProcess)
                 {
-                    if (!triangle.active) { continue; }
-
                     if (triangle.depth < triangle.wantedDepth)
                     {
                         SplitFace(triangle.index);
                     }
                     else if (triangle.parent != null)
                     {
-                        if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
-                        {
-                            MergeFace(triangle.index);
-                        }
+                        // Only merge dimonds need base neighbor pointer
+                        // if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
+                        // {
+                        //     MergeFace(triangle.index);
+                        // }
                     }
                     updateMesh = true;
                 }
@@ -173,7 +174,7 @@ namespace Decel
             }
         }
 
-        private int FindWantedDepth(float[] thresholds, float distanceSqr, int top, int bottom)
+        private int FindWantedDepth(int[] thresholds, float distanceSqr, int top, int bottom)
         {
             if (top > bottom)
             {
@@ -181,9 +182,8 @@ namespace Decel
             }
 
             int mid = Mathf.FloorToInt((top + bottom) * 0.5f);
-            float midThresholdSqr = thresholds[mid] * thresholds[mid];
 
-            if (distanceSqr >= midThresholdSqr)
+            if (distanceSqr >= (thresholds[mid] * thresholds[mid]))
             {
                 return FindWantedDepth(thresholds, distanceSqr, top, mid - 1);
             }
@@ -202,36 +202,30 @@ namespace Decel
             normals = new List<Vector3>(totalTriangles);
             triangles = new List<int>(totalTriangles * 3);
 
-            Plane[] frustumPlanes = GeometryUtility.CalculateFrustumPlanes(mainCamera);
-
             foreach (Triangle triangle in faces.Values)
             {
-                if (!triangle.active) { continue; }
-
-                if (culling)
+                if (triangle.active)
                 {
+                    vertices.Add(triangle.v1);
+                    vertices.Add(triangle.v2);
+                    vertices.Add(triangle.v3);
 
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+
+                    triangles.Add(triangleIndex * 3);
+                    triangles.Add(triangleIndex * 3 + 1);
+                    triangles.Add(triangleIndex * 3 + 2);
+                    triangleIndex++;
                 }
-
-                vertices.Add(triangle.v1);
-                vertices.Add(triangle.v2);
-                vertices.Add(triangle.v3);
-
-                normals.Add(triangle.normal);
-                normals.Add(triangle.normal);
-                normals.Add(triangle.normal);
-
-                triangles.Add(triangleIndex * 3);
-                triangles.Add(triangleIndex * 3 + 1);
-                triangles.Add(triangleIndex * 3 + 2);
-                triangleIndex++;
             }
         }
 
         private void CreateMesh()
         {
             mesh.Clear();
-            mesh.SetVertices(vertices);
+            mesh.SetVertices(vertices, 0, vertices.Count);
             mesh.triangles = triangles.ToArray();
             mesh.SetNormals(normals);
             //meshCollider.sharedMesh = mesh;
@@ -243,10 +237,9 @@ namespace Decel
 
             triangle.parent.leftChild.active = false;
             triangle.parent.rightChild.active = false;
-
             triangle.parent.active = true;
 
-            UpdateNeighbors(triangle.parent);
+            UpdateNeighbors(triangle.parent, true);
         }
 
         private void SplitFace(int index)
@@ -262,30 +255,31 @@ namespace Decel
 
             Triangle leftChild, rightChild;
             Vector3 midpoint;
+
             float edge1 = (triangle.v1 - triangle.v2).sqrMagnitude;
             float edge2 = (triangle.v2 - triangle.v3).sqrMagnitude;
             float edge3 = (triangle.v3 - triangle.v1).sqrMagnitude;
 
-            if (edge2 >= edge1 && edge2 >= edge3)
+            if (edge1 >= edge2 && edge1 >= edge3)
+            {
+                midpoint = (triangle.v1 + triangle.v2) * 0.5f;
+                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
+                leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
+                rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
+            }
+            else if (edge2 >= edge1 && edge2 >= edge3)
             {
                 midpoint = (triangle.v2 + triangle.v3) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
                 leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
                 rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
             }
-            else if (edge3 >= edge1 && edge3 >= edge2)
+            else
             {
                 midpoint = (triangle.v3 + triangle.v1) * 0.5f;
                 midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
                 leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
                 rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
-            }
-            else
-            {
-                midpoint = (triangle.v1 + triangle.v2) * 0.5f;
-                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
-                leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
-                rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
             }
 
             leftChild.Initialize();
@@ -297,70 +291,81 @@ namespace Decel
             triangle.leftChild = leftChild;
             triangle.rightChild = rightChild;
 
-            UpdateNeighbors(leftChild);
-            UpdateNeighbors(rightChild);
+            // There is an error in a rightChild.leftNeighbor because the sliping operation has to happen first and in the split when it updates its neighbors it breaks. 
 
-            // if (triangle.baseNeighbor.depth != triangle.depth)
-            // {
-            //     Debug.Log("Seam");
-            //     SplitFace(triangle.baseNeighbor.index);
-            // }
+            if (triangle.baseNeighbor != null && triangle.baseNeighbor.depth == triangle.depth)
+            {
+                SplitFace(triangle.baseNeighbor.index);
+            }
+
+            UpdateNeighbors(leftChild, true);
+            UpdateNeighbors(rightChild, true);
 
             triangle.active = false;
         }
 
-        private void UpdateNeighbors(Triangle triangle)
+        private void UpdateNeighbors(Triangle triangle, bool recurse)
         {
-            // What if there not active
             if (triangle.parent == null) { return; }
 
             Triangle parent = triangle.parent;
 
-            // If there is children that are active then need to be the neighbor
-            // Assuming there on the same level, what if there not?
-            if (triangle == triangle.parent.leftChild)
+            if (triangle == parent.leftChild)
             {
-                if (parent.leftNeighbor.rightChild != null)
-                {
-                    triangle.baseNeighbor = parent.leftNeighbor.rightChild;
-                }
-                else
+                triangle.leftNeighbor = parent.rightChild;
+                //triangle.rightNeighbor = parent.baseNeighbor.rightChild;
+                triangle.rightNeighbor = parent.baseNeighbor.rightChild == null ? parent.baseNeighbor : parent.baseNeighbor.rightChild;
+
+                if (parent.leftNeighbor.rightChild == null)
                 {
                     triangle.baseNeighbor = parent.leftNeighbor;
                 }
-
-                triangle.leftNeighbor = parent.rightChild;
-
-                if (parent.baseNeighbor.rightChild != null)
-                {
-                    triangle.rightNeighbor = parent.baseNeighbor.rightChild;
-                }
                 else
                 {
-                    triangle.rightNeighbor = parent.baseNeighbor;
+                    if (parent.leftNeighbor.rightChild.active == true)
+                    {
+                        triangle.baseNeighbor = parent.leftNeighbor.rightChild;
+                    }
                 }
             }
-            else if (triangle == triangle.parent.rightChild)
+            else if (triangle == parent.rightChild)
             {
-                if (parent.rightNeighbor.leftChild != null)
-                {
-                    triangle.baseNeighbor = parent.rightNeighbor.leftChild;
-                }
-                else
+                triangle.rightNeighbor = parent.leftChild;
+                //triangle.leftNeighbor = parent.baseNeighbor.leftChild;
+                triangle.leftNeighbor = parent.baseNeighbor.leftChild == null ? parent.baseNeighbor : parent.baseNeighbor.leftChild;
+
+                if (parent.rightNeighbor.leftChild == null)
                 {
                     triangle.baseNeighbor = parent.rightNeighbor;
                 }
-
-                if (parent.baseNeighbor.leftChild != null)
-                {
-                    triangle.leftNeighbor = parent.baseNeighbor.leftChild;
-                }
                 else
                 {
-                    triangle.leftNeighbor = parent.baseNeighbor;
+                    if (parent.rightNeighbor.leftChild.active == true)
+                    {
+                        triangle.baseNeighbor = parent.rightNeighbor.leftChild;
+                    }
+                }
+            }
+
+            if (recurse == true)
+            {
+                if (parent.leftNeighbor?.leftChild != null)
+                {
+                    UpdateNeighbors(parent.leftNeighbor.leftChild, false);
+                    UpdateNeighbors(parent.leftNeighbor.rightChild, false);
                 }
 
-                triangle.rightNeighbor = parent.leftChild;
+                if (parent.rightNeighbor?.leftChild != null)
+                {
+                    UpdateNeighbors(parent.rightNeighbor.leftChild, false);
+                    UpdateNeighbors(parent.rightNeighbor.rightChild, false);
+                }
+
+                if (parent.baseNeighbor?.leftChild != null)
+                {
+                    UpdateNeighbors(parent.baseNeighbor.leftChild, false);
+                    UpdateNeighbors(parent.baseNeighbor.rightChild, false);
+                }
             }
         }
 
@@ -373,7 +378,7 @@ namespace Decel
         {
             public int index, depth, wantedDepth;
             public bool active;
-            public Triangle parent, leftChild, rightChild, baseNeighbor, leftNeighbor, rightNeighbor;
+            public Triangle parent = null, leftChild = null, rightChild = null, baseNeighbor = null, leftNeighbor = null, rightNeighbor = null;
             public Vector3 v1, v2, v3, normal, midpoint;
 
             public Triangle(int index, Triangle parent, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
@@ -385,6 +390,9 @@ namespace Decel
                 this.v1 = v1;
                 this.v2 = v2;
                 this.v3 = v3;
+                // baseNeighbor = null;
+                // leftNeighbor = null;
+                // rightNeighbor = null;
             }
 
             public void Initialize()
@@ -394,172 +402,3 @@ namespace Decel
         }
     }
 }
-
-// better normaization for cube sphere.
-// Vector2 circle;
-//     circle.x = square.x* Mathf.Sqrt(1f - square.y* square.y* 0.5f);
-//     circle.y = square.y* Mathf.Sqrt(1f - square.x* square.x* 0.5f);
-
-//     float x2 = v.x * v.x;
-//     float y2 = v.y * v.y;
-//     float z2 = v.z * v.z;
-//     Vector3 s;
-//     s.x = v.x* Mathf.Sqrt(1f - y2 / 2f - z2 / 2f + y2* z2 / 3f);
-//     s.y = v.y* Mathf.Sqrt(1f - x2 / 2f - z2 / 2f + x2* z2 / 3f);
-//     s.z = v.z* Mathf.Sqrt(1f - x2 / 2f - y2 / 2f + x2* y2 / 3f);
-
-
-// Vector3 v1 = WorldToClipSpace(transform.position + triangle.v1);
-// Vector3 v2 = WorldToClipSpace(transform.position + triangle.v2);
-// Vector3 v3 = WorldToClipSpace(transform.position + triangle.v3);
-
-// float area = 0.5f * Mathf.Abs(v1.x * (v2.y - v3.y) + v2.x * (v3.y - v1.y) + v3.x * (v1.y - v2.y));
-
-// if (triangle.depth < 7 && area > areaThreshold * (1 + thresholdBuffer))
-// {
-//     triangle.wantedDepth = Mathf.Clamp(triangle.depth + 1, 0, 7); // Go deeper if area is large
-// }
-// else if (triangle.depth > 0 && area < areaThreshold * (1 - thresholdBuffer))
-// {
-//     triangle.wantedDepth = Mathf.Clamp(triangle.depth - 1, 0, 7); // Ascend if area is too small
-// }
-// else
-// {
-//     triangle.wantedDepth = triangle.depth; // Maintain current depth
-// } 
-
-// private void Culling(Triangle triangle, Vector3 cameraPosition, Plane[] frustumPlanes)
-// {
-// Culling criteria: Only split if inside frustrum, Merge outside as much as possible
-
-//     triangle.visible = false;
-
-//     bool isFrontFacing = Vector3.Dot(triangle.normal, cameraPosition - (transform.position + triangle.center)) > 0;
-
-//     Vector3 center = triangle.bounds.center;
-//     triangle.bounds.center += transform.position;
-//     bool isInFrustum = GeometryUtility.TestPlanesAABB(frustumPlanes, triangle.bounds);
-//     triangle.bounds.center = center;
-
-//     triangle.visible = isFrontFacing && isInFrustum;
-// }
-
-// Once bitmasking is implimented, get lower depths to decide culling to reduce face culling cost, use equation in screenshot folder.
-
-//         Vector2[] uvs = new Vector2[vertices.Count];
-
-//         float planetScriptSizeDivide = (1 / planetScript.size);
-//         float twoPiDivide = (1 / (2 * Mathf.PI));
-
-//         for (int i = 0; i < uvs.Length; i++)
-//         {
-//             Vector3 d = vertices[i] * planetScriptSizeDivide;
-//             float u = 0.5f + Mathf.Atan2(d.z, d.x) * twoPiDivide;
-//             float v = 0.5f - Mathf.Asin(d.y) / Mathf.PI;
-
-//             uvs[i] = new Vector2(u, v);
-//         }
-
-// Remove frustrum culling or use bigger bounds on higher levels to do frustrums.
-
-// dealocate children / pool manager 
-
-// [System.Serializable]
-// public struct Triangle
-// {
-//     public uint index;
-//     public ushort compressed;
-//     public Vector3 v1, v2, v3;
-
-//     public Triangle(uint index, ushort compressed, Vector3 v1, Vector3 v2, Vector3 v3)
-//     {
-//         this.index = index;
-//         this.compressed = compressed;
-//         this.v1 = v1;
-//         this.v2 = v2;
-//         this.v3 = v3;
-//     }
-
-//     public (Vector3, Vector3) GetEdge(int edge)
-//     {
-//         if (edge == 0)
-//         {
-//             return (v1, v2);
-//         }
-//         else if (edge == 1)
-//         {
-//             return (v2, v3);
-//         }
-//         else
-//         {
-//             return (v3, v1);
-//         }
-//     }
-
-//     public static ushort Pack(byte depth, bool active, bool visible)
-//     {
-//         ushort packedData = depth; // Store the byte
-//         if (active) packedData |= 1 << 8; // Set bit 8 if active is true
-//         if (visible) packedData |= 1 << 9; // Set bit 9 if visible is true
-//         return packedData;
-//     }
-
-//     public static ushort PackDepth(byte depth, ushort packedData)
-//     {
-//         bool active = (packedData & (1 << 8)) != 0;
-//         bool visible = (packedData & (1 << 9)) != 0;
-
-//         return Pack(depth, active, visible);
-//     }
-
-//     public static ushort PackActive(bool active, ushort packedData)
-//     {
-//         byte depth = (byte)(packedData & 0xFF);
-//         bool visible = (packedData & (1 << 9)) != 0;
-
-//         return Pack(depth, active, visible);
-//     }
-
-//     public static ushort PackVisible(bool visible, ushort packedData)
-//     {
-//         byte depth = (byte)(packedData & 0xFF);
-//         bool active = (packedData & (1 << 8)) != 0;
-
-//         return Pack(depth, active, visible);
-//     }
-
-//     public static (byte depth, bool active, bool visible) Unpack(ushort packedData)
-//     {
-//         byte depth = (byte)(packedData & 0xFF); // Extract bits 0-7
-//         bool active = (packedData & (1 << 8)) != 0; // Check bit 8
-//         bool visible = (packedData & (1 << 9)) != 0; // Check bit 9
-//         return (depth, active, visible);
-//     }
-
-//     public static byte UnpackDepth(ushort packedData)
-//     {
-//         return (byte)(packedData & 0xFF); // Extract bits 0-7
-//     }
-
-//     public static bool UnpackActive(ushort packedData)
-//     {
-//         return (packedData & (1 << 8)) != 0; // Check bit 8
-//     }
-
-//     public static bool UnpackVisible(ushort packedData)
-//     {
-//         return (packedData & (1 << 9)) != 0; // Check bit 9
-//     }
-// }
-
-//     float b = Vector3.Distance(planetScript.transform.TransformDirection(normalizedPos * planetScript.size) +
-//     planetScript.transform.position, planetScript.player.position);
-
-// if (Mathf.Acos(((planetScript.size * planetScript.size) + (b * b) -
-//     planetScript.distanceToPlayerPow2) / (2 * planetScript.size * b)) > planetScript.cullingMinAngle)
-// {
-//     terrainFace.visibleChildren.Add(this);
-// }
-
-// https://www.gamedev.net/tutorials/programming/graphics/binary-triangle-trees-and-terrain-tessellation-r806/
-// https://arxiv.org/html/2407.02215v1#S2.F4

@@ -167,10 +167,10 @@ MeshRenderer:
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
-  m_DynamicOccludee: 1
-  m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
+  m_DynamicOccludee: 0
+  m_MotionVectors: 2
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
   m_RenderingLayerMask: 1
@@ -219,22 +219,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 50
-  thresholds:
-  - 8000
-  - 7000
-  - 6000
-  - 5000
-  - 4000
-  - 3000
-  - 2000
-  - 1000
-  - 700
-  - 450
-  - 200
-  - 80
-  - 45
-  - 25
-  - 8
+  thresholds: 401f0000581b00007017000088130000a00f0000b80b00000a000000d0070000dc050000e8030000f4010000fa0000006400000032000000190000000a000000
   culling: 0
 --- !u!4 &241223930
 Transform:
@@ -413,7 +398,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 665931673}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -100, y: 0, z: -4400}
+  m_LocalPosition: {x: -100, y: 0, z: -8000}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
