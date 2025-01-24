@@ -46,30 +46,20 @@ namespace Decel
         {
             Dictionary<int, Vector3> vertices = new Dictionary<int, Vector3>
             {
-                { 0, MathExtentions.FastNorimalize(new Vector3(-1, -1, -1)) },
-                { 1, MathExtentions.FastNorimalize(new Vector3(1, -1, -1)) },
-                { 2, MathExtentions.FastNorimalize(new Vector3(-1, 1, -1)) },
-                { 3, MathExtentions.FastNorimalize(new Vector3(1, 1, -1)) },
-                { 4, MathExtentions.FastNorimalize(new Vector3(-1, -1, 1)) },
-                { 5, MathExtentions.FastNorimalize(new Vector3(1, -1, 1)) },
-                { 6, MathExtentions.FastNorimalize(new Vector3(-1, 1, 1)) },
-                { 7, MathExtentions.FastNorimalize(new Vector3(1, 1, 1)) }
+                { 0, MathExtentions.FastNorimalize(new Vector3(-1, -1, -1)) }, { 1, MathExtentions.FastNorimalize(new Vector3(1, -1, -1)) },
+                { 2, MathExtentions.FastNorimalize(new Vector3(-1, 1, -1)) }, { 3, MathExtentions.FastNorimalize(new Vector3(1, 1, -1)) },
+                { 4, MathExtentions.FastNorimalize(new Vector3(-1, -1, 1)) }, { 5, MathExtentions.FastNorimalize(new Vector3(1, -1, 1)) },
+                { 6, MathExtentions.FastNorimalize(new Vector3(-1, 1, 1)) }, { 7, MathExtentions.FastNorimalize(new Vector3(1, 1, 1)) }
             };
 
             faces = new Dictionary<int, Triangle> // Front(0,1) Back(2,3) Left(4,5) Right(6,7) Top(8,9) Bottom(10,11)
             {
-                { 0, new Triangle(0, null, 0, vertices[0], vertices[2], vertices[3]) },
-                { 1, new Triangle(1, null, 0, vertices[3], vertices[1], vertices[0]) },
-                { 2, new Triangle(2, null, 0, vertices[6], vertices[5], vertices[7]) },
-                { 3, new Triangle(3, null, 0, vertices[4], vertices[5], vertices[6]) },
-                { 4, new Triangle(4, null, 0, vertices[6], vertices[2], vertices[0]) },
-                { 5, new Triangle(5, null, 0, vertices[0], vertices[4], vertices[6]) },
-                { 6, new Triangle(6, null, 0, vertices[1], vertices[3], vertices[5]) },
-                { 7, new Triangle(7, null, 0, vertices[3], vertices[7], vertices[5]) },
-                { 8, new Triangle(8, null, 0, vertices[6], vertices[3], vertices[2]) },
-                { 9, new Triangle(9, null, 0, vertices[6], vertices[7], vertices[3]) },
-                { 10, new Triangle(10, null, 0, vertices[5], vertices[4], vertices[0]) },
-                { 11, new Triangle(11, null, 0, vertices[1], vertices[5], vertices[0]) }
+                { 0, new Triangle(0, null, 0, vertices[0], vertices[2], vertices[3]) }, { 1, new Triangle(1, null, 0, vertices[3], vertices[1], vertices[0]) },
+                { 2, new Triangle(2, null, 0, vertices[6], vertices[5], vertices[7]) }, { 3, new Triangle(3, null, 0, vertices[4], vertices[5], vertices[6]) },
+                { 4, new Triangle(4, null, 0, vertices[6], vertices[2], vertices[0]) }, { 5, new Triangle(5, null, 0, vertices[0], vertices[4], vertices[6]) },
+                { 6, new Triangle(6, null, 0, vertices[1], vertices[3], vertices[5]) }, { 7, new Triangle(7, null, 0, vertices[3], vertices[7], vertices[5]) },
+                { 8, new Triangle(8, null, 0, vertices[6], vertices[3], vertices[2]) }, { 9, new Triangle(9, null, 0, vertices[6], vertices[7], vertices[3]) },
+                { 10, new Triangle(10, null, 0, vertices[5], vertices[4], vertices[0]) }, { 11, new Triangle(11, null, 0, vertices[1], vertices[5], vertices[0]) }
             };
 
             foreach (var triangle in faces.Values)
@@ -154,10 +144,12 @@ namespace Decel
                     }
                     else if (triangle.parent != null)
                     {
-                        // Only merge dimonds need base neighbor pointer
                         // if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
                         // {
-                        //     MergeFace(triangle.index);
+                        //     if (triangle.parent.baseNeighbor?.leftChild.depth > triangle.parent.baseNeighbor?.leftChild.wantedDepth && triangle.parent.baseNeighbor?.rightChild.depth > triangle.parent.baseNeighbor?.rightChild.wantedDepth)
+                        //     {
+                        //         MergeFace(triangle.index);
+                        //     }
                         // }
                     }
                     updateMesh = true;
@@ -233,13 +225,17 @@ namespace Decel
 
         private void MergeFace(int index)
         {
-            Triangle triangle = faces[index];
+            Triangle triangle = faces[index].parent;
 
-            triangle.parent.leftChild.active = false;
-            triangle.parent.rightChild.active = false;
-            triangle.parent.active = true;
+            triangle.leftChild.active = false;
+            triangle.rightChild.active = false;
+            triangle.active = true;
+            triangle.baseNeighbor.leftChild.active = false;
+            triangle.baseNeighbor.rightChild.active = false;
+            triangle.baseNeighbor.active = true;
 
-            UpdateNeighbors(triangle.parent, true);
+            UpdateNeighbors(triangle, true);
+            UpdateNeighbors(triangle.baseNeighbor, true);
         }
 
         private void SplitFace(int index)
@@ -291,17 +287,15 @@ namespace Decel
             triangle.leftChild = leftChild;
             triangle.rightChild = rightChild;
 
-            // There is an error in a rightChild.leftNeighbor because the sliping operation has to happen first and in the split when it updates its neighbors it breaks. 
+            triangle.active = false;
 
-            if (triangle.baseNeighbor != null && triangle.baseNeighbor.depth == triangle.depth)
+            if (triangle.baseNeighbor.depth == triangle.depth)
             {
                 SplitFace(triangle.baseNeighbor.index);
             }
 
             UpdateNeighbors(leftChild, true);
             UpdateNeighbors(rightChild, true);
-
-            triangle.active = false;
         }
 
         private void UpdateNeighbors(Triangle triangle, bool recurse)
@@ -309,43 +303,37 @@ namespace Decel
             if (triangle.parent == null) { return; }
 
             Triangle parent = triangle.parent;
-
             if (triangle == parent.leftChild)
             {
                 triangle.leftNeighbor = parent.rightChild;
-                //triangle.rightNeighbor = parent.baseNeighbor.rightChild;
-                triangle.rightNeighbor = parent.baseNeighbor.rightChild == null ? parent.baseNeighbor : parent.baseNeighbor.rightChild;
 
-                if (parent.leftNeighbor.rightChild == null)
-                {
-                    triangle.baseNeighbor = parent.leftNeighbor;
-                }
-                else
-                {
-                    if (parent.leftNeighbor.rightChild.active == true)
-                    {
-                        triangle.baseNeighbor = parent.leftNeighbor.rightChild;
-                    }
-                }
+                // if (parent.baseNeighbor?.rightChild == null) { triangle.rightNeighbor = parent.baseNeighbor; }
+                // else if (parent.baseNeighbor?.rightChild.active == true) {  }
+
+                triangle.rightNeighbor = parent.baseNeighbor.rightChild;
+
+                if (parent.leftNeighbor?.rightChild == null) { triangle.baseNeighbor = parent.leftNeighbor; }
+                else if (parent.leftNeighbor?.rightChild.active == true) { triangle.baseNeighbor = parent.leftNeighbor.rightChild; }
             }
             else if (triangle == parent.rightChild)
             {
                 triangle.rightNeighbor = parent.leftChild;
-                //triangle.leftNeighbor = parent.baseNeighbor.leftChild;
-                triangle.leftNeighbor = parent.baseNeighbor.leftChild == null ? parent.baseNeighbor : parent.baseNeighbor.leftChild;
 
-                if (parent.rightNeighbor.leftChild == null)
-                {
-                    triangle.baseNeighbor = parent.rightNeighbor;
-                }
-                else
-                {
-                    if (parent.rightNeighbor.leftChild.active == true)
-                    {
-                        triangle.baseNeighbor = parent.rightNeighbor.leftChild;
-                    }
-                }
+                // if (parent.baseNeighbor?.leftChild == null) { triangle.leftNeighbor = parent.baseNeighbor; }
+                // else if (parent.baseNeighbor?.leftChild.active == true) { }
+
+                triangle.leftNeighbor = parent.baseNeighbor.leftChild;
+
+                if (parent.rightNeighbor?.leftChild == null) { triangle.baseNeighbor = parent.rightNeighbor; }
+                else if (parent.rightNeighbor?.leftChild.active == true) { triangle.baseNeighbor = parent.rightNeighbor.leftChild; }
             }
+
+            // if (triangle.baseNeighbor == null)
+            // {
+            //     var pos = transform.position + (triangle.v1 + triangle.v2 + triangle.v3) / 3;
+            //     Debug.DrawLine(pos, pos + triangle.normal * 10, Color.blue);
+            //     Debug.Break();
+            // }
 
             if (recurse == true)
             {
@@ -354,13 +342,11 @@ namespace Decel
                     UpdateNeighbors(parent.leftNeighbor.leftChild, false);
                     UpdateNeighbors(parent.leftNeighbor.rightChild, false);
                 }
-
                 if (parent.rightNeighbor?.leftChild != null)
                 {
                     UpdateNeighbors(parent.rightNeighbor.leftChild, false);
                     UpdateNeighbors(parent.rightNeighbor.rightChild, false);
                 }
-
                 if (parent.baseNeighbor?.leftChild != null)
                 {
                     UpdateNeighbors(parent.baseNeighbor.leftChild, false);
@@ -390,9 +376,6 @@ namespace Decel
                 this.v1 = v1;
                 this.v2 = v2;
                 this.v3 = v3;
-                // baseNeighbor = null;
-                // leftNeighbor = null;
-                // rightNeighbor = null;
             }
 
             public void Initialize()

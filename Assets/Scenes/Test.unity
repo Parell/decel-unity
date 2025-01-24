@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.00042381365, g: 0.00042381365, b: 0.00042381365, a: 1}
+  m_IndirectSpecularColor: {r: 0.00042614495, g: 0.00042614495, b: 0.00042614495, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -219,7 +219,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 50
-  thresholds: 401f0000581b00007017000088130000a00f0000b80b00000a000000d0070000dc050000e8030000f4010000fa0000006400000032000000190000000a000000
+  thresholds: f4010000fa0000006400000032000000190000000a000000
   culling: 0
 --- !u!4 &241223930
 Transform:
@@ -356,7 +356,7 @@ Camera:
   m_GameObject: {fileID: 665931673}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 3
+  m_ClearFlags: 4
   m_BackGroundColor: {r: 0, g: 0, b: 0, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -398,7 +398,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 665931673}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -100, y: 0, z: -8000}
+  m_LocalPosition: {x: -100, y: 0, z: -500}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}

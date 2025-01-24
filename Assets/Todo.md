@@ -1,6 +1,3 @@
-DONE
-- Remove if triangle.active and triangle.visible and continue, This causes branching, instead store visable and active in seperate lists and change on the fly
-
 HIGH
 - Fix CubeSphere triangle neighbor updating https://www.osti.gov/servlets/purl/632827
 - Have multiple subdivision on a split call so that depth is always correct
@@ -9,7 +6,6 @@ HIGH
 - Remove faces if active has children, you need to find the depth of the tree, then work backwards removing unnesesary memory
 - Rework triangle creation and destruction so that there is pooling of memory
 - Test moving information to the computationside with compression of data.
-
 - Docking
 - Salvaging
 - Upgrades
