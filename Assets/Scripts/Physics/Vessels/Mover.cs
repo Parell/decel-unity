@@ -66,6 +66,19 @@ namespace Decel
             minTorqueSaturation = new Vector3(maxTorqueSaturation.x / amountOnAxis.x, maxTorqueSaturation.y / amountOnAxis.y, maxTorqueSaturation.z / amountOnAxis.z);
         }
 
+        private Quaternion QuaternionOptimize(Quaternion q)
+        {
+            if (q.w < 0.0f)
+            {
+                q.x *= -1.0f;
+                q.y *= -1.0f;
+                q.z *= -1.0f;
+                q.w *= -1.0f;
+            }
+
+            return q;
+        }
+
         private void FixedUpdate()
         {
             if (PhysicsManager.timeScale > 1)

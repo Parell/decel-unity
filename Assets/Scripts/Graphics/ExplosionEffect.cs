@@ -22,7 +22,7 @@ namespace Decel
 
             transform.localScale = Vector3.one * scale;
 
-            if (scale == 0)
+            if (scale <= 0)
             {
                 PhysicsManager.Instance.RemoveBody(GetComponent<Body>());
                 PoolManager.Deallocate(gameObject);

@@ -177,6 +177,11 @@ namespace Decel
                     {
                         HandleImpactDamage(hitInfo);
 
+                        if (hitInfo.point == Vector3.zero)
+                        {
+                            Debug.Log("Hmmmm");
+                        }
+
                         DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rb.velocity.normalized));
                     }
                 }
@@ -193,10 +198,11 @@ namespace Decel
 
         private void HandleImpactDamage(RaycastHit hitInfo)
         {
-            if (impactPower > 0)
-            {
-                hitInfo.rigidbody.AddForceAtPosition(MathExtentions.FastNorimalize(body.rb.velocity) * impactPower * 1000, hitInfo.point, ForceMode.Impulse);
-            }
+            // Add force at position on the body script
+            // if (impactPower > 0)
+            // {
+            //     hitInfo.rigidbody.AddForceAtPosition(MathExtentions.FastNorimalize(body.rb.velocity) * impactPower * 1000, hitInfo.point, ForceMode.Impulse);
+            // }
             if (hitInfo.transform.TryGetComponent(out IDamageable hit))
             {
                 hit.Damage(damage);
@@ -218,27 +224,10 @@ namespace Decel
                 direction: velocity.normalized,
                 radius: diameter * .5f,
                 maxDistance: lengthToHead + MathExtentions.FastMagnitude(velocity) * deltaTime,
-                results: raycastHits,
-                layerMask: rayHitLayers);
+                layerMask: rayHitLayers,
+                results: raycastHits);
 
-            var (bulletHitSomething, closestHit) = GetClosestValidHit(raycastHits, hitCount);
-            if (!bulletHitSomething)
-            {
-                // If the bullet didn't hit anything, then do normal raycast style hit detection
-                // against other objects that we don't care about having generous hit detection.
-                // This typically prevents unusual looking hit detection against large objects like
-                // terrain or buildings.
-                hitCount = Physics.RaycastNonAlloc(
-                    origin: position,
-                    direction: velocity.normalized,
-                    maxDistance: lengthToHead + MathExtentions.FastMagnitude(velocity) * deltaTime,
-                    layerMask: rayHitLayers,
-                    results: raycastHits);
-
-                (bulletHitSomething, closestHit) = GetClosestValidHit(raycastHits, hitCount);
-            }
-
-            return (bulletHitSomething, closestHit);
+            return GetClosestValidHit(raycastHits, hitCount);
         }
 
         private (bool hitSomething, RaycastHit hitInfo) RunRayHitDetection(Vector3 position, Vector3 velocity, float deltaTime)
@@ -264,12 +253,12 @@ namespace Decel
             float closestDistance = float.MaxValue;
             bool hitSomething = false;
 
-            if (IsHitAllowed(listOfHits[0]))
-            {
-                closestHit = listOfHits[0];
-                closestDistance = listOfHits[0].distance;
-                hitSomething = true;
-            }
+            // if (IsHitAllowed(listOfHits[0]))
+            // {
+            //     closestHit = listOfHits[0];
+            //     closestDistance = listOfHits[0].distance;
+            //     hitSomething = true;
+            // }
 
             for (int i = 0; i < hitCount; ++i)
             {

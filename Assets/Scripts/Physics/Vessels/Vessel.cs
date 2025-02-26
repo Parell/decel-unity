@@ -7,19 +7,25 @@ namespace Decel
     {
         public bool isPlayer;
         public bool controlable;
+        public bool hasInput;
         public bool aI;
-        [Space]
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
+        private float lastTapTime;
         public bool fireMissile;
         public bool fireLinear;
-        private float lastTapTime;
-        private Transform cameraTransform;
+        public bool docking;
+        [SerializeField] private DockPoint otherDockPoint;
+        [SerializeField] private DockPoint dockPoint;
+        private Vector3 lastPositionError;
+
         [SerializeField] private PerlinShake.Params hitShakeParams;
         [SerializeField] private int health;
         [SerializeField] private UnityEvent damageEvents;
+        private Transform cameraTransform;
         private Mover mover;
         private CollisionBody body;
+
         public int Health { get; set; }
         public int MaxHealth { get; set; }
 
@@ -50,6 +56,11 @@ namespace Decel
             {
                 MoveInput();
 
+                if (docking && !hasInput)
+                {
+                    Docking();
+                }
+
                 fireMissile = Input.GetKey(KeyCode.Space);
                 fireLinear = Input.GetKey(KeyCode.Mouse0);
             }
@@ -57,8 +68,12 @@ namespace Decel
 
         private void MoveInput()
         {
+            hasInput = false;
+
             if (Input.GetKey(KeyCode.Mouse1))
             {
+                hasInput = true;
+
                 if (retrograde)
                 {
                     mover.targetRotation = Quaternion.LookRotation(cameraTransform.TransformDirection(Vector3.back), cameraTransform.up);
@@ -77,11 +92,13 @@ namespace Decel
 
             if (Input.GetKeyDown(KeyCode.LeftShift))
             {
+                hasInput = true;
                 mover.mainEngine = !mover.mainEngine;
             }
 
             if (Input.GetKey(KeyCode.W))
             {
+                hasInput = true;
                 if (Input.GetKeyDown(KeyCode.W))
                 {
                     mover.translation.z = 1;
@@ -94,6 +111,7 @@ namespace Decel
             }
             else if (Input.GetKey(KeyCode.S))
             {
+                hasInput = true;
                 mover.translation.z = -1;
                 if (Input.GetKeyDown(KeyCode.S))
                 {
@@ -111,10 +129,12 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.D))
             {
+                hasInput = true;
                 mover.translation.x = 1;
             }
             else if (Input.GetKey(KeyCode.A))
             {
+                hasInput = true;
                 mover.translation.x = -1;
             }
             else
@@ -124,10 +144,12 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.R))
             {
+                hasInput = true;
                 mover.translation.y = 1;
             }
             else if (Input.GetKey(KeyCode.F))
             {
+                hasInput = true;
                 mover.translation.y = -1;
             }
             else
@@ -165,6 +187,39 @@ namespace Decel
             }
 
             health = Health;
+        }
+
+        private void OnTriggerStay(Collider other)
+        {
+            if (otherDockPoint == null)
+            {
+                otherDockPoint = other.GetComponentInParent<DockPoint>();
+            }
+            else
+            {
+                docking = true;
+            }
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            docking = false;
+            otherDockPoint = null;
+        }
+
+        private void Docking()
+        {
+            if (otherDockPoint != null)
+            {
+                mover.targetRotation = Quaternion.RotateTowards(mover.targetRotation, Quaternion.LookRotation(otherDockPoint.point.right, otherDockPoint.point.up), 10 * Time.deltaTime);
+
+                Vector3 error = otherDockPoint.point.position - dockPoint.point.position;
+                error.y = -error.y;
+                Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
+                lastPositionError = error;
+
+                mover.translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
+            }
         }
     }
 }

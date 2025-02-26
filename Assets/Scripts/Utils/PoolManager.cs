@@ -109,9 +109,9 @@ namespace Decel
 
                 if (!disabledGameObjects.TryDequeue(out gameObject)) { gameObject = ExtendPool(); }
 
+                gameObject.transform.SetPositionAndRotation(position, rotation);
                 gameObject.SetActive(true);
                 enabledGameObjects.Add(gameObject);
-                gameObject.transform.SetPositionAndRotation(position, rotation);
                 gameObject.SendMessage("OnAllocate", SendMessageOptions.DontRequireReceiver);
                 return gameObject;
             }

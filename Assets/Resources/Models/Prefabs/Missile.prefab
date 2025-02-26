@@ -43835,7 +43835,7 @@ MonoBehaviour:
   damage: 20
   impactPower: 10
   bounce: 0
-  isThick: 1
+  isThick: 0
   diameter: 5
   showDebugVisuals: 0
 --- !u!114 &5391425665080809204

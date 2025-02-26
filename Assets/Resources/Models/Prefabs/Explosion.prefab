@@ -65,7 +65,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   bodyData:
     index: 0
-    type: 4
+    type: 3
     mass: 1
     position:
       x: 0
