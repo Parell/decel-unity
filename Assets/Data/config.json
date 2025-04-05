@@ -2,7 +2,7 @@
     "resolution": 9,
     "framerate": 6000,
     "fullscreen": true,
-    "vsync": false,
+    "vsync": true,
     "colorBlind": 0,
     "colorBlindDiffrence": true,
     "colorBlindSeverity": 1.0,

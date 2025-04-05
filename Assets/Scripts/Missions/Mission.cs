@@ -2,19 +2,19 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class Quest : MonoBehaviour
+    public class Mission : MonoBehaviour
     {
-        public int questID;
-        public QuestState questState;
-        public Quest[] prerequisites;
-        public QuestStep[] questSteps;
+        public int missionID;
+        public MissionState missionState;
+        public Mission[] prerequisites;
+        public MissionStep[] missionSteps;
         public int stepIndex;
 
         public bool PrerequisitesFinished()
         {
             for (int i = 0; i < prerequisites.Length; i++)
             {
-                if (prerequisites[i].questState != QuestState.Finished)
+                if (prerequisites[i].missionState != MissionState.Finished)
                 {
                     return false;
                 }
@@ -23,11 +23,11 @@ namespace Decel
             return true;
         }
 
-        private QuestStep GetQuestStepPrefab()
+        private MissionStep GetQuestStepPrefab()
         {
-            if (stepIndex < questSteps.Length)
+            if (stepIndex < missionSteps.Length)
             {
-                return questSteps[stepIndex];
+                return missionSteps[stepIndex];
             }
 
             Debug.Log("Step index is more then length of quest steps, step does not exsist.");
@@ -36,10 +36,10 @@ namespace Decel
 
         public bool StepExists()
         {
-            return stepIndex < questSteps.Length;
+            return stepIndex < missionSteps.Length;
         }
 
-        public void InstantiateQuestStep()
+        public void InstantiateMissionStep()
         {
             var prefab = GetQuestStepPrefab();
 
@@ -67,7 +67,7 @@ namespace Decel
         {
             string fullStatus = "";
 
-            if (questState == QuestState.CantStart)
+            if (missionState == MissionState.CantStart)
             {
                 fullStatus = "Requirements are not yet met to start this quest.";
             }
@@ -103,19 +103,19 @@ namespace Decel
     }
 
     [System.Serializable]
-    public class QuestData
+    public class MissionData
     {
-        public int questID;
-        public QuestState questState; // If not finished then load that quest
+        public int missionID;
+        public MissionState missionState; // If not finished then load that mission
 
-        public QuestData(int questID, QuestState questState)
+        public MissionData(int missionID, MissionState missionState)
         {
-            this.questID = questID;
-            this.questState = questState;
+            this.missionID = missionID;
+            this.missionState = missionState;
         }
     }
 
-    public enum QuestState
+    public enum MissionState
     {
         CantStart, InProgress, Finished
     }

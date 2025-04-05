@@ -41,18 +41,18 @@ namespace Decel
 
             if (isEmpty)
             {
-                if (QuestManager.Instance != null)
+                if (MissionManager.Instance != null)
                 {
-                    QuestManager.Instance.SaveQuests();
+                    MissionManager.Instance.SaveMissions();
                 }
                 FileManager.Save(path, SavesManager.Instance.saveData);
                 MenuManager.Instance.SaveLoadScreen(false);
             }
             else
             {
-                if (QuestManager.Instance != null)
+                if (MissionManager.Instance != null)
                 {
-                    QuestManager.Instance.SaveQuests();
+                    MissionManager.Instance.SaveMissions();
                 }
                 FileManager.Save(path, SavesManager.Instance.saveData);
                 MenuManager.Instance.SaveLoadScreen(false);

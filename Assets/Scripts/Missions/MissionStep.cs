@@ -2,15 +2,15 @@ using UnityEngine;
 
 namespace Decel
 {
-    public abstract class QuestStep : MonoBehaviour
+    public abstract class MissionStep : MonoBehaviour
     {
         public bool isFinished;
-        public Quest quest;
+        public Mission mission;
         public int stepIndex;
 
-        public void Initialize(Quest quest, int stepIndex)
+        public void Initialize(Mission mission, int stepIndex)
         {
-            this.quest = quest;
+            this.mission = mission;
             this.stepIndex = stepIndex;
         }
 
@@ -19,7 +19,7 @@ namespace Decel
             if (!isFinished)
             {
                 isFinished = true;
-                EventsManager.Instance.AdvanceQuest(quest);
+                EventsManager.Instance.AdvanceQuest(mission);
                 Destroy(gameObject);
             }
         }

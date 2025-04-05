@@ -1,4 +1,6 @@
 using System.Collections;
+using System.Collections.Generic;
+using Dialogue;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -51,17 +53,50 @@ namespace Decel
             }
         }
 
+        public void ToGameFocused(bool state)
+        {
+            if (FadeManager.CurrentScene == 2)
+            {
+                if (state)
+                {
+                    CursorVisible(false);
+                    if (PhysicsManager.Instance != null)
+                    {
+                        PhysicsManager.timeScaleIndex = 1;
+                    }
+                    // FindObjectOfType<LocalCamera>(true).enabled = false;
+                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
+                    // {
+                    //     vessel.controlable = false;
+                    // }
+                }
+                else
+                {
+                    CursorVisible(true);
+                    if (PhysicsManager.Instance != null)
+                    {
+                        PhysicsManager.timeScaleIndex = 0;
+                    }
+                    // FindObjectOfType<LocalCamera>(true).enabled = false;
+                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
+                    // {
+                    //     vessel.controlable = false;
+                    // }
+                }
+            }
+        }
+
         public void HudScreen(bool state)
         {
             if (state)
             {
-                CursorVisible(false);
                 hudScreen.SetActive(true);
+                ToGameFocused(true);
             }
             else
             {
-                CursorVisible(true);
                 hudScreen.SetActive(false);
+                ToGameFocused(false);
             }
         }
 
@@ -72,29 +107,12 @@ namespace Decel
                 if (state)
                 {
                     pauseScreen.SetActive(true);
-                    CursorVisible(true);
-
-                    // lastTimeScale = PhysicsManager.timeScaleIndex;
-                    // PhysicsManager.timeScaleIndex = 0;
-
-                    // FindObjectOfType<LocalCamera>(true).enabled = false;
-                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
-                    // {
-                    //     vessel.controlable = false;
-                    // }
+                    ToGameFocused(false);
                 }
                 else
                 {
                     pauseScreen.SetActive(false);
-                    CursorVisible(false);
-
-                    // PhysicsManager.timeScaleIndex = lastTimeScale;
-
-                    // FindObjectOfType<LocalCamera>(true).enabled = true;
-                    // if (PhysicsManager.mainBody.TryGetComponent(out Vessel vessel))
-                    // {
-                    //     vessel.controlable = true;
-                    // }
+                    ToGameFocused(true);
                 }
             }
         }
@@ -183,12 +201,14 @@ namespace Decel
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 saveLoadScreen.SetActive(true);
+                ToGameFocused(false);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
             else
             {
                 yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
                 saveLoadScreen.SetActive(false);
+                ToGameFocused(true);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
         }
@@ -198,36 +218,32 @@ namespace Decel
             buttonGroup.alpha = 1;
             yield return FadeManager.Fade(buttonGroup, FadeDirection.Out, FadeManager.fadeTime);
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
+
             titleScreen.SetActive(false);
-            yield return SceneManager.LoadSceneAsync(3, LoadSceneMode.Single);
+            DialogueManager.Instance.dialogueContainer.root.SetActive(true);
+
+            SavesManager.Instance.saveData = new SaveData()
+            {
+                saveName = "",
+                playTime = 0,
+            };
+
+            CursorVisible(false);
+
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
 
-            // Show text intro
+            // Play cutscene
+            yield return new WaitForSeconds(2);
 
-            // SavesManager.Instance.saveData = new SaveData()
-            // {
-            //     characterName = "NONAME",
-            //     date = 1
-            // };
-            // yield return FadeManager.Instance.Fade(FadeDirection.In, 1);
+            //yield return StartConversation();
 
-            // CursorVisible(false);
+            yield return PlayEnumerator(2);
+        }
 
-            // titleScreen.SetActive(false);
+        private IEnumerator StartConversation()
+        {
 
-            // var playerVessel = PhysicsManager.mainBody.GetComponent<Vessel>();
-            // playerVessel.controlable = false;
-            // playerVessel.GetComponent<Mover>().mainEngine = true;
-
-            // yield return FadeManager.Instance.Fade(FadeDirection.Out, 1);
-            // yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
-
-            // playerVessel.GetComponent<Mover>().mainEngine = false;
-
-            // yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
-
-            // playerVessel.controlable = true;
-            // HudScreen(false);
+            yield return DialogueManager.Instance.Say(" ", "Leader Is Dead{wa 2}, Deploying Spiral Of The Stars{wc 2}Searching For Active Pilots{wa 1}.{wa 1}.{wa 1}.{wc 1} None Found{wc 4} Spiral Of The Stars Designated As Pilot{wc 2}Tasking{wa 1}.{wa 1}.{wa 1}.{wc 1}Pacify And Recapture The System By Any Means");
         }
 
         private IEnumerator PlayEnumerator(int scene)
@@ -254,9 +270,9 @@ namespace Decel
         {
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime);
             HudScreen(false);
-            Time.timeScale = 1;
             pauseScreen.SetActive(false);
             yield return SceneManager.LoadSceneAsync(1, LoadSceneMode.Single);
+            Time.timeScale = 1;
             titleScreen.SetActive(true);
             StartCoroutine(TitleScreen());
         }

@@ -37,7 +37,7 @@ namespace Decel
 
         private void Update()
         {
-            if (vessel.fireMissile)
+            if (vessel.fireWeapon2)
             {
                 for (int i = 0; i < missileGuns.Length; i++)
                 {

@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 namespace Decel
 {
+    [DefaultExecutionOrder(-100)]
     public class SelectionButton : MonoBehaviour
     {
         private Text labelText;

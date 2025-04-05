@@ -52,7 +52,7 @@ namespace Decel
 
                     var playTime = (saveData.playTime / 360).ToString("00") + "hr";
 
-                    saveSlots[i].UpdateInfo(i, saveData.characterName, playTime);
+                    saveSlots[i].UpdateInfo(i, saveData.saveName, playTime);
                 }
                 else
                 {

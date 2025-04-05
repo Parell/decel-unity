@@ -43702,8 +43702,8 @@ GameObject:
   - component: {fileID: 5391425665080809202}
   - component: {fileID: 7092097529013853462}
   - component: {fileID: 5391425665080809204}
-  - component: {fileID: 5391425665080809203}
   - component: {fileID: -2832195903045920406}
+  - component: {fileID: 306077195178074318}
   m_Layer: 0
   m_Name: Missile
   m_TagString: Untagged
@@ -43863,61 +43863,6 @@ MonoBehaviour:
   selfDestruct: 0
   selfDestructTimer: 0
   health: 1
---- !u!114 &5391425665080809203
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5391425665080809206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f50402602d8afca4bbabed49dedf356a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  controlThruster:
-    isp: 100
-    acceleration: 5
-    massFlowRate: 0
-    force: 0
-  mainThruster:
-    isp: 100
-    acceleration: 100
-    massFlowRate: 0
-    force: 0
-  translation: {x: 0, y: 0, z: 0}
-  mainEngine: 0
-  rotationGains:
-    kp: 0
-    kd: 0
-    ki: 0
-    frequency: 2
-    damping: 1
-  rotation: {x: 0, y: 0, z: 0, w: 0}
-  targetRotation: {x: 0, y: 0, z: 0, w: 0}
-  force: {x: 0, y: 0, z: 0}
-  torque: {x: 0, y: 0, z: 0}
-  acceleration: {x: 0, y: 0, z: 0}
-  thrusters:
-  - {fileID: 3490762307216829322}
-  - {fileID: 8281036121116023368}
-  - {fileID: 8007282372283929320}
-  - {fileID: 8392696859451467094}
-  - {fileID: 4052647551540984510}
-  - {fileID: 2506722350525184496}
-  - {fileID: 4019648381433783220}
-  - {fileID: 7685881230219130135}
-  - {fileID: 2873237757479984621}
-  - {fileID: 6183764012345141680}
-  - {fileID: 4383173839269174956}
-  - {fileID: 8344502672476583413}
-  mainThrusters:
-  - {fileID: 6354998515151639672}
-  torqueClamping: 0
-  forceSaturation: {x: 0, y: 0, z: 0}
-  maxTorqueSaturation: {x: 0, y: 0, z: 0}
-  minTorqueSaturation: {x: 0, y: 0, z: 0}
-  thrusterOcclusionDistance: 1000
 --- !u!114 &-2832195903045920406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43938,6 +43883,44 @@ MonoBehaviour:
   _needVelocityText: 0
   indicator: {fileID: 0}
   body: {fileID: 0}
+--- !u!114 &306077195178074318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5391425665080809206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ded878e47bae4d142a2d251ee4a2ef33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  controlThruster:
+    acceleration: 0
+    force: 0
+  mainThruster:
+    acceleration: 0
+    force: 0
+  translation: {x: 0, y: 0, z: 0}
+  mainEngine: 0
+  rotationGains:
+    kp: 0
+    kd: 0
+    ki: 0
+    frequency: 1
+    damping: 1
+  rotation: {x: 0, y: 0, z: 0, w: 0}
+  targetRotation: {x: 0, y: 0, z: 0, w: 0}
+  force: {x: 0, y: 0, z: 0}
+  torque: {x: 0, y: 0, z: 0}
+  acceleration: {x: 0, y: 0, z: 0}
+  thrusters: []
+  mainThrusters: []
+  torqueClamping: 1
+  forceSaturation: {x: 0, y: 0, z: 0}
+  maxTorqueSaturation: {x: 0, y: 0, z: 0}
+  minTorqueSaturation: {x: 0, y: 0, z: 0}
+  thrusterOcclusionDistance: 0
 --- !u!1 &5518742486411442782
 GameObject:
   m_ObjectHideFlags: 0

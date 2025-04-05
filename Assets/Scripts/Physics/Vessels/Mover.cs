@@ -117,7 +117,8 @@ namespace Decel
 
             rb.AddTorque(torque);
 
-            Vector3 targetForce = Vector3.Scale(translation, forceSaturation);
+            // Vector3 targetForce = Vector3.Scale(translation, forceSaturation);
+            Vector3 targetForce = Vector3.Scale(translation, Vector3.one * controlThruster.force);
 
             force = targetForce;
             if (mainEngine)
@@ -206,6 +207,25 @@ namespace Decel
                 }
             }
         }
+
+        public void MoveToPosition(Vector3 targetPosition, Vector3 currentPosition)
+        {
+            // Vector3 error = otherDockPoint.point.position - dockPoint.point.position;
+            // error.y = -error.y;
+            // Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
+            // lastPositionError = error;
+            // mover.translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
+        }
+
+        // public void HoverAtPosition() { }
+
+        // public void HoldOrbitalHeight() { }
+
+        // public void LandAtPosition() { }
+
+        // public void RendezvousWithBody() { }
+
+        // public void AttackApprochToBody() { }
     }
 
     [System.Serializable]
@@ -223,15 +243,12 @@ namespace Decel
     [System.Serializable]
     public class ThrusterParameters
     {
-        public float isp = 1;
         public float acceleration;
-        public float massFlowRate;
         public float force;
 
         public void Calculate(double vesselMass)
         {
-            massFlowRate = acceleration * (float)vesselMass / (isp * Constant.G0);
-            force = massFlowRate * isp * Constant.G0;
+            force = acceleration * (float)vesselMass;
         }
     }
 }

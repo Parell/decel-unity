@@ -1,33 +1,72 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.Events;
 
 namespace Decel
 {
     public class Vessel : MonoBehaviour, IDamageable
     {
-        public bool isPlayer;
-        public bool controlable;
-        public bool hasInput;
-        public bool aI;
+        public enum VesselType
+        {
+            None, Player, Enemy
+        }
+
+        public VesselType type;
+        public bool controlable = true;
+        public bool personaEnabled;
         [SerializeField] private bool retrograde;
         [SerializeField] private float tapSpeed = 0.3f;
-        private float lastTapTime;
-        public bool fireMissile;
-        public bool fireLinear;
-        public bool docking;
-        [SerializeField] private DockPoint otherDockPoint;
-        [SerializeField] private DockPoint dockPoint;
-        private Vector3 lastPositionError;
-
-        [SerializeField] private PerlinShake.Params hitShakeParams;
+        public bool fireWeapon1;
+        public bool fireWeapon2;
+        public bool fireWeapon3;
+        [SerializeField] private bool docking;
         [SerializeField] private int health;
+        [SerializeField] private PerlinShake.Params hitShakeParams;
         [SerializeField] private UnityEvent damageEvents;
+
+        private bool hasInputs;
+        private float lastTapTime;
+        private DockPoint otherDockPoint;
+        private DockPoint dockPoint;
         private Transform cameraTransform;
         private Mover mover;
         private CollisionBody body;
+        private bool saved;
 
         public int Health { get; set; }
         public int MaxHealth { get; set; }
+
+        public void Damage(int amount)
+        {
+            if (Health != 0)
+            {
+                Health -= amount;
+                Health = Mathf.Clamp(Health, 0, MaxHealth);
+
+                if (type == VesselType.Player)
+                {
+                    CameraShaker.Shake(new PerlinShake(hitShakeParams, 1));
+                }
+
+                if (Health <= 0)
+                {
+                    if (type == VesselType.Player)
+                    {
+                        MenuManager.Instance.DeathScreen();
+                        controlable = false;
+                    }
+
+                    damageEvents.Invoke();
+                }
+            }
+
+            health = Health;
+        }
+
+        public void ResetHealth()
+        {
+            controlable = true;
+            Health = MaxHealth;
+        }
 
         private void Start()
         {
@@ -37,42 +76,52 @@ namespace Decel
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<CollisionBody>();
+            dockPoint = GetComponentInChildren<DockPoint>();
         }
 
         private void Update()
         {
             if (!controlable) { return; }
 
-            if (aI)
+            if (personaEnabled)
             {
-                // carry out commands / station keeping
-                // Find enemy
-                // Dont fall into gravity wells
-                // Reundevue with team mates
-                // deside which weapon to use on range and ammo
-                // weapon desides wanted range from target
+                if (type == VesselType.Enemy)
+                {
+                    // Try to get close to player so you can kill them.
+                }
             }
             else
             {
-                MoveInput();
+                fireWeapon1 = Input.GetKey(KeyCode.Mouse0);
+                fireWeapon2 = Input.GetKey(KeyCode.Space);
+                fireWeapon3 = Input.GetKey(KeyCode.Alpha0);
 
-                if (docking && !hasInput)
+                Inputs();
+
+                if (type == VesselType.Player && !saved && docking && !hasInputs && otherDockPoint != null)
                 {
-                    Docking();
+                    mover.targetRotation = Quaternion.RotateTowards(mover.targetRotation, Quaternion.LookRotation(otherDockPoint.point.right, otherDockPoint.point.up), 10 * Time.deltaTime);
+                    mover.MoveToPosition(otherDockPoint.point.position, dockPoint.point.position);
+                    if (MenuManager.Instance.saveLoadScreen.activeSelf == false
+                    && MathExtentions.FastMagnitude(otherDockPoint.point.position - dockPoint.point.position) < 10
+                    && MathExtentions.FastMagnitude(otherDockPoint.body.rb.velocity - dockPoint.body.rb.velocity) < 2)
+                    {
+                        saved = true;
+                        SavesManager.Instance.saveData.savedDockingPointIndex = DockingPointManager.Instance.dockPoints.IndexOf(otherDockPoint);
+                        SavesManager.Instance.SaveGame();
+                        MenuManager.Instance.SaveLoadScreen(true);
+                    }
                 }
-
-                fireMissile = Input.GetKey(KeyCode.Space);
-                fireLinear = Input.GetKey(KeyCode.Mouse0);
             }
         }
 
-        private void MoveInput()
+        private void Inputs() // Interpelate movements
         {
-            hasInput = false;
+            hasInputs = false;
 
             if (Input.GetKey(KeyCode.Mouse1))
             {
-                hasInput = true;
+                hasInputs = true;
 
                 if (retrograde)
                 {
@@ -92,13 +141,13 @@ namespace Decel
 
             if (Input.GetKeyDown(KeyCode.LeftShift))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.mainEngine = !mover.mainEngine;
             }
 
             if (Input.GetKey(KeyCode.W))
             {
-                hasInput = true;
+                hasInputs = true;
                 if (Input.GetKeyDown(KeyCode.W))
                 {
                     mover.translation.z = 1;
@@ -111,7 +160,7 @@ namespace Decel
             }
             else if (Input.GetKey(KeyCode.S))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.translation.z = -1;
                 if (Input.GetKeyDown(KeyCode.S))
                 {
@@ -129,12 +178,12 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.D))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.translation.x = 1;
             }
             else if (Input.GetKey(KeyCode.A))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.translation.x = -1;
             }
             else
@@ -144,12 +193,12 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.R))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.translation.y = 1;
             }
             else if (Input.GetKey(KeyCode.F))
             {
-                hasInput = true;
+                hasInputs = true;
                 mover.translation.y = -1;
             }
             else
@@ -158,68 +207,17 @@ namespace Decel
             }
         }
 
-        public void ResetHealth()
-        {
-            Health = MaxHealth;
-        }
-
-        public void Damage(int amount) // Pass in damage type
-        {
-            if (Health != 0)
-            {
-                Health -= amount;
-                Health = Mathf.Clamp(Health, 0, MaxHealth);
-
-                if (isPlayer)
-                {
-                    CameraShaker.Shake(new PerlinShake(hitShakeParams, 1));
-                }
-
-                if (Health <= 0)
-                {
-                    if (isPlayer)
-                    {
-                        MenuManager.Instance.DeathScreen();
-                    }
-
-                    damageEvents.Invoke();
-                }
-            }
-
-            health = Health;
-        }
-
         private void OnTriggerStay(Collider other)
         {
-            if (otherDockPoint == null)
-            {
-                otherDockPoint = other.GetComponentInParent<DockPoint>();
-            }
-            else
-            {
-                docking = true;
-            }
+            if (otherDockPoint == null) { otherDockPoint = other.GetComponentInParent<DockPoint>(); }
+            else { docking = true; }
         }
 
         private void OnTriggerExit(Collider other)
         {
             docking = false;
             otherDockPoint = null;
-        }
-
-        private void Docking()
-        {
-            if (otherDockPoint != null)
-            {
-                mover.targetRotation = Quaternion.RotateTowards(mover.targetRotation, Quaternion.LookRotation(otherDockPoint.point.right, otherDockPoint.point.up), 10 * Time.deltaTime);
-
-                Vector3 error = otherDockPoint.point.position - dockPoint.point.position;
-                error.y = -error.y;
-                Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
-                lastPositionError = error;
-
-                mover.translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
-            }
+            saved = false;
         }
     }
 }

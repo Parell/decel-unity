@@ -14,7 +14,7 @@ namespace Decel
         [SerializeField] private float _fadeTime = 0.2f;
         [SerializeField] private CanvasGroup loadingScreen;
         [SerializeField] private int previousScene;
-        [SerializeField] private int currentScene;
+        public int currentScene;
 
         public static float fadeTime
         {
@@ -32,6 +32,7 @@ namespace Decel
         {
             previousScene = currentScene;
             currentScene = SceneManager.GetActiveScene().buildIndex;
+            GetComponent<Canvas>().worldCamera = Camera.main;
 
             if (!FindObjectOfType<EventSystem>())
             {

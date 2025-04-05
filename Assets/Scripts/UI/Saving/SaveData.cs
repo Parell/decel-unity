@@ -3,8 +3,9 @@ namespace Decel
     [System.Serializable]
     public struct SaveData
     {
-        public string characterName;
+        public string saveName;
         public ulong playTime;
-        public QuestData[] questData;
+        public MissionData[] missionData;
+        public int savedDockingPointIndex;
     }
 }

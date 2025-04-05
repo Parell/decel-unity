@@ -13,13 +13,13 @@ namespace Decel
         private void Start()
         {
             Instance = this;
-            path = $"{Application.dataPath}/Data/selection.json";
+            //path = $"{Application.dataPath}/Data/selection.json";
 
             selectionEditor.gameObject.SetActive(false);
             selectionButtons = GetComponentsInChildren<SelectionButton>();
 
-            if (!FileManager.Exists(path)) { ResetSelected(); }
-            LoadSelected();
+            //if (!FileManager.Exists(path)) { ResetSelected(); }
+            //LoadSelected();
 
             for (int i = 0; i < selectionButtons.Length; i++)
             {
@@ -31,13 +31,13 @@ namespace Decel
         {
             if (state)
             {
-                SaveSelected();
-                LoadSelected();
+                //SaveSelected();
+                //LoadSelected();
                 selectionEditor.gameObject.SetActive(true);
             }
             else
             {
-                SaveSelected();
+                //SaveSelected();
                 selectionEditor.selectedButton = null;
                 selectionEditor.gameObject.SetActive(false);
             }

@@ -11,7 +11,7 @@ namespace Dialogue
         public DialogueConfigSO dialogueConfig => _dialogueConfig;
 
         public DialogueContainer dialogueContainer = new DialogueContainer();
-        private ConversationManager conversationManager;
+        public ConversationManager conversationManager;
         private TextArchitect textArchitect;
 
         public delegate void DialogueManagerEvent();

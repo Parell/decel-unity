@@ -114,7 +114,7 @@ namespace Decel
                 }
                 else
                 {
-                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position);
+                    distance = (_mainBody.rb.position - _bodies[j].rb.position).magnitude;
                 }
 
                 if (distance <= _physicsRange)
@@ -356,7 +356,7 @@ namespace Decel
         {
             _bodies.Clear();
             _bodyData.Clear();
-            _bodies = FindObjectsOfType<Body>().ToList();
+            _bodies = FindObjectsOfType<Body>(false).ToList();
 
             for (int i = 0; i < _bodies.Count; i++)
             {
@@ -364,6 +364,7 @@ namespace Decel
                 _bodyData.Add(_bodies[i].bodyData);
                 _bodies[i].rb = _bodies[i].GetComponent<Rigidbody>();
                 _bodies[i].Collisions(false);
+                _bodies[i].rb.solverVelocityIterations = Physics.defaultSolverVelocityIterations;
             }
 
             _mainBody.rb.solverVelocityIterations = 128;
@@ -387,20 +388,14 @@ namespace Decel
         public float RaycastDistance(Vector3 currentPosition, Body otherBody)
         {
             if (otherBody == null) { return Mathf.Infinity; }
-            Ray ray = new Ray(currentPosition, (otherBody.rb.position - currentPosition).normalized);
+            Ray ray = new Ray(currentPosition, MathExtentions.FastNorimalize(otherBody.rb.position - currentPosition));
             RaycastHit hit;
 
-            var collider = otherBody.GetComponentInChildren<Collider>();
-            if (collider == null)
-            {
-                Debug.Log(otherBody.gameObject.GetInstanceID() + " has no collider");
-                return Mathf.Infinity;
-            }
-
-            if (otherBody.GetComponentInChildren<Collider>().Raycast(ray, out hit, Mathf.Infinity))
+            if (Physics.Raycast(ray, out hit, Mathf.Infinity))
             {
                 return hit.distance;
             }
+
             return Mathf.Infinity;
         }
 
@@ -425,15 +420,12 @@ namespace Decel
         [ContextMenu("Center")]
         private void ResetToCenter()
         {
-            FindAllBodies();
-            ResetPosition();
-
-            foreach (var body in _bodies)
+            var tempBodies = FindObjectsOfType<Body>(false).ToList();
+            var offset = _mainBody.transform.position;
+            for (int i = 0; i < tempBodies.Count; i++)
             {
-                body.rb = null;
+                tempBodies[i].transform.position -= offset;
             }
-            _bodies.Clear();
-            _bodyData.Clear();
         }
     }
 }

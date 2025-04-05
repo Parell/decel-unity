@@ -19,8 +19,8 @@ namespace Decel
         public GenerateMode generateMode;
         public GameObject scaledMesh;
 
-#if UNITY_EDITOR
         private bool inEditor => Application.isEditor && !Application.isPlaying;
+#if UNITY_EDITOR
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
@@ -55,9 +55,15 @@ namespace Decel
                 DeleteScaled();
             }
         }
+#endif
 
         private void Update()
         {
+            if (keplerian.parentBody != null)
+            {
+                keplerian.CartesianToKeplerian(bodyData);
+            }
+
             if (!inEditor) { return; }
 
             if (transform.position != lastTransformPostion)
@@ -93,13 +99,7 @@ namespace Decel
                 lastScaledTransfromRotation = scaledTransform.rotation;
                 transform.rotation = scaledTransform.rotation;
             }
-
-            if (keplerian.parentBody != null)
-            {
-                keplerian.CartesianToKeplerian(bodyData);
-            }
         }
-#endif
 
         public void AddForce(Vector3 force, ForceMode forceMode = ForceMode.Acceleration)
         {
