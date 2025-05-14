@@ -11,6 +11,7 @@ namespace Decel
         }
 
         public VesselType type;
+        [SerializeField] private DockPoint playerDockPoint;
         public bool controlable = true;
         public bool personaEnabled;
         [SerializeField] private bool retrograde;
@@ -18,19 +19,16 @@ namespace Decel
         public bool fireWeapon1;
         public bool fireWeapon2;
         public bool fireWeapon3;
-        [SerializeField] private bool docking;
         [SerializeField] private int health;
         [SerializeField] private PerlinShake.Params hitShakeParams;
         [SerializeField] private UnityEvent damageEvents;
+        public bool hasInputs;
+        public bool docking;
 
-        private bool hasInputs;
         private float lastTapTime;
-        private DockPoint otherDockPoint;
-        private DockPoint dockPoint;
         private Transform cameraTransform;
         private Mover mover;
-        private CollisionBody body;
-        private bool saved;
+        public CollisionBody body;
 
         public int Health { get; set; }
         public int MaxHealth { get; set; }
@@ -76,7 +74,14 @@ namespace Decel
             cameraTransform = Camera.main.transform;
             mover = GetComponent<Mover>();
             body = GetComponent<CollisionBody>();
-            dockPoint = GetComponentInChildren<DockPoint>();
+
+            if (type == VesselType.Player)
+            {
+                PhysicsManager.mainBody.bodyData.position = (Vector3d)playerDockPoint.point.position;
+                PhysicsManager.mainBody.bodyData.velocity = playerDockPoint.body.bodyData.velocity;
+                PhysicsManager.Instance.ResetPosition();
+                PhysicsManager.Instance.ResetVelocity();
+            }
         }
 
         private void Update()
@@ -97,21 +102,6 @@ namespace Decel
                 fireWeapon3 = Input.GetKey(KeyCode.Alpha0);
 
                 Inputs();
-
-                if (type == VesselType.Player && !saved && docking && !hasInputs && otherDockPoint != null)
-                {
-                    mover.targetRotation = Quaternion.RotateTowards(mover.targetRotation, Quaternion.LookRotation(otherDockPoint.point.right, otherDockPoint.point.up), 10 * Time.deltaTime);
-                    mover.MoveToPosition(otherDockPoint.point.position, dockPoint.point.position);
-                    if (MenuManager.Instance.saveLoadScreen.activeSelf == false
-                    && MathExtentions.FastMagnitude(otherDockPoint.point.position - dockPoint.point.position) < 10
-                    && MathExtentions.FastMagnitude(otherDockPoint.body.rb.velocity - dockPoint.body.rb.velocity) < 2)
-                    {
-                        saved = true;
-                        SavesManager.Instance.saveData.savedDockingPointIndex = DockingPointManager.Instance.dockPoints.IndexOf(otherDockPoint);
-                        SavesManager.Instance.SaveGame();
-                        MenuManager.Instance.SaveLoadScreen(true);
-                    }
-                }
             }
         }
 
@@ -205,19 +195,6 @@ namespace Decel
             {
                 mover.translation.y = 0;
             }
-        }
-
-        private void OnTriggerStay(Collider other)
-        {
-            if (otherDockPoint == null) { otherDockPoint = other.GetComponentInParent<DockPoint>(); }
-            else { docking = true; }
-        }
-
-        private void OnTriggerExit(Collider other)
-        {
-            docking = false;
-            otherDockPoint = null;
-            saved = false;
         }
     }
 }

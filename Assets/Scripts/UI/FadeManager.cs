@@ -13,6 +13,7 @@ namespace Decel
         public static FadeManager Instance { get; private set; }
         [SerializeField] private float _fadeTime = 0.2f;
         [SerializeField] private CanvasGroup loadingScreen;
+        public CanvasGroup fightScreen;
         [SerializeField] private int previousScene;
         public int currentScene;
 

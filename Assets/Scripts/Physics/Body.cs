@@ -55,7 +55,6 @@ namespace Decel
                 DeleteScaled();
             }
         }
-#endif
 
         private void Update()
         {
@@ -100,6 +99,7 @@ namespace Decel
                 transform.rotation = scaledTransform.rotation;
             }
         }
+#endif
 
         public void AddForce(Vector3 force, ForceMode forceMode = ForceMode.Acceleration)
         {

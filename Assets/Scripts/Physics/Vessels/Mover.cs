@@ -26,6 +26,7 @@ namespace Decel
         [SerializeField] private Vector3 minTorqueSaturation;
         [SerializeField] private float thrusterOcclusionDistance;
         private Transform cameraTransform;
+        private Vector3 lastPositionError;
 
         private void Start()
         {
@@ -210,11 +211,11 @@ namespace Decel
 
         public void MoveToPosition(Vector3 targetPosition, Vector3 currentPosition)
         {
-            // Vector3 error = otherDockPoint.point.position - dockPoint.point.position;
+            // Vector3 error = targetPosition - currentPosition;
             // error.y = -error.y;
             // Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
             // lastPositionError = error;
-            // mover.translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
+            // translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
         }
 
         // public void HoverAtPosition() { }

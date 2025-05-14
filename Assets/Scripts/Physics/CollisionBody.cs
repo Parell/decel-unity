@@ -73,12 +73,18 @@ namespace Decel
 
             if (velocityShift)
             {
-                PhysicsManager.Instance.ResetVelocity();
+                if (PhysicsManager.mainBody.bodyData.velocity.sqrMagnitude > 100)
+                {
+                    PhysicsManager.Instance.ResetVelocity();
+                }
             }
 
             if (positionShift)
             {
-                PhysicsManager.Instance.ResetPosition();
+                if (PhysicsManager.mainBody.bodyData.position.sqrMagnitude > 1000000)
+                {
+                    PhysicsManager.Instance.ResetPosition();
+                }
             }
         }
     }

@@ -6,6 +6,5 @@ namespace Decel
         public string saveName;
         public ulong playTime;
         public MissionData[] missionData;
-        public int savedDockingPointIndex;
     }
 }

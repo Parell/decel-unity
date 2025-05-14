@@ -79,8 +79,6 @@ namespace Decel
         {
             Instance = this;
             Time.fixedDeltaTime = _deltaTime;
-            ResetVelocity();
-            ResetPosition();
         }
 
         private void Update()
@@ -328,13 +326,10 @@ namespace Decel
         {
             var offset = _mainBody.bodyData.velocity;
 
-            if (offset.sqrMagnitude > 100)
+            for (int i = 0; i < _bodies.Count; i++)
             {
-                for (int i = 0; i < _bodies.Count; i++)
-                {
-                    _bodyData[i].velocity -= offset;
-                    _bodies[i].rb.velocity -= (Vector3)offset;
-                }
+                _bodyData[i].velocity -= offset;
+                _bodies[i].rb.velocity -= (Vector3)offset;
             }
         }
 
@@ -342,13 +337,10 @@ namespace Decel
         {
             var offset = _mainBody.bodyData.position;
 
-            if (offset.sqrMagnitude > 1000000)
+            for (int i = 0; i < _bodies.Count; i++)
             {
-                for (int i = 0; i < _bodies.Count; i++)
-                {
-                    _bodyData[i].position -= offset;
-                    _bodies[i].rb.position -= (Vector3)offset;
-                }
+                _bodyData[i].position -= offset;
+                _bodies[i].rb.position -= (Vector3)offset;
             }
         }
 

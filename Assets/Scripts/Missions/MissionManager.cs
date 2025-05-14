@@ -45,7 +45,8 @@ namespace Decel
         {
             for (int i = 0; i < missions.Length; i++)
             {
-                if (missions[i].missionState == MissionState.CantStart && missions[i].PrerequisitesFinished())
+                if (missions[i].missionState == MissionState.CantStart && missions[i].PrerequisitesFinished()
+                && (PhysicsManager.mainBody.rb.position - missions[i].transform.position).sqrMagnitude < (missions[i].missionStartDistance * missions[i].missionStartDistance))
                 {
                     UpdateMissionState(missions[i], MissionState.InProgress);
                     missions[i].InstantiateMissionStep();

@@ -5,10 +5,19 @@ namespace Decel
     public class Mission : MonoBehaviour
     {
         public int missionID;
+        public float missionStartDistance;
         public MissionState missionState;
         public Mission[] prerequisites;
         public MissionStep[] missionSteps;
         public int stepIndex;
+
+#if UNITY_EDITOR
+        private void OnDrawGizmos()
+        {
+            Gizmos.color = new Color(0, 1f, 0f, 0.5f);
+            Gizmos.DrawSphere(transform.position, missionStartDistance);
+        }
+#endif
 
         public bool PrerequisitesFinished()
         {

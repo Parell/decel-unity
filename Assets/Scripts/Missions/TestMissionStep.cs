@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Decel
 {
-    public class TestQuestStep : MissionStep
+    public class TestMissionStep : MissionStep
     {
         private void Update()
         {
