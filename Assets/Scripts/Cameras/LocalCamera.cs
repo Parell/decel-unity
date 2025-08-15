@@ -32,31 +32,31 @@ namespace Decel
         {
             if (target != null)
             {
-                if (Input.GetKeyDown(KeyCode.Space)) { cameraZooming = true; }
+                // if (Input.GetKeyDown(KeyCode.Space)) { cameraZooming = true; }
 
-                if (cameraZooming)
-                {
-                    if (enumerator == null)
-                    {
-                        enumerator = StartCoroutine(PlayCameraZoomInOut());
-                    }
+                // if (cameraZooming)
+                // {
+                //     if (enumerator == null)
+                //     {
+                //         enumerator = StartCoroutine(PlayCameraZoomInOut());
+                //     }
 
-                    if (zoomIn)
-                    {
-                        UpdateCameraZoomEffect(FadeDirection.In);
-                    }
-                    else if (zoomOut)
-                    {
-                        UpdateCameraZoomEffect(FadeDirection.Out);
-                    }
-                    else
-                    {
-                        currentDistance = Mathf.MoveTowards(currentDistance, 100, Time.unscaledDeltaTime * 10 * 2);
-                        transform.position = zoomTarget.position + (transform.rotation * new Vector3(0, 0, -currentDistance));
-                    }
+                //     if (zoomIn)
+                //     {
+                //         UpdateCameraZoomEffect(FadeDirection.In);
+                //     }
+                //     else if (zoomOut)
+                //     {
+                //         UpdateCameraZoomEffect(FadeDirection.Out);
+                //     }
+                //     else
+                //     {
+                //         currentDistance = Mathf.MoveTowards(currentDistance, 100, Time.unscaledDeltaTime * 10 * 2);
+                //         transform.position = zoomTarget.position + (transform.rotation * new Vector3(0, 0, -currentDistance));
+                //     }
 
-                    return;
-                }
+                //     return;
+                // }
 
                 UpdateCamera();
             }
@@ -125,32 +125,32 @@ namespace Decel
             transform.position = position;
         }
 
-        private IEnumerator PlayCameraZoomInOut()
-        {
-            Debug.Log("Start");
+        // private IEnumerator PlayCameraZoomInOut()
+        // {
+        //     Debug.Log("Start");
 
-            zoomIn = true;
-            fullTimer = 3;
-            timer = fullTimer;
-            yield return new WaitWhile(() => timer > 0);
-            zoomIn = false;
+        //     zoomIn = true;
+        //     fullTimer = 3;
+        //     timer = fullTimer;
+        //     yield return new WaitWhile(() => timer > 0);
+        //     zoomIn = false;
 
-            yield return FadeManager.Fade(FadeManager.Instance.fightScreen, FadeDirection.In, 0.1f);
+        //     yield return FadeManager.Fade(FadeManager.Instance.fightScreen, FadeDirection.In, 0.1f);
 
-            //Do thing
-            yield return new WaitForSeconds(6);
+        //     //Do thing
+        //     yield return new WaitForSeconds(6);
 
-            yield return FadeManager.Fade(FadeManager.Instance.fightScreen, FadeDirection.Out, 0.1f);
+        //     yield return FadeManager.Fade(FadeManager.Instance.fightScreen, FadeDirection.Out, 0.1f);
 
-            zoomOut = true;
-            fullTimer = 1f;
-            timer = fullTimer;
-            yield return new WaitWhile(() => timer > 0);
-            zoomOut = false;
+        //     zoomOut = true;
+        //     fullTimer = 1f;
+        //     timer = fullTimer;
+        //     yield return new WaitWhile(() => timer > 0);
+        //     zoomOut = false;
 
-            Debug.Log("End");
-            enumerator = null;
-            cameraZooming = false;
-        }
+        //     Debug.Log("End");
+        //     enumerator = null;
+        //     cameraZooming = false;
+        // }
     }
 }

@@ -2,31 +2,22 @@ using UnityEngine;
 
 namespace Decel
 {
-    public enum BodyType
-    {
-        Celestial, Vessel, Missile, Bullet, Other
-    }
-
     [System.Serializable]
     public class BodyData
     {
         [HideInInspector] public int index;
-        public BodyType type;
         public double mass = 1;
         public Vector3d position;
         public Vector3d velocity;
         public Vector3d acceleration;
         public Vector3 angularVelocity;
-        public Vector3 localPosition;
-        public Body localBody;
         public bool forceKinematic;
 
         public BodyData() { }
 
-        public BodyData(int index, BodyType type, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic)
+        public BodyData(int index, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic)
         {
             this.index = index;
-            this.type = type;
             this.mass = mass;
             this.position = position;
             this.velocity = velocity;
@@ -105,17 +96,6 @@ namespace Decel
             sphereOfInfluence = 0.9431f * a * Mathd.Pow(body.mass / parentBody.bodyData.mass, 0.4f);
 
             t = Mathd.Sqrt(4 * (Mathd.PI * Mathd.PI) / mu * Mathd.Pow(a, 3));
-        }
-
-        public (Vector3d position, Vector3d velocity) KeplerianToCartesian()
-        {
-            // https://downloads.rene-schwarz.com/download/M001-Keplerian_Orbit_Elements_to_Cartesian_State_Vectors.pdf
-            // take mean anomaly
-            // use Newton-Raphson till we approach mean anomaly at time t
-            // use eccentric anomaly and t to calculate true anomaly at time t
-            // use to find position and velocity
-
-            return (Vector3d.zero, Vector3d.zero);
         }
     }
 }

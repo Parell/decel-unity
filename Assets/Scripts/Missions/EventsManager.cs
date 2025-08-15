@@ -14,29 +14,29 @@ namespace Decel
         }
 
         public event Action<Mission> onStartMission;
-        public void StartQuest(Mission quest)
+        public void StartMission(Mission mission)
         {
             if (onStartMission != null)
             {
-                onStartMission(quest);
+                onStartMission(mission);
             }
         }
 
         public event Action<Mission> onAdvanceMission;
-        public void AdvanceQuest(Mission quest)
+        public void AdvanceMission(Mission mission)
         {
             if (onAdvanceMission != null)
             {
-                onAdvanceMission(quest);
+                onAdvanceMission(mission);
             }
         }
 
         public event Action<Mission> onMissionStateChange;
-        public void MissionStateChange(Mission quest)
+        public void MissionStateChange(Mission mission)
         {
             if (onMissionStateChange != null)
             {
-                onMissionStateChange(quest);
+                onMissionStateChange(mission);
             }
         }
     }

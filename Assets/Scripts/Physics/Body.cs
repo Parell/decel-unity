@@ -2,24 +2,28 @@ using UnityEngine;
 
 namespace Decel
 {
-    public enum GenerateMode
+    public enum BodyType
     {
-        None, Billboard, Model
+        Celestial, Vessel, Missile, Bullet, Station, Debris, Temporary
+    }
+    public enum Faction
+    {
+        None, Navstar, Uran, Europa
     }
 
     [ExecuteInEditMode, RequireComponent(typeof(Rigidbody))]
     public class Body : MonoBehaviour
     {
+        public BodyType type;
+        public Faction faction;
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public Rigidbody rb;
-        public bool inAtmosphere;
+#if UNITY_EDITOR
         public Keplerian keplerian;
-        public LineRenderer lineRenderer;
-        public GenerateMode generateMode;
-        public GameObject scaledMesh;
-
         private bool inEditor => Application.isEditor && !Application.isPlaying;
+#endif
+
 #if UNITY_EDITOR
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
@@ -198,23 +202,6 @@ namespace Decel
             scaledTransform.localScale = Vector3.one;
             scaledTransform.localPosition = (Vector3)bodyData.position * Constant.INVERSE_SCALE;
             scaledTransform.localRotation = transform.localRotation;
-
-            if (generateMode == GenerateMode.Billboard)
-            {
-            }
-
-            switch (generateMode)
-            {
-                case GenerateMode.Billboard:
-                    //private string path => $"{Application.dataPath}/Data/Config.json";
-                    return;
-                case GenerateMode.Model:
-                    return;
-                case GenerateMode.None:
-                    return;
-                default:
-                    return;
-            }
         }
 
         [ContextMenu("Delete Scaled")]

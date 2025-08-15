@@ -5,6 +5,7 @@ namespace Decel
     public abstract class MissionStep : MonoBehaviour
     {
         public bool isFinished;
+        public string status;
         public Mission mission;
         public int stepIndex;
 
@@ -19,7 +20,7 @@ namespace Decel
             if (!isFinished)
             {
                 isFinished = true;
-                EventsManager.Instance.AdvanceQuest(mission);
+                EventsManager.Instance.AdvanceMission(mission);
                 Destroy(gameObject);
             }
         }

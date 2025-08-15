@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -5,55 +7,91 @@ namespace Decel
 {
     public class Vessel : MonoBehaviour, IDamageable
     {
-        public enum VesselType
-        {
-            None, Player, Enemy
-        }
-
-        public VesselType type;
-        [SerializeField] private DockPoint playerDockPoint;
-        public bool controlable = true;
-        public bool personaEnabled;
-        [SerializeField] private bool retrograde;
-        [SerializeField] private float tapSpeed = 0.3f;
-        public bool fireWeapon1;
-        public bool fireWeapon2;
-        public bool fireWeapon3;
-        [SerializeField] private int health;
+        public enum VesselStates { None, Idle, Move, Dock, Engage, Evasive, Retreat, Ram }
+        public VesselStates state;
+        [SerializeField] private bool player;
+        public bool controlable;
+        [Space]
+        [SerializeField] private int health = 1;
+        [SerializeField] private HealthEvent[] healthEvents;
         [SerializeField] private PerlinShake.Params hitShakeParams;
-        [SerializeField] private UnityEvent damageEvents;
-        public bool hasInputs;
-        public bool docking;
+        [Space]
+        [SerializeField] private float assignmentWeight = 0.4f;
+        [SerializeField] private float timeWeight = 0.25f;
+        [SerializeField] private float threatWeight = 0.05f;
 
-        private float lastTapTime;
+        public bool fireRailgun;
+        public bool fireMissile;
+        public bool hasInputs;
+        [HideInInspector] public Body body;
+        [HideInInspector] public Mover mover;
+        private Body targetBody;
+        private Mover targetMover;
         private Transform cameraTransform;
-        private Mover mover;
-        public CollisionBody body;
+        private float tapSpeed = 0.3f;
+        private bool retrograde;
+        private float lastTapTime;
+
+        private readonly Dictionary<Body, int> potentialTargets = new Dictionary<Body, int>();
+        private readonly List<Body> friendlyMissiles = new List<Body>();
 
         public int Health { get; set; }
         public int MaxHealth { get; set; }
 
+        private void Awake()
+        {
+            cameraTransform = Camera.main.transform;
+            body = GetComponent<Body>();
+            mover = GetComponent<Mover>();
+            MaxHealth = health;
+        }
+
+        private void OnEnable()
+        {
+            ResetHealth();
+        }
+
         public void Damage(int amount)
         {
-            if (Health != 0)
-            {
-                Health -= amount;
-                Health = Mathf.Clamp(Health, 0, MaxHealth);
+            if (Health == 0) { return; }
 
-                if (type == VesselType.Player)
+            Health -= amount;
+            Health = Mathf.Clamp(Health, 0, MaxHealth);
+
+            if (player)
+            {
+                CameraShaker.Shake(new PerlinShake(hitShakeParams, 0.5f));
+            }
+
+            if (Health <= 0)
+            {
+                Health = 0;
+
+                if (player)
                 {
-                    CameraShaker.Shake(new PerlinShake(hitShakeParams, 1));
+                    MenuManager.Instance.DeathScreen();
+                    controlable = false;
+                }
+                else
+                {
+                    if (body.type == BodyType.Missile)
+                    {
+                        GetComponent<Projectile>().DestroyFromCollision();
+                    }
+                }
+            }
+
+            for (int i = 0; i < healthEvents.Length; i++)
+            {
+                if (healthEvents[i].always)
+                {
+                    healthEvents[i].events.Invoke();
+                    continue;
                 }
 
-                if (Health <= 0)
+                if ((Health / MaxHealth) < (healthEvents[i].healthPercentage / 100))
                 {
-                    if (type == VesselType.Player)
-                    {
-                        MenuManager.Instance.DeathScreen();
-                        controlable = false;
-                    }
-
-                    damageEvents.Invoke();
+                    healthEvents[i].events.Invoke();
                 }
             }
 
@@ -62,52 +100,138 @@ namespace Decel
 
         public void ResetHealth()
         {
-            controlable = true;
+            health = MaxHealth;
             Health = MaxHealth;
-        }
-
-        private void Start()
-        {
-            MaxHealth = health;
-            ResetHealth();
-
-            cameraTransform = Camera.main.transform;
-            mover = GetComponent<Mover>();
-            body = GetComponent<CollisionBody>();
-
-            if (type == VesselType.Player)
+            if (player == true)
             {
-                PhysicsManager.mainBody.bodyData.position = (Vector3d)playerDockPoint.point.position;
-                PhysicsManager.mainBody.bodyData.velocity = playerDockPoint.body.bodyData.velocity;
-                PhysicsManager.Instance.ResetPosition();
-                PhysicsManager.Instance.ResetVelocity();
+                controlable = true;
             }
         }
 
         private void Update()
         {
-            if (!controlable) { return; }
+            if (controlable == false) { return; }
 
-            if (personaEnabled)
+            if (player)
             {
-                if (type == VesselType.Enemy)
-                {
-                    // Try to get close to player so you can kill them.
-                }
+                Inputs();
             }
             else
             {
-                fireWeapon1 = Input.GetKey(KeyCode.Mouse0);
-                fireWeapon2 = Input.GetKey(KeyCode.Space);
-                fireWeapon3 = Input.GetKey(KeyCode.Alpha0);
+                // Do combat and the such, orders based on story system
+                // Make into general switch case
 
-                Inputs();
+                if (body.type == BodyType.Missile && state == VesselStates.Ram)
+                {
+                    if (targetBody == null)
+                    {
+                        if (Time.frameCount % (int)(1 / Time.deltaTime) == 0)
+                        {
+                            FindTargetByScoreEvaluation();
+                        }
+
+                        mover.mainEngine = false;
+                        mover.translation = Vector3.zero;
+                        return;
+                    }
+
+                    mover.Ram(targetBody, targetMover);
+                }
             }
         }
 
-        private void Inputs() // Interpelate movements
+        private float EvaluateTargetScore(Body target, int assignedMissiles)
+        {
+            // Normalize categories into [0,1]
+            float assignmentScore = 1f - Mathf.Clamp01(assignedMissiles / 2f); // Fewer assigned = higher score
+            float timeScore = 0f;
+
+            Vector3 relitivePosition = body.rb.position - target.rb.position;
+            Vector3 relitiveVelocity = body.rb.velocity - target.rb.velocity;
+            Vector3 relitiveAcceleration = (Vector3)(body.bodyData.acceleration - target.bodyData.acceleration);
+
+            float timeToCollision = Mover.ClosestTimeToCollision(relitivePosition, relitiveVelocity, relitiveAcceleration, 30f);
+            if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f); } // Sooner collision = higher score
+
+            float threatScore = 0f;
+            if (target.type == BodyType.Missile) threatScore = 1f; // max threat
+            else if (target.type == BodyType.Vessel) threatScore = 0f;
+
+            // Weighted sum
+            return (assignmentScore * assignmentWeight) + (timeScore * timeWeight) + (threatScore * threatWeight);
+        }
+
+        private void FindTargetByScoreEvaluation()
+        {
+            potentialTargets.Clear();
+            friendlyMissiles.Clear();
+
+            foreach (var candidate in PhysicsManager.bodies)
+            {
+                if (candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile))
+                {
+                    potentialTargets[candidate] = 0;
+                }
+                if (candidate != body && candidate.faction == body.faction && candidate.type == BodyType.Missile)
+                {
+                    friendlyMissiles.Add(candidate);
+                }
+            }
+
+            foreach (var missile in friendlyMissiles)
+            {
+                var missileTarget = missile.GetComponent<Vessel>()?.targetBody;
+                if (missileTarget != null && potentialTargets.ContainsKey(missileTarget))
+                {
+                    potentialTargets[missileTarget]++;
+                }
+            }
+
+            if (potentialTargets.Count == 0) { return; }
+
+            Body bestTarget = null;
+            float bestScore = float.MinValue;
+
+            foreach (var kvp in potentialTargets)
+            {
+                float score = EvaluateTargetScore(kvp.Key, kvp.Value);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestTarget = kvp.Key;
+                }
+            }
+
+            if (bestTarget != null)
+            {
+                targetBody = bestTarget;
+                targetMover = targetBody.GetComponent<Mover>();
+            }
+        }
+
+        private void Inputs()
         {
             hasInputs = false;
+
+            if (Input.GetKey(KeyCode.Mouse0))
+            {
+                hasInputs = true;
+                fireRailgun = true;
+            }
+            else
+            {
+                fireRailgun = false;
+            }
+
+            if (Input.GetKey(KeyCode.Space))
+            {
+                hasInputs = true;
+                fireMissile = true;
+            }
+            else
+            {
+                fireMissile = false;
+            }
 
             if (Input.GetKey(KeyCode.Mouse1))
             {
@@ -135,12 +259,15 @@ namespace Decel
                 mover.mainEngine = !mover.mainEngine;
             }
 
-            if (Input.GetKey(KeyCode.W))
+            bool wKey = Input.GetKey(KeyCode.W);
+            bool sKey = Input.GetKey(KeyCode.S);
+
+            if (wKey)
             {
                 hasInputs = true;
-                if (Input.GetKeyDown(KeyCode.W))
+                mover.translation.z = 1;
+                if (wKey)
                 {
-                    mover.translation.z = 1;
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
                         retrograde = false;
@@ -148,11 +275,11 @@ namespace Decel
                     lastTapTime = Time.time;
                 }
             }
-            else if (Input.GetKey(KeyCode.S))
+            if (sKey)
             {
                 hasInputs = true;
                 mover.translation.z = -1;
-                if (Input.GetKeyDown(KeyCode.S))
+                if (sKey)
                 {
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
@@ -161,40 +288,55 @@ namespace Decel
                     lastTapTime = Time.time;
                 }
             }
-            else
+            if ((!wKey && !sKey) || (wKey && sKey))
             {
                 mover.translation.z = 0;
             }
 
-            if (Input.GetKey(KeyCode.D))
+            bool dKey = Input.GetKey(KeyCode.D);
+            bool aKey = Input.GetKey(KeyCode.A);
+
+            if (dKey)
             {
                 hasInputs = true;
                 mover.translation.x = 1;
             }
-            else if (Input.GetKey(KeyCode.A))
+            if (aKey)
             {
                 hasInputs = true;
                 mover.translation.x = -1;
             }
-            else
+            if ((!dKey && !aKey) || (dKey && aKey))
             {
                 mover.translation.x = 0;
             }
 
-            if (Input.GetKey(KeyCode.R))
+            bool rKey = Input.GetKey(KeyCode.R);
+            bool fKey = Input.GetKey(KeyCode.F);
+
+            if (rKey)
             {
                 hasInputs = true;
                 mover.translation.y = 1;
             }
-            else if (Input.GetKey(KeyCode.F))
+            if (fKey)
             {
                 hasInputs = true;
                 mover.translation.y = -1;
             }
-            else
+            if ((!rKey && !fKey) || (rKey && fKey))
             {
                 mover.translation.y = 0;
             }
+        }
+
+        [System.Serializable]
+        public class HealthEvent
+        {
+            public bool always;
+            [Range(0, 100)]
+            public int healthPercentage;
+            public UnityEvent events;
         }
     }
 }

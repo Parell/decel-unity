@@ -19,39 +19,13 @@ namespace Decel
 
         private void OnCollisionStay(Collision collision)
         {
-            if (!rb.isKinematic)
-            {
-                if (collision.gameObject.TryGetComponent(out Body collisionBody))
-                {
-                    if (collisionBody.bodyData.forceKinematic)
-                    {
-                        bodyData.localPosition = collisionBody.transform.InverseTransformPoint(rb.position);
-                        bodyData.localBody = collisionBody;
-                    }
-                }
-            }
-
             ResolveCollision(collision.impulse, true, true);
         }
 
         private void OnCollisionExit(Collision collision)
         {
-            if (!rb.isKinematic)
-            {
-                bodyData.localBody = null;
-                bodyData.localPosition = Vector3.zero;
-            }
-
             ResolveCollision(collision.impulse, true, true);
         }
-
-        // private void FixedUpdate()
-        // {
-        //     if (keplerian.parentBody != null)
-        //     {
-        //         keplerian.CartesianToKeplerian(bodyData);
-        //     }
-        // }
 
         private void ResolveCollision(Vector3 impulse, bool velocityShift = false, bool positionShift = false)
         {

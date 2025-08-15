@@ -4,8 +4,8 @@
     "fullscreen": true,
     "vsync": true,
     "colorBlind": 0,
-    "colorBlindDiffrence": true,
-    "colorBlindSeverity": 1.0,
+    "colorBlindDiffrence": false,
+    "colorBlindSeverity": 0.5,
     "musicVolume": 10.0,
     "effectVolume": 10.0,
     "voiceVolume": 10.0

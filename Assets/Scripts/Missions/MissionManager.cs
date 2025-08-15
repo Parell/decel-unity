@@ -124,7 +124,7 @@ namespace Decel
 
         private void LoadMissions()
         {
-            var missionData = SavesManager.Instance.saveData.missionData;
+            MissionData[] missionData = SavesManager.Instance.saveData.missionData;
 
             if (missions.Length != missionData.Length)
             {

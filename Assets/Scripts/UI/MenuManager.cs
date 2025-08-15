@@ -254,10 +254,6 @@ namespace Decel
             PoolManager.ClearAllPools();
             HudScreen(true);
 
-            SavesManager.Instance.SaveGame();
-            saveLoadScreen.SetActive(true);
-            ToGameFocused(false);
-
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
         }
 

@@ -9,22 +9,92 @@ namespace Decel
     {
         public static PredictionManager Instance;
         public Body referenceFrameBody;
-        // [SerializeField] private float plotTime;
-        // [SerializeField] private float stepSize;
-        // [SerializeField] private int steps;
-        // [SerializeField] private BodyData[] copiedBodyData;
+        [SerializeField] private float plotTime;
+        [SerializeField] private float stepSize;
+        [SerializeField] private int steps;
+        [SerializeField] private SimpleBodyData[] copiedBodyData;
+        private Vector3[][] plotData;
         //         private Task currentTask;
         //         private CancellationTokenSource cancellationTokenSource;
 
         //         private LineRenderer[] lineRenderers;
-        //         private Vector3[][] plotData;
-        // #if UNITY_EDITOR
-        //         private bool inEditor => Application.isEditor && !Application.isPlaying;
-        // #endif
+        private bool inEditor => Application.isEditor && !Application.isPlaying;
+        private bool predictionKeyReleased;
 
         private void Start()
         {
             Instance = this;
+        }
+
+        private void Update()
+        {
+            if (inEditor == false)
+            {
+                if (Input.GetKey(KeyCode.Tab))
+                {
+                    Debug.Log("Prediction in progress");
+                    plotTime += 100 * Time.deltaTime;
+                }
+                else if (Input.GetKeyUp(KeyCode.Tab))
+                {
+                    Debug.Log("Prediction stopped");
+                    predictionKeyReleased = true;
+                }
+
+                if (predictionKeyReleased && plotTime > 0)
+                {
+                    plotTime -= 10 * Time.deltaTime;
+                    UpdatePlot();
+                }
+                else if (predictionKeyReleased && plotTime < 0)
+                {
+                    predictionKeyReleased = false;
+                    plotTime = 0;
+                }
+            }
+
+            if (plotTime <= 0 || stepSize == 0)
+            {
+                steps = 0;
+            }
+            else
+            {
+                steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
+            }
+        }
+
+        private void CopyBodyData()
+        {
+            var bodyData = PhysicsManager.bodyData;
+            copiedBodyData = new SimpleBodyData[bodyData.Count];
+            plotData = new Vector3[bodyData.Count][];
+
+            for (int i = 0; i < bodyData.Count; i++)
+            {
+                if (PhysicsManager.bodies[i].type == BodyType.Celestial)
+                {
+                    copiedBodyData[i] = new SimpleBodyData(bodyData[i].index, bodyData[i].position, bodyData[i].velocity);
+                    plotData[i] = new Vector3[steps];
+                }
+            }
+        }
+
+        private void UpdatePlot()
+        {
+            CopyBodyData();
+
+            for (int i = 0; i < copiedBodyData.Length; i++)
+            {
+                int index = copiedBodyData[i].index;
+
+                for (int step = 0; step < steps; step++)
+                {
+                    copiedBodyData[index].velocity += PhysicsManager.Instance.Acceleration(index, copiedBodyData[index].position) * stepSize;
+                    copiedBodyData[index].position += copiedBodyData[index].velocity * stepSize;
+
+                    plotData[index][step] = (Vector3)copiedBodyData[index].position;
+                }
+            }
         }
 
         // private void OnDestroy()
@@ -105,23 +175,19 @@ namespace Decel
         //     }
         // }
     }
+
+    [System.Serializable]
+    public class SimpleBodyData
+    {
+        public int index;
+        public Vector3d position;
+        public Vector3d velocity;
+
+        public SimpleBodyData(int index, Vector3d position, Vector3d velocity)
+        {
+            this.index = index;
+            this.position = position;
+            this.velocity = velocity;
+        }
+    }
 }
-
-// lineRenderers = new LineRenderer[plotBodyData.Count];
-
-// for (int i = 0; i < plotBodyData.Count; i++)
-// {
-//     if (PhysicsManager.bodies[plotBodyData[i].index].TryGetComponent(out LineRenderer lineRenderer))
-//     {
-//         lineRenderers[i] = lineRenderer;
-//     }
-
-//     if (lineRenderers[i] == null) { continue; }
-
-//     Vector3[] plotPositions = plotData[i];
-
-//     lineRenderers[i].positionCount = plotData.Length;
-//     lineRenderers[i].SetPositions(plotPositions);
-// }
-
-// updatePlot = false;

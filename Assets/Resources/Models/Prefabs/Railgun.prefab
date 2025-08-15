@@ -210,10 +210,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aimBase: {fileID: 5871348592942522775}
   barrels: {fileID: 6978321925535059334}
-  elevationSpeed: 240
+  elevationSpeed: 140
   maxElevation: 70
   maxDepression: 5
-  traverseSpeed: 240
+  traverseSpeed: 140
   hasLimitedTraverse: 0
   leftLimit: 120
   rightLimit: 120
@@ -266,9 +266,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.05
-  muzzleVelocity: 800
-  deviation: 10
+  fireDelay: 0.1
+  muzzleVelocity: 1000
+  deviation: 1
   isSequentialFiring: 0
   firePoints:
   - {fileID: 1503358541828377624}
@@ -276,24 +276,7 @@ MonoBehaviour:
   recoilRecoverSpeed: 10
   recoilingBarrels:
   - {fileID: 6978321925535059334}
-  shakeParams:
-    strength:
-      position: {x: 0.25, y: 0.25, z: 0.25}
-      eulerAngles: {x: 0, y: 0, z: 0}
-    noiseModes:
-    - freq: 20
-      amplitude: 0.25
-    envelope:
-      attack: 100
-      sustain: 10
-      decay: 1
-      degree: 0
-    attenuation:
-      clippingDistance: 0
-      falloffScale: 500
-      falloffDegree: 0
-      axesMultiplier: {x: 1, y: 1, z: 1}
-  bulletPrefab: {fileID: 872040399451420079, guid: 5cd5d63b4d2328d4a9594b676e40b1bd, type: 3}
+  bulletPrefab: {fileID: 872040399451420079, guid: b025e6a195cc0d340b539a7893f79f33, type: 3}
   muzzleFlashPrefab: {fileID: 0}
   isFiring: 0
   ignoreOwnRigidbody: 1

@@ -1,10 +1,5 @@
 {
     "saveName": "",
-    "playTime": 139,
-    "missionData": [
-        {
-            "missionID": 0,
-            "missionState": 1
-        }
-    ]
+    "playTime": 0,
+    "missionData": []
 }

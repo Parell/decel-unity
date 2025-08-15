@@ -29,9 +29,9 @@ namespace Decel
                     vessel = mainBody.GetComponent<Vessel>();
                 }
 
-                healthText.text = vessel.Health + "/" + vessel.MaxHealth;
-                healthSlider.maxValue = vessel.MaxHealth;
-                healthSlider.value = vessel.Health;
+                // healthText.text = vessel.Health + "/" + vessel.MaxHealth;
+                // healthSlider.maxValue = vessel.MaxHealth;
+                // healthSlider.value = vessel.Health;
 
                 float velocity = MathExtentions.FastMagnitude(PredictionManager.Instance.referenceFrameBody.rb.velocity - mainBody.rb.velocity);
 
@@ -61,7 +61,7 @@ namespace Decel
 
             for (int i = 0; i < bodies.Count; i++)
             {
-                if (bodies[i] == mainBody || bodies[i].bodyData.type != BodyType.Celestial) { continue; }
+                if (bodies[i] == mainBody || bodies[i].type != BodyType.Celestial) { continue; }
 
                 referenceFrames.Add((bodies[i].name.ToUpper(), bodies[i]));
             }

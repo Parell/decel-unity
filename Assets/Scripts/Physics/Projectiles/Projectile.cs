@@ -5,25 +5,23 @@ namespace Decel
 {
     public class Projectile : MonoBehaviour
     {
-        [Header("Prefabs")]
         [SerializeField] private Body explosionFXPrefab;
         [SerializeField] private Body impactFXPrefab;
-        [SerializeField] private List<CustomTrailRenderer> childLines = new List<CustomTrailRenderer>();
-        [Header("Motion")]
+        [Space]
         public Body firedFrom;
         [SerializeField] private Body body;
         [SerializeField] private LayerMask rayHitLayers = -1;
         [SerializeField] private float timeToLive = 5f;
         [SerializeField] private Transform head;
         [SerializeField] private float lengthToHead = 1f;
-        [Header("Collisions")]
+        [Space]
         [SerializeField] private int damage = 1;
         [SerializeField] private int impactPower;
         [SerializeField] private bool bounce;
         [SerializeField] private bool isThick;
         [SerializeField] private float diameter = 1f;
 #if UNITY_EDITOR
-        [Header("Debug")]
+        [Space]
         [SerializeField] private bool showDebugVisuals;
 #endif
 
@@ -68,15 +66,6 @@ namespace Decel
 
             body.rb.rotation = rotation * deviationRotation;
             body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
-
-            if (childLines.Count > 0)
-            {
-                for (int i = 0; i < childLines.Count; i++)
-                {
-                    childLines[i].initalVelocity = inheritedVelocity;
-                    childLines[i].Reset();
-                }
-            }
 
             isFired = true;
         }
@@ -146,7 +135,6 @@ namespace Decel
 
         public void DestroySilently()
         {
-            CleanUpTrails();
             PhysicsManager.Instance.RemoveBody(body);
             PoolManager.Deallocate(gameObject);
         }
@@ -183,14 +171,6 @@ namespace Decel
                         }
 
                         DestroyFromCollision(hitInfo.point, Quaternion.LookRotation(body.rb.velocity.normalized));
-                    }
-                }
-
-                if (childLines.Count > 0)
-                {
-                    for (int i = 0; i < childLines.Count; i++)
-                    {
-                        childLines[i].storedBulletPath.Add(body.rb.position);
                     }
                 }
             }
@@ -291,15 +271,6 @@ namespace Decel
             }
 
             return isHitAllowed;
-        }
-
-        private void CleanUpTrails()
-        {
-            foreach (var trail in childLines)
-            {
-                // Spawn a copy of the game Object as a seperate object witha pool
-                //trail.Reset();
-            }
         }
 
 #if UNITY_EDITOR

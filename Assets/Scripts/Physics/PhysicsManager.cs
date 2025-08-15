@@ -79,6 +79,9 @@ namespace Decel
         {
             Instance = this;
             Time.fixedDeltaTime = _deltaTime;
+
+            Instance.ResetPosition();
+            Instance.ResetVelocity();
         }
 
         private void Update()
@@ -104,9 +107,9 @@ namespace Decel
             for (int j = 0; j < _bodies.Count; j++)
             {
                 float distance;
-                if (_bodies[j] == _mainBody || _bodyData[j].type == BodyType.Bullet) { continue; }
+                if (_bodies[j] == _mainBody || _bodies[j].type == BodyType.Bullet) { continue; }
 
-                if (_bodyData[j].type == BodyType.Celestial)
+                if (_bodies[j].type == BodyType.Celestial)
                 {
                     distance = RaycastDistance(_mainBody.rb.position, _bodies[j]);
                 }

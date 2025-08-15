@@ -5,6 +5,7 @@ namespace Decel
     public class Mission : MonoBehaviour
     {
         public int missionID;
+        [SerializeField] private bool showStartDistance;
         public float missionStartDistance;
         public MissionState missionState;
         public Mission[] prerequisites;
@@ -14,8 +15,11 @@ namespace Decel
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            Gizmos.color = new Color(0, 1f, 0f, 0.5f);
-            Gizmos.DrawSphere(transform.position, missionStartDistance);
+            if (showStartDistance)
+            {
+                Gizmos.color = new Color(1, 1f, 1f, 0.5f);
+                Gizmos.DrawSphere(transform.position, missionStartDistance);
+            }
         }
 #endif
 
@@ -80,31 +84,23 @@ namespace Decel
             {
                 fullStatus = "Requirements are not yet met to start this quest.";
             }
-            // else if (questState == QuestState.InProgress)
-            // {
-            //     fullStatus = "This quest can be started!";
-            // }
-            else
+            else if (missionState == MissionState.InProgress)
             {
-                // // display all previous quests with strikethroughs
-                // for (int i = 0; i < currentQuestStepIndex; i++)
-                // {
-                //     fullStatus += "<s>" + questStepStates[i].status + "</s>\n";
-                // }
-                // // display the current step, if it exists
-                // if (CurrentStepExists())
-                // {
-                //     fullStatus += questStepStates[currentQuestStepIndex].status;
-                // }
-                // // when the quest is completed or turned in
-                // if (state == QuestState.CAN_FINISH)
-                // {
-                //     fullStatus += "The quest is ready to be turned in.";
-                // }
-                // else if (state == QuestState.FINISHED)
-                // {
-                //     fullStatus += "The quest has been completed!";
-                // }
+                // display all previous quests with strikethroughs
+                for (int i = 0; i < stepIndex; i++)
+                {
+                    fullStatus += "<s>" + missionSteps[i].status + "</s>\n";
+                }
+                // display the current step, if it exists
+                if (StepExists())
+                {
+                    fullStatus += missionSteps[stepIndex].status;
+                }
+                // when the quest is completed or turned in
+            }
+            else if (missionState == MissionState.Finished)
+            {
+                fullStatus += "The quest has been completed!";
             }
 
             return fullStatus;

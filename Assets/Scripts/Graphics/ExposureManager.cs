@@ -28,9 +28,9 @@ namespace Decel
             var bodies = PhysicsManager.bodies;
             for (int i = 0; i < bodies.Count; ++i)
             {
-                if (bodies[i].bodyData.type == BodyType.Celestial)
+                if (bodies[i].type == BodyType.Celestial)
                 {
-                    float bodyRadius = bodies[i].GetComponent<Celestial>().radius; // make CelesitalBody child class to fix this issue
+                    float bodyRadius = bodies[i].GetComponent<Celestial>().radius;
                     float sqrBodyDist = (bodies[i].rb.position - camPos).sqrMagnitude;
                     float bodySize = Mathf.Acos((float)((sqrBodyDist - bodyRadius * bodyRadius) / sqrBodyDist)) * Mathf.Rad2Deg;
 
@@ -51,10 +51,6 @@ namespace Decel
 
                         colorScalar *= 1.0f - (targetRelAngle * Mathf.Sqrt(bodySize / 100.0f) * CBAngle);
                     }
-                }
-                if (bodies[i].bodyData.type == BodyType.Missile)
-                {
-
                 }
             }
 
