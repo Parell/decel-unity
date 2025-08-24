@@ -8,7 +8,7 @@ namespace Decel
     }
     public enum Faction
     {
-        None, Navstar, Uran, Europa
+        None, Navstar, Uran, Europa, RedSuns
     }
 
     [ExecuteInEditMode, RequireComponent(typeof(Rigidbody))]

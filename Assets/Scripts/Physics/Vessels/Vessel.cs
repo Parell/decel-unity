@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,7 +6,7 @@ namespace Decel
 {
     public class Vessel : MonoBehaviour, IDamageable
     {
-        public enum VesselStates { None, Idle, Move, Dock, Engage, Evasive, Retreat, Ram }
+        public enum VesselStates { None, Idle, Move, Dock, Engage, Evade, Retreat, Ram }
         public VesselStates state;
         [SerializeField] private bool player;
         public bool controlable;
@@ -18,11 +17,11 @@ namespace Decel
         [Space]
         [SerializeField] private float assignmentWeight = 0.4f;
         [SerializeField] private float timeWeight = 0.25f;
-        [SerializeField] private float threatWeight = 0.05f;
+        [SerializeField] private float typeWeight = 0.05f;
 
-        public bool fireRailgun;
-        public bool fireMissile;
-        public bool hasInputs;
+        [HideInInspector] public bool fireRailgun;
+        [HideInInspector] public bool fireMissile;
+        [HideInInspector] public bool hasInputs;
         [HideInInspector] public Body body;
         [HideInInspector] public Mover mover;
         private Body targetBody;
@@ -127,7 +126,7 @@ namespace Decel
                     {
                         if (Time.frameCount % (int)(1 / Time.deltaTime) == 0)
                         {
-                            FindTargetByScoreEvaluation();
+                            FindMissileTarget();
                         }
 
                         mover.mainEngine = false;
@@ -140,28 +139,26 @@ namespace Decel
             }
         }
 
-        private float EvaluateTargetScore(Body target, int assignedMissiles)
+        private float EvaluateMissileTargetScore(Body target, int assignedMissiles)
         {
-            // Normalize categories into [0,1]
-            float assignmentScore = 1f - Mathf.Clamp01(assignedMissiles / 2f); // Fewer assigned = higher score
-            float timeScore = 0f;
+            float assignmentScore = 1f - Mathf.Clamp01(assignedMissiles / 2f);
 
             Vector3 relitivePosition = body.rb.position - target.rb.position;
             Vector3 relitiveVelocity = body.rb.velocity - target.rb.velocity;
             Vector3 relitiveAcceleration = (Vector3)(body.bodyData.acceleration - target.bodyData.acceleration);
 
+            float timeScore = 0f;
             float timeToCollision = Mover.ClosestTimeToCollision(relitivePosition, relitiveVelocity, relitiveAcceleration, 30f);
-            if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f); } // Sooner collision = higher score
+            if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f); }
 
-            float threatScore = 0f;
-            if (target.type == BodyType.Missile) threatScore = 1f; // max threat
-            else if (target.type == BodyType.Vessel) threatScore = 0f;
+            float typeScore = 0f;
+            if (target.type == BodyType.Missile) typeScore = 1f;
+            else if (target.type == BodyType.Vessel) typeScore = 0f;
 
-            // Weighted sum
-            return (assignmentScore * assignmentWeight) + (timeScore * timeWeight) + (threatScore * threatWeight);
+            return (assignmentScore * assignmentWeight) + (timeScore * timeWeight) + (typeScore * typeWeight);
         }
 
-        private void FindTargetByScoreEvaluation()
+        private void FindMissileTarget()
         {
             potentialTargets.Clear();
             friendlyMissiles.Clear();
@@ -194,7 +191,7 @@ namespace Decel
 
             foreach (var kvp in potentialTargets)
             {
-                float score = EvaluateTargetScore(kvp.Key, kvp.Value);
+                float score = EvaluateMissileTargetScore(kvp.Key, kvp.Value);
                 if (score > bestScore)
                 {
                     bestScore = score;

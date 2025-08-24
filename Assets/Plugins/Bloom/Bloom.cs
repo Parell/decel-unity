@@ -124,8 +124,7 @@ namespace Kino
 
         private void OnEnable()
         {
-            var shader = _shader ? _shader : Shader.Find("Hidden/Kino/Bloom");
-            _material = new Material(shader);
+            _material = new Material(_shader);
             _material.hideFlags = HideFlags.DontSave;
         }
 

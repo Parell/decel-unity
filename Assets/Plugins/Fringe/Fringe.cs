@@ -56,17 +56,23 @@ namespace Kino
 
         [SerializeField] private Shader _shader;
         private Material _material;
+        private Camera mainCamera;
+
+        private void OnEnable()
+        {
+            mainCamera = GetComponent<Camera>();
+            _material = new Material(_shader);
+            _material.hideFlags = HideFlags.DontSave;
+        }
+
+        private void OnDisable()
+        {
+            DestroyImmediate(_material);
+        }
 
         private void OnRenderImage(RenderTexture source, RenderTexture destination)
         {
-            if (_material == null)
-            {
-                _material = new Material(_shader);
-                _material.hideFlags = HideFlags.DontSave;
-            }
-
-            var cam = GetComponent<Camera>();
-            var aspect = new Vector4(cam.aspect, 1.0f / cam.aspect, 1, 0);
+            var aspect = new Vector4(mainCamera.aspect, 1.0f / mainCamera.aspect, 1, 0);
 
             _material.SetVector("_CameraAspect", aspect);
             _material.SetFloat("_LateralShift", _lateralShift);

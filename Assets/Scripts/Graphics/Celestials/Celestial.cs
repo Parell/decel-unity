@@ -44,6 +44,12 @@ namespace Decel
                 var meshRenderer = localMesh.AddComponent<MeshRenderer>();
                 var meshCollider = localMesh.AddComponent<MeshCollider>();
 
+                meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                meshRenderer.receiveShadows = false;
+                meshRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                meshRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                meshRenderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
+
                 meshFilter.sharedMesh = mesh;
                 meshRenderer.sharedMaterial = material;
                 meshCollider.sharedMesh = mesh;
@@ -54,6 +60,12 @@ namespace Decel
                 var scaledBody = body.scaledTransform.gameObject;
                 var scaledMeshFilter = scaledBody.AddComponent<MeshFilter>();
                 var scaledMeshRenderer = scaledBody.AddComponent<MeshRenderer>();
+
+                scaledMeshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                scaledMeshRenderer.receiveShadows = false;
+                scaledMeshRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                scaledMeshRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                scaledMeshRenderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
 
                 scaledMeshFilter.sharedMesh = mesh;
                 scaledMeshRenderer.sharedMaterial = material;

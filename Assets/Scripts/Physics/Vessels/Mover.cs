@@ -33,9 +33,6 @@ namespace Decel
         private float timeToHit;
         private float maxAcceleration;
 
-        // private float translationEasing = 2;
-        // Mathf.MoveTowards(mover.translation.z, 1, translationEasing * Time.deltaTime)
-
         private void Start()
         {
             body = GetComponent<Body>();
@@ -101,7 +98,8 @@ namespace Decel
             lastVelocity = rb.velocity;
 
             Quaternion deltaRotation = targetRotation * Quaternion.Inverse(rotation);
-            if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
+            QuaternionOptimize(deltaRotation);
+            //if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
 
             float rotationAngle;
             Vector3 rotationAxis;
@@ -217,37 +215,37 @@ namespace Decel
             }
         }
 
-        public void MoveToPosition(Vector3 targetPosition, Vector3 currentPosition)
-        {
-            // Vector3 error = targetPosition - currentPosition;
-            // error.y = -error.y;
-            // Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
-            // lastPositionError = error;
-            // translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
+        // public void MoveToPosition(Vector3 targetPosition, Vector3 currentPosition)
+        // {
+        //     // Vector3 error = targetPosition - currentPosition;
+        //     // error.y = -error.y;
+        //     // Vector3 errorRateOfChange = (error - lastPositionError) / Time.deltaTime;
+        //     // lastPositionError = error;
+        //     // translation = Vector3.ClampMagnitude(0.1f * -error - 0.1f * errorRateOfChange, 1);
 
-            // Use RCS to move to a specific location might use main drive if significant enough, cancel gravity.
-            // If far away burn towards target and cancel gravity, cost when 30% of distance and prepare a stopping burn.
-        }
+        //     // Use RCS to move to a specific location might use main drive if significant enough, cancel gravity.
+        //     // If far away burn towards target and cancel gravity, cost when 30% of distance and prepare a stopping burn.
+        // }
 
-        public void DockAtDockingPort()
-        {
-            // Use Move and follow points till you are close enough to dock.
-        }
+        // public void DockAtDockingPort()
+        // {
+        //     // Use Move and follow points till you are close enough to dock.
+        // }
 
-        public void EngageTarget()
-        {
-            // Basically burn towards and away from the target while shooting all gun types.
-        }
+        // public void EngageTarget()
+        // {
+        //     // Basically burn towards and away from the target while shooting all gun types.
+        // }
 
-        public void Evasive()
-        {
-            // Use if about to collide or trying to dodge missiles or railguns.
-        }
+        // public void Evasive()
+        // {
+        //     // Use if about to collide or trying to dodge missiles or railguns.
+        // }
 
-        public void Retreat()
-        {
-            // Fly in the exact opposite dirrection of your enemy and planets.
-        }
+        // public void Retreat()
+        // {
+        //     // Fly in the exact opposite dirrection of your enemy and planets.
+        // }
 
         public void Ram(Body targetBody, Mover targetMover)
         {

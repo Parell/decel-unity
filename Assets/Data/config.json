@@ -5,7 +5,7 @@
     "vsync": true,
     "colorBlind": 0,
     "colorBlindDiffrence": false,
-    "colorBlindSeverity": 0.5,
+    "colorBlindSeverity": 1.0,
     "musicVolume": 10.0,
     "effectVolume": 10.0,
     "voiceVolume": 10.0

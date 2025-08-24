@@ -8,19 +8,19 @@ public class ColorBlindness : MonoBehaviour
     [Range(0, 1)]
     public float severity = 0;
     public bool difference = false;
-    private Material colorBlindMat;
+    private Material _material;
 
     private void Start()
     {
-        colorBlindMat ??= new Material(colorBlindnessShader);
-        colorBlindMat.hideFlags = HideFlags.HideAndDontSave;
+        _material ??= new Material(colorBlindnessShader);
+        _material.hideFlags = HideFlags.HideAndDontSave;
     }
 
     private void OnRenderImage(RenderTexture source, RenderTexture destination)
     {
-        colorBlindMat.SetFloat("_Severity", severity);
-        colorBlindMat.SetInt("_Difference", difference ? 1 : 0);
+        _material.SetFloat("_Severity", severity);
+        _material.SetInt("_Difference", difference ? 1 : 0);
 
-        Graphics.Blit(source, destination, colorBlindMat, (int)blindType);
+        Graphics.Blit(source, destination, _material, (int)blindType);
     }
 }
