@@ -19,7 +19,7 @@ namespace Decel
             {
                 slot.button = slot.GetComponent<Button>();
             }
-            InitalizeSlots();
+            InitializeSlots();
         }
 
         private void Update()
@@ -27,7 +27,7 @@ namespace Decel
             if (FadeManager.CurrentScene != 0 && FadeManager.CurrentScene != 1)
             {
                 timeAccumulator += Time.unscaledDeltaTime;
-                if ((ulong)timeAccumulator > 1)
+                if (timeAccumulator >= 1)
                 {
                     saveData.playTime++;
                     timeAccumulator = 0;
@@ -40,7 +40,7 @@ namespace Decel
             return $"{Application.dataPath}/Data/SaveData{i}.json";
         }
 
-        private void InitalizeSlots()
+        private void InitializeSlots()
         {
             for (int i = 0; i < saveSlots.Length; i++)
             {
@@ -66,7 +66,7 @@ namespace Decel
         {
             titleText.text = "LOAD";
             MenuManager.Instance.SaveLoadScreen(true);
-            InitalizeSlots();
+            InitializeSlots();
             foreach (var slot in saveSlots)
             {
                 slot.button.onClick.RemoveAllListeners();
@@ -78,7 +78,7 @@ namespace Decel
         {
             titleText.text = "SAVE";
             MenuManager.Instance.SaveLoadScreen(true);
-            InitalizeSlots();
+            InitializeSlots();
             foreach (var slot in saveSlots)
             {
                 slot.button.onClick.RemoveAllListeners();

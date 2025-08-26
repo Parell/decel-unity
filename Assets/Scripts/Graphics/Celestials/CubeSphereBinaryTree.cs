@@ -6,16 +6,25 @@ namespace Decel
     public class CubeSphereBinaryTree : MonoBehaviour
     {
         [SerializeField] private float radius = 1;
+        [SerializeField] private int maxDepth = 20;
         [SerializeField] private int[] thresholds;
+        [SerializeField] private float exponent = 1;
+        [SerializeField] private float minDistance = 2;
+        [SerializeField] private float maxDistance = 40000;
+        [SerializeField] private float positionUpdate = 5;
+        [SerializeField] private float rotationUpdate = 10;
         [SerializeField] private bool culling;
-        // [SerializeField] private int maxSplitsPerFrame = 10;
-        // [SerializeField] private int splitsPerFrame;
+        [SerializeField] private float cullingAngle;
+        [SerializeField] private bool updateCollider;
         private Mesh mesh;
         private MeshCollider meshCollider;
         private Dictionary<int, Triangle> faces;
-        private List<int> triangles;
-        private List<Vector3> vertices;
-        private List<Vector3> normals;
+        private HashSet<Vector3> identityVertexHash = new HashSet<Vector3>();
+        private List<Triangle> trianglesToSplit = new List<Triangle>();
+        private List<Triangle> trianglesToMerge = new List<Triangle>();
+        private List<int> triangles = new List<int>();
+        private List<Vector3> vertices = new List<Vector3>();
+        private List<Vector3> normals = new List<Vector3>();
         private bool updateMesh;
         private Transform cameraTransfrom;
         private Vector3 previousCameraPosition;
@@ -43,20 +52,20 @@ namespace Decel
             GetMeshData();
             CreateMesh();
 
-            int[] MakeThresholds(int N, float minDist, float maxDist)
+            int[] MakeThresholds(int maxDepth, float minDistance, float maxDistance, float exponent)
             {
-                var T = new int[N];
-                float ratio = Mathf.Log(maxDist / minDist);
-                for (int i = 0; i < N; i++)
+                var T = new int[maxDepth];
+                float ratio = Mathf.Log(maxDistance / minDistance);
+                for (int i = 0; i < maxDepth; i++)
                 {
-                    float t = i / (float)(N - 1);
-                    float d = minDist * Mathf.Exp(ratio * t);
-                    T[N - 1 - i] = Mathf.RoundToInt(d);
+                    float t = i / (float)(maxDepth - 1);
+                    float d = minDistance * Mathf.Exp(ratio * t * exponent);
+                    T[maxDepth - 1 - i] = Mathf.RoundToInt(d);
                 }
                 return T;
             }
 
-            thresholds = MakeThresholds(20, 2, 40000);
+            thresholds = MakeThresholds(maxDepth, minDistance, maxDistance, exponent);
         }
 
         private void CreateCubeSphere()
@@ -81,9 +90,6 @@ namespace Decel
 
             foreach (var triangle in faces.Values)
             {
-                triangle.v1 *= Height(triangle.v1);
-                triangle.v2 *= Height(triangle.v2);
-                triangle.v3 *= Height(triangle.v3);
                 triangle.Initialize();
             }
         }
@@ -92,25 +98,18 @@ namespace Decel
         {
             updateMesh = false;
 
-            if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > 5 || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > 10)
+            if ((cameraTransfrom.position - previousCameraPosition).sqrMagnitude > positionUpdate || Quaternion.Angle(cameraTransfrom.rotation, previousCameraRotation) > rotationUpdate)
             {
-                List<Triangle> trianglesToSplit = new List<Triangle>();
-                List<Triangle> trianglesToMerge = new List<Triangle>();
-
                 foreach (Triangle triangle in faces.Values)
                 {
                     if (!triangle.active) { continue; }
 
-                    int wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + triangle.v1)).sqrMagnitude, 0, thresholds.Length - 1);
+                    int wantedDepth = FindWantedDepth(thresholds, (cameraTransfrom.position - (transform.position + (triangle.v3 * radius))).sqrMagnitude, 0, thresholds.Length - 1);
 
-                    if (wantedDepth > triangle.depth)
-                    {
-                        trianglesToSplit.Add(triangle);
-                    }
+                    if (wantedDepth > triangle.depth) { trianglesToSplit.Add(triangle); }
                     else if (wantedDepth < triangle.depth && triangle.parent != null)
                     {
-                        if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth &&
-                            triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
+                        if (triangle.parent.leftChild.depth > triangle.parent.leftChild.wantedDepth && triangle.parent.rightChild.depth > triangle.parent.rightChild.wantedDepth)
                         {
                             trianglesToMerge.Add(triangle.parent);
                         }
@@ -119,14 +118,51 @@ namespace Decel
 
                 foreach (Triangle triangle in trianglesToSplit)
                 {
-                    SplitFace(triangle.index);
+                    SplitFace(triangle);
                     updateMesh = true;
                 }
 
                 foreach (Triangle triangle in trianglesToMerge)
                 {
-                    MergeFace(triangle.index);
+                    MergeFace(triangle);
                     updateMesh = true;
+                }
+
+                identityVertexHash.Clear();
+                trianglesToSplit.Clear();
+                foreach (Triangle triangle in faces.Values)
+                {
+                    if (!triangle.active) { continue; }
+
+                    identityVertexHash.Add(triangle.v3);
+                    trianglesToSplit.Add(triangle);
+                }
+
+                foreach (Triangle triangle in trianglesToSplit)
+                {
+                    float edge1 = (triangle.v1 - triangle.v2).sqrMagnitude;
+                    float edge2 = (triangle.v2 - triangle.v3).sqrMagnitude;
+                    float edge3 = (triangle.v3 - triangle.v1).sqrMagnitude;
+
+                    Vector3 hypotenuseMidpoint;
+                    if (edge1 >= edge2 && edge1 >= edge3)
+                    {
+                        hypotenuseMidpoint = MathExtentions.FastNorimalize((triangle.v1 + triangle.v2) * 0.5f);
+                    }
+                    else if (edge2 >= edge1 && edge2 >= edge3)
+                    {
+                        hypotenuseMidpoint = MathExtentions.FastNorimalize((triangle.v2 + triangle.v3) * 0.5f);
+                    }
+                    else
+                    {
+                        hypotenuseMidpoint = MathExtentions.FastNorimalize((triangle.v3 + triangle.v1) * 0.5f);
+                    }
+
+                    if (identityVertexHash.Contains(hypotenuseMidpoint))
+                    {
+                        SplitFace(triangle);
+                        updateMesh = true;
+                    }
                 }
 
                 if (updateMesh == true)
@@ -137,67 +173,55 @@ namespace Decel
 
                 previousCameraPosition = cameraTransfrom.position;
                 previousCameraRotation = cameraTransfrom.rotation;
+
+                trianglesToSplit.Clear();
+                trianglesToMerge.Clear();
             }
         }
 
         private int FindWantedDepth(int[] thresholds, float distanceSqr, int top, int bottom)
         {
-            if (top > bottom)
-            {
-                return Mathf.Clamp(bottom, 0, thresholds.Length - 1);
-            }
-
+            if (top > bottom) { return Mathf.Clamp(bottom, 0, thresholds.Length - 1); }
             int mid = Mathf.FloorToInt((top + bottom) * 0.5f);
             float midThresholds = thresholds[mid] * thresholds[mid];
-
-            if (distanceSqr > midThresholds)
-            {
-                return FindWantedDepth(thresholds, distanceSqr, top, mid - 1);
-            }
-            else if (distanceSqr < midThresholds)
-            {
-                return FindWantedDepth(thresholds, distanceSqr, mid + 1, bottom);
-            }
-            else
-            {
-                return mid;
-            }
+            if (distanceSqr > midThresholds) { return FindWantedDepth(thresholds, distanceSqr, top, mid - 1); }
+            else if (distanceSqr < midThresholds) { return FindWantedDepth(thresholds, distanceSqr, mid + 1, bottom); }
+            else { return mid; }
         }
 
         private void GetMeshData()
         {
             int totalTriangles = faces.Count;
 
-            vertices = new List<Vector3>(totalTriangles * 3);
-            normals = new List<Vector3>(totalTriangles * 3);
-            triangles = new List<int>(totalTriangles * 3);
+            vertices.Clear();
+            normals.Clear();
+            triangles.Clear();
+            vertices.Capacity = totalTriangles * 3;
+            normals.Capacity = totalTriangles * 3;
+            triangles.Capacity = totalTriangles * 3;
 
             int triangleIndex = 0;
             foreach (Triangle triangle in faces.Values)
             {
-                if (triangle.active)
+                if (!triangle.active) { continue; }
+
+                bool isFrontFacing = true;
+                if (culling) { isFrontFacing = Vector3.Dot(triangle.normal, cameraTransfrom.position - (transform.position + (triangle.v1 * radius))) > cullingAngle; }
+
+                if (isFrontFacing)
                 {
-                    bool isFrontFacing = true;
-                    if (culling)
-                    {
-                        isFrontFacing = Vector3.Dot(triangle.normal, cameraTransfrom.position - (transform.position + triangle.v1)) > 0;
-                    }
+                    vertices.Add(triangle.v1 * Height(triangle.v1 * radius));
+                    vertices.Add(triangle.v2 * Height(triangle.v2 * radius));
+                    vertices.Add(triangle.v3 * Height(triangle.v3 * radius));
 
-                    if (isFrontFacing)
-                    {
-                        vertices.Add(triangle.v1);
-                        vertices.Add(triangle.v2);
-                        vertices.Add(triangle.v3);
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
+                    normals.Add(triangle.normal);
 
-                        normals.Add(triangle.normal);
-                        normals.Add(triangle.normal);
-                        normals.Add(triangle.normal);
-
-                        triangles.Add(triangleIndex * 3);
-                        triangles.Add(triangleIndex * 3 + 1);
-                        triangles.Add(triangleIndex * 3 + 2);
-                        triangleIndex++;
-                    }
+                    triangles.Add(triangleIndex * 3);
+                    triangles.Add(triangleIndex * 3 + 1);
+                    triangles.Add(triangleIndex * 3 + 2);
+                    triangleIndex++;
                 }
             }
         }
@@ -208,30 +232,29 @@ namespace Decel
             mesh.SetVertices(vertices, 0, vertices.Count);
             mesh.triangles = triangles.ToArray();
             mesh.SetNormals(normals);
-            // mesh.RecalculateBounds(); // Good practice after updating
-            // meshCollider.sharedMesh = null; // Reset to avoid stale data
-            // meshCollider.sharedMesh = mesh; // Assign updated mesh
+            mesh.RecalculateBounds();
+
+            if (updateCollider)
+            {
+                if (!meshCollider) { meshCollider = GetComponent<MeshCollider>(); }
+                if (meshCollider)
+                {
+                    meshCollider.sharedMesh = null;
+                    meshCollider.sharedMesh = mesh;
+                }
+            }
         }
 
-        private void MergeFace(int index)
+        private void MergeFace(Triangle parent)
         {
-            Triangle parent = faces[index];
-
-            // Deactivate children of both parents
             parent.leftChild.active = false;
             parent.rightChild.active = false;
-
-            // Reactivate parents
             parent.active = true;
         }
 
-        private void SplitFace(int index)
+        private void SplitFace(Triangle triangle)
         {
-            Triangle triangle = faces[index];
-            if (triangle.depth >= thresholds.Length - 1) // Max depth based on thresholds
-            {
-                return;
-            }
+            if (triangle.depth >= thresholds.Length - 1) { return; }
 
             if (triangle.leftChild != null || triangle.rightChild != null)
             {
@@ -250,22 +273,19 @@ namespace Decel
 
             if (edge1 >= edge2 && edge1 >= edge3)
             {
-                midpoint = (triangle.v1 + triangle.v2) * 0.5f;
-                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
+                midpoint = MathExtentions.FastNorimalize((triangle.v1 + triangle.v2) * 0.5f);
                 leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
                 rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
             }
             else if (edge2 >= edge1 && edge2 >= edge3)
             {
-                midpoint = (triangle.v2 + triangle.v3) * 0.5f;
-                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
+                midpoint = MathExtentions.FastNorimalize((triangle.v2 + triangle.v3) * 0.5f);
                 leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
                 rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v3, triangle.v1, midpoint);
             }
             else
             {
-                midpoint = (triangle.v3 + triangle.v1) * 0.5f;
-                midpoint = MathExtentions.FastNorimalize(midpoint) * Height(midpoint);
+                midpoint = MathExtentions.FastNorimalize((triangle.v3 + triangle.v1) * 0.5f);
                 leftChild = new Triangle(faces.Count, triangle, triangle.depth + 1, triangle.v2, triangle.v3, midpoint);
                 rightChild = new Triangle(faces.Count + 1, triangle, triangle.depth + 1, triangle.v1, triangle.v2, midpoint);
             }
@@ -284,7 +304,7 @@ namespace Decel
 
         private float Height(Vector3 vertex)
         {
-            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.01f);
+            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.025f);
         }
 
         private class Triangle
@@ -292,7 +312,7 @@ namespace Decel
             public int index, depth, wantedDepth;
             public bool active;
             public Triangle parent = null, leftChild = null, rightChild = null;
-            public Vector3 v1, v2, v3, normal;
+            public Vector3 v1, v2, v3, normal, identityVertex;
 
             public Triangle(int index, Triangle parent, int depth, Vector3 v1, Vector3 v2, Vector3 v3)
             {

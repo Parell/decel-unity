@@ -35983,7 +35983,7 @@ MonoBehaviour:
   scaledMesh: {fileID: 8996112186996524538, guid: d4bdc1bcf7439334e8c2f8722a04feb8, type: 3}
   silhouetteMaterial: {fileID: 2100000, guid: aaed96a48498a0a45ac0b0b5b32bbaa6, type: 2}
   scaledTransform: {fileID: 0}
-  shadowTextureSize: 512
+  shadowTextureSize: 256
   radius: 1
 --- !u!43 &907417047
 Mesh:
