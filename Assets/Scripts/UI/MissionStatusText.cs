@@ -9,7 +9,10 @@ namespace Decel
 
         private void Start()
         {
-            EventsManager.Instance.onMissionStateChange += UpdateMissionStatus;
+            if (EventsManager.Instance)
+            {
+                EventsManager.Instance.onMissionStateChange += UpdateMissionStatus;
+            }
         }
 
         private void UpdateMissionStatus(Mission mission)
