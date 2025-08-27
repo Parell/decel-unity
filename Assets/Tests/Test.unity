@@ -222,14 +222,14 @@ MonoBehaviour:
   radius: 50
   maxDepth: 20
   thresholds: 
-  exponent: 0.95
+  exponent: 0.9
   minDistance: 2
   maxDistance: 40000
   positionUpdate: 5
   rotationUpdate: 10
-  culling: 1
+  culling: 0
   cullingAngle: -20
-  updateCollider: 1
+  updateCollider: 0
 --- !u!4 &241223930
 Transform:
   m_ObjectHideFlags: 0
