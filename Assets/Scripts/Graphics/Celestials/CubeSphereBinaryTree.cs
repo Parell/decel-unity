@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -45,6 +46,7 @@ namespace Decel
         private Quaternion previousCameraRotation;
         private Camera mainCamera;
         private FastNoiseLite noise;
+        private Task meshUpdateTask;
 
 
         private void Start()
@@ -122,6 +124,15 @@ namespace Decel
         {
             updateMesh = false;
 
+            if (meshUpdateTask != null && !meshUpdateTask.IsCompleted)
+            {
+                foreach (int i in activeVertices)
+                {
+                    vertexMorphs[i] = Mathf.MoveTowards(vertexMorphs[i], 1f, morphSpeed * Time.deltaTime);
+                }
+                return;
+            }
+
             if ((cameraTransform.position - previousCameraPosition).sqrMagnitude > positionUpdate || Quaternion.Angle(cameraTransform.rotation, previousCameraRotation) > rotationUpdate)
             {
                 for (int i = 0; i < faces.Count; i++)
@@ -150,15 +161,12 @@ namespace Decel
                     updateMesh = true;
                 }
 
-                //identityVertexHashSet.Clear();
                 activeVertices.Clear();
                 trianglesToSplit.Clear();
                 for (int i = 0; i < faces.Count; i++)
                 {
                     Triangle triangle = faces[i];
                     if (!triangle.active) { continue; }
-
-                    //identityVertexHashSet.Add(triangle.v3);
                     activeVertices.Add(triangle.v1);
                     activeVertices.Add(triangle.v2);
                     activeVertices.Add(triangle.v3);
@@ -175,11 +183,7 @@ namespace Decel
                     }
                 }
 
-                if (updateMesh == true)
-                {
-                    GetMeshData();
-                    CreateMesh();
-                }
+                if (updateMesh == true && (meshUpdateTask == null || meshUpdateTask.IsCompleted)) { meshUpdateTask = UpdateMeshAsync(); }
 
                 previousCameraPosition = cameraTransform.position;
                 previousCameraRotation = cameraTransform.rotation;
@@ -187,11 +191,12 @@ namespace Decel
                 trianglesToSplit.Clear();
                 trianglesToMerge.Clear();
             }
+        }
 
-            foreach (int i in activeVertices)
-            {
-                vertexMorphs[i] = Mathf.MoveTowards(vertexMorphs[i], 1f, morphSpeed * Time.deltaTime);
-            }
+        private async Task UpdateMeshAsync()
+        {
+            await Task.Run(() => GetMeshData());
+            CreateMesh();
         }
 
         private int FindWantedDepth(float[] thresholdsSqr, float distanceSqr, int top, int bottom)
@@ -247,7 +252,6 @@ namespace Decel
                 if (!triangle.active) { continue; }
 
                 bool isFrontFacing = true;
-                if (culling) { isFrontFacing = Vector3.Dot(triangle.normal, cameraTransform.position - (transform.position + (vertexPool[triangle.v1] * radius))) > cullingAngle; }
 
                 if (isFrontFacing)
                 {
@@ -398,7 +402,7 @@ namespace Decel
 
         private float Height(Vector3 vertex)
         {
-            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.1f);
+            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.05f);
         }
 
         private class Triangle

@@ -227,7 +227,7 @@ MonoBehaviour:
   positionUpdate: 5
   rotationUpdate: 20
   culling: 0
-  cullingAngle: -20
+  cullingAngle: 0
   updateCollider: 1
   morphSpeed: 1
 --- !u!4 &241223930
