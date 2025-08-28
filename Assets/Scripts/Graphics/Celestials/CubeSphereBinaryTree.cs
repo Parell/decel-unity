@@ -48,7 +48,6 @@ namespace Decel
         private FastNoiseLite noise;
         private Task meshUpdateTask;
 
-
         private void Start()
         {
             mainCamera = Camera.main;
@@ -135,12 +134,16 @@ namespace Decel
 
             if ((cameraTransform.position - previousCameraPosition).sqrMagnitude > positionUpdate || Quaternion.Angle(cameraTransform.rotation, previousCameraRotation) > rotationUpdate)
             {
+                Vector3 camPos = cameraTransform.position;
+                Vector3 spherePos = transform.position;
+
                 for (int i = 0; i < faces.Count; i++)
                 {
                     Triangle triangle = faces[i];
                     if (!triangle.active) { continue; }
+                    int wantedDepth;
 
-                    int wantedDepth = FindWantedDepth(thresholdsSquared, (cameraTransform.position - (transform.position + (vertexPool[triangle.v3] * radius))).sqrMagnitude, 0, thresholdsSquared.Length - 1);
+                    wantedDepth = FindWantedDepth(thresholdsSquared, (camPos - (spherePos + (vertexPool[triangle.v3] * radius))).sqrMagnitude, 0, thresholdsSquared.Length - 1);
 
                     if (wantedDepth > triangle.depth) { trianglesToSplit.Add(triangle); }
                     else if (wantedDepth < triangle.depth && triangle.parent != null)
@@ -182,10 +185,12 @@ namespace Decel
                         updateMesh = true;
                     }
                 }
+                if (updateMesh == true && (meshUpdateTask == null || meshUpdateTask.IsCompleted))
+                {
+                    meshUpdateTask = UpdateMeshAsync();
+                }
 
-                if (updateMesh == true && (meshUpdateTask == null || meshUpdateTask.IsCompleted)) { meshUpdateTask = UpdateMeshAsync(); }
-
-                previousCameraPosition = cameraTransform.position;
+                previousCameraPosition = camPos;
                 previousCameraRotation = cameraTransform.rotation;
 
                 trianglesToSplit.Clear();
@@ -251,14 +256,9 @@ namespace Decel
                 Triangle triangle = faces[i];
                 if (!triangle.active) { continue; }
 
-                bool isFrontFacing = true;
-
-                if (isFrontFacing)
-                {
-                    triangles[indexCount++] = triangle.v1;
-                    triangles[indexCount++] = triangle.v2;
-                    triangles[indexCount++] = triangle.v3;
-                }
+                triangles[indexCount++] = triangle.v1;
+                triangles[indexCount++] = triangle.v2;
+                triangles[indexCount++] = triangle.v3;
             }
         }
 

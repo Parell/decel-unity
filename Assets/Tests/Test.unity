@@ -226,10 +226,10 @@ MonoBehaviour:
   maxDistance: 40000
   positionUpdate: 5
   rotationUpdate: 20
-  culling: 0
-  cullingAngle: 0
+  culling: 1
+  cullingAngle: 20
   updateCollider: 1
-  morphSpeed: 1
+  morphSpeed: 4
 --- !u!4 &241223930
 Transform:
   m_ObjectHideFlags: 0
