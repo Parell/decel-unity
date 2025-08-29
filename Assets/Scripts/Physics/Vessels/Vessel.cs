@@ -189,13 +189,13 @@ namespace Decel
             Body bestTarget = null;
             float bestScore = float.MinValue;
 
-            foreach (var kvp in potentialTargets)
+            foreach (var target in potentialTargets)
             {
-                float score = EvaluateMissileTargetScore(kvp.Key, kvp.Value);
+                float score = EvaluateMissileTargetScore(target.Key, target.Value);
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    bestTarget = kvp.Key;
+                    bestTarget = target.Key;
                 }
             }
 
@@ -263,7 +263,7 @@ namespace Decel
             {
                 hasInputs = true;
                 mover.translation.z = 1;
-                if (wKey)
+                if (Input.GetKeyDown(KeyCode.W))
                 {
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {
@@ -276,7 +276,7 @@ namespace Decel
             {
                 hasInputs = true;
                 mover.translation.z = -1;
-                if (sKey)
+                if (Input.GetKeyDown(KeyCode.S))
                 {
                     if ((Time.time - lastTapTime) < tapSpeed)
                     {

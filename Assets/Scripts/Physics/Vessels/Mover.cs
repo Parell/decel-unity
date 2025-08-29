@@ -98,7 +98,7 @@ namespace Decel
             lastVelocity = rb.velocity;
 
             Quaternion deltaRotation = targetRotation * Quaternion.Inverse(rotation);
-            QuaternionOptimize(deltaRotation);
+            //QuaternionOptimize(deltaRotation);
             //if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
 
             float rotationAngle;
@@ -262,7 +262,7 @@ namespace Decel
                 interceptVector = targetVector.normalized;
             }
 
-            mainEngine = !Physics.Raycast(transform.position, targetVector.normalized, MathExtentions.FastMagnitude(targetVector) * 0.9f);
+            mainEngine = true;
             targetRotation = Quaternion.LookRotation(interceptVector.normalized, transform.up);
         }
 

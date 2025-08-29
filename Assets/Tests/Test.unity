@@ -218,18 +218,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8cb43aff3f8c86f49968e07312dc9ea5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  radius: 50
+  radius: 100
   maxDepth: 20
-  thresholds: 
-  exponent: 0.9
-  minDistance: 2
-  maxDistance: 40000
-  positionUpdate: 5
-  rotationUpdate: 20
-  culling: 1
-  cullingAngle: 20
-  updateCollider: 1
+  minDistance: 5
+  maxDistance: 10000
+  exponent: 0.8
   morphSpeed: 4
+  updateCollider: 1
 --- !u!4 &241223930
 Transform:
   m_ObjectHideFlags: 0
@@ -238,7 +233,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 241223925}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -150, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
@@ -620,7 +615,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1157410591}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -150, y: 0, z: -60}
+  m_LocalPosition: {x: 0, y: 0, z: -200}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1392916789}
