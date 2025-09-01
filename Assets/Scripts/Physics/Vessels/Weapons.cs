@@ -17,16 +17,16 @@ namespace Decel
 
         [SerializeField] private WeaponData[] turretGuns;
         [SerializeField] private Gun[] missileGuns;
-        [SerializeField] private Gun[] linearGun;
-
+        [SerializeField] private Gun[] linearGuns;
+        [SerializeField] private float assignmentWeight;
+        [SerializeField] private float timeWeight;
+        [SerializeField] private float typeWeight;
         private Camera mainCamera;
         private Body body;
         private Mover mover;
         private Vessel vessel;
 
-        private float assignmentWeight;
-        private float timeWeight;
-        private float typeWeight;
+        private readonly List<Body> potentialTargets = new List<Body>();
 
         private void Start()
         {
@@ -47,10 +47,28 @@ namespace Decel
                 }
             }
 
-            UpdateTurrets();
-        }
+            if (vessel.fireLinearGun)
+            {
+                for (int i = 0; i < linearGuns.Length; i++)
+                {
+                    linearGuns[i].FireSingleShot();
+                    // needs a physical ammo type for when missiles are on out side of vessel, deactivates missile visual and instanciates new missile with FireSingleShot.
+                }
+            }
 
-        private readonly List<Body> potentialTargets = new List<Body>();
+            if (Time.frameCount % 10 == 0)
+            {
+                UpdateTurrets();
+            }
+
+            for (int i = 0; i < turretGuns.Length; i++)
+            {
+                if (turretGuns[i].turret.isAimed && turretGuns[i].target != null)
+                {
+                    turretGuns[i].gun.FireSingleShot();
+                }
+            }
+        }
 
         private (Body target, Vector3 aimPosition) ReturnTurretTarget(Gun gun)
         {
@@ -61,7 +79,7 @@ namespace Decel
             {
                 var target = potentialTargets[i];
 
-                float assignmentScore = 1f - Mathf.Clamp01(0 / 10f);
+                float assignmentScore = 1f - Mathf.Clamp01(10 / 10f);
 
                 Vector3 relitiveAcceleration = (Vector3)(body.bodyData.acceleration - target.bodyData.acceleration);
 
@@ -69,7 +87,7 @@ namespace Decel
                 Vector3 relitiveVelocity = target.rb.velocity - body.rb.GetPointVelocity(gun.transform.position);
 
                 float timeScore = 0f;
-                float timeToCollision = relitivePosition.sqrMagnitude / (relitiveVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity));
+                float timeToCollision = relitivePosition.sqrMagnitude / (relitiveVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity)) * 1.1f;
                 if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 10f); }
 
                 aimPositions[i] = Mover.PredictPosition(relitivePosition, relitiveVelocity, relitiveAcceleration, timeToCollision);
@@ -100,29 +118,27 @@ namespace Decel
 
         private void UpdateTurrets()
         {
-            potentialTargets.Clear();
-
-            foreach (var candidate in PhysicsManager.bodies)
-            {
-                if (candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile))
-                {
-                    potentialTargets.Add(candidate);
-                }
-            }
-
-            if (potentialTargets.Count == 0) { return; }
-
             for (int i = 0; i < turretGuns.Length; i++)
             {
+                potentialTargets.Clear();
+                foreach (var candidate in PhysicsManager.bodies)
+                {
+                    bool inRange = (candidate.rb.position - body.rb.position).sqrMagnitude < (turretGuns[i].range * turretGuns[i].range);
+                    if (candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile) && inRange && candidate.gameObject.activeSelf)
+                    {
+                        potentialTargets.Add(candidate);
+                    }
+                }
+                if (potentialTargets.Count == 0)
+                {
+                    turretGuns[i].turret.aimPosition = Vector3.zero;
+                    turretGuns[i].target = null;
+                    return;
+                }
                 var data = ReturnTurretTarget(turretGuns[i].gun);
 
                 turretGuns[i].turret.aimPosition = data.aimPosition;
                 turretGuns[i].target = data.target;
-
-                if (turretGuns[i].turret.isAimed)
-                {
-                    turretGuns[i].gun.FireSingleShot();
-                }
             }
         }
     }

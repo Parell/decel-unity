@@ -2,14 +2,17 @@ using UnityEngine;
 
 namespace Decel
 {
+    [ExecuteAlways]
     public class ShadowCaster : MonoBehaviour
     {
         public Mesh scaledMesh;
-        public Material silhouetteMaterial;
+        public Material shadowMaterial;
         public Transform scaledTransform;
         public int shadowTextureSize = 512;
         public float radius = 1;
         private Body body;
+
+        // Wait till mesh created and the find bounds or get bounds from body, do later.
 
         private void OnEnable()
         {
@@ -28,7 +31,5 @@ namespace Decel
         {
             ShadowCasterManager.Instance.RemoveShadowCaster(this);
         }
-
-        // find size to get camera to capture.
     }
 }

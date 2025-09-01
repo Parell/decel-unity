@@ -19377,7 +19377,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 4010093971594177060}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Head
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -29093,7 +29093,7 @@ GameObject:
   - component: {fileID: 2775282376616275446}
   - component: {fileID: 5094250208921630975}
   - component: {fileID: 3117692909429485421}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Body
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43703,7 +43703,7 @@ GameObject:
   - component: {fileID: 7092097529013853462}
   - component: {fileID: 8868682379436639684}
   - component: {fileID: 306077195178074318}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Missile
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -43814,7 +43814,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f77a5803d4a4a354eba53c6e3872fa91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionFXPrefab: {fileID: 7958339890168447541, guid: fc3813cfb96f76a40a32a9d534bde6c7, type: 3}
+  explosionFXPrefab: {fileID: 0}
   impactFXPrefab: {fileID: 0}
   firedFrom: {fileID: 0}
   body: {fileID: 5391425665080809202}
@@ -43867,7 +43867,7 @@ MonoBehaviour:
   assignmentWeight: 0.4
   timeWeight: 0.25
   typeWeight: 0.05
-  fireRailgun: 0
+  fireLinearGun: 0
   fireMissile: 0
   hasInputs: 0
   body: {fileID: 0}
@@ -53605,7 +53605,7 @@ GameObject:
   - component: {fileID: 6221837848411123963}
   - component: {fileID: 7960021643121656588}
   - component: {fileID: 4591721963712137768}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Radiator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58527,7 +58527,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6731031801689852506}
   - component: {fileID: 1807324097811219978}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -58559,7 +58559,7 @@ BoxCollider:
   m_IsTrigger: 0
   m_Enabled: 1
   serializedVersion: 2
-  m_Size: {x: 1, y: 1, z: 11}
+  m_Size: {x: 1.5, y: 1.5, z: 11}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &7738542248593434007
 GameObject:

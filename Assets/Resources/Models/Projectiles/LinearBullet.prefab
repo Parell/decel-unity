@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5755879126668626592}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Head
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -42,8 +42,8 @@ GameObject:
   - component: {fileID: 1132270733240065530}
   - component: {fileID: 3264090851633551014}
   - component: {fileID: 872040399451420079}
-  m_Layer: 0
-  m_Name: BulletMedium
+  m_Layer: 6
+  m_Name: LinearBullet
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -150,10 +150,10 @@ MonoBehaviour:
   lengthToHead: 6
   damage: 40
   impactPower: 10
-  bounce: 1
+  bounce: 0
   isThick: 1
   diameter: 4
-  showDebugVisuals: 1
+  showDebugVisuals: 0
 --- !u!1 &8989441660495196581
 GameObject:
   m_ObjectHideFlags: 0
@@ -165,7 +165,7 @@ GameObject:
   - component: {fileID: 8989441660495196586}
   - component: {fileID: 8989441660495196584}
   - component: {fileID: 8989441660495196587}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Mesh
   m_TagString: Untagged
   m_Icon: {fileID: 0}

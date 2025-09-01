@@ -4,6 +4,8 @@ namespace Decel
 {
     public class ExplosionEffect : MonoBehaviour
     {
+        [SerializeField] private GameObject parent;
+        [SerializeField] private Body body;
         [SerializeField] private Vector2 scaleRange;
         [SerializeField] private float speed;
         private float maxScale;
@@ -24,8 +26,8 @@ namespace Decel
 
             if (scale <= 0)
             {
-                PhysicsManager.Instance.RemoveBody(GetComponent<Body>());
-                PoolManager.Deallocate(gameObject);
+                PhysicsManager.Instance.RemoveBody(body);
+                PoolManager.Deallocate(parent);
             }
         }
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
@@ -221,124 +222,124 @@ namespace Decel
             }
         }
 
-        //         public void CreateScaledMesh()
-        //         {
-        //             int Mesh16BitBufferVertexLimit = 65535;
+        public void CreateScaledMesh()
+        {
+            int Mesh16BitBufferVertexLimit = 65535;
 
-        //             Transform visualsParent = transform.Find("Visuals");
+            Transform visualsParent = transform.Find("Visuals");
 
-        //             if (visualsParent == null)
-        //             {
-        //                 Debug.Log("No visuals parent found");
-        //                 return;
-        //             }
-        //             else
-        //             {
-        //                 scaledTransform.gameObject.AddComponent<MeshFilter>();
-        //                 scaledTransform.gameObject.AddComponent<MeshRenderer>();
+            if (visualsParent == null)
+            {
+                Debug.Log("No visuals parent found");
+                return;
+            }
+            else
+            {
+                scaledTransform.gameObject.AddComponent<MeshFilter>();
+                scaledTransform.gameObject.AddComponent<MeshRenderer>();
 
-        //                 int positionInParentHierarchy = visualsParent.GetSiblingIndex();
-        //                 Quaternion oldRotation = visualsParent.rotation;
-        //                 Vector3 oldPosition = visualsParent.position;
-        //                 Vector3 oldScale = visualsParent.localScale;
-        //                 Transform parent = visualsParent.parent;
+                int positionInParentHierarchy = visualsParent.GetSiblingIndex();
+                Quaternion oldRotation = visualsParent.rotation;
+                Vector3 oldPosition = visualsParent.position;
+                Vector3 oldScale = visualsParent.localScale;
+                Transform parent = visualsParent.parent;
 
-        //                 visualsParent.rotation = Quaternion.identity;
-        //                 visualsParent.position = Vector3.zero;
-        //                 visualsParent.localScale = Vector3.one;
-        //                 visualsParent.parent = null;
+                visualsParent.rotation = Quaternion.identity;
+                visualsParent.position = Vector3.zero;
+                visualsParent.localScale = Vector3.one;
+                visualsParent.parent = null;
 
-        //                 MeshFilter[] meshFilters = visualsParent.GetComponentsInChildren<MeshFilter>(false);
-        //                 MeshRenderer[] meshRenderers = new MeshRenderer[meshFilters.Length];
+                MeshFilter[] meshFilters = visualsParent.GetComponentsInChildren<MeshFilter>(false);
+                MeshRenderer[] meshRenderers = new MeshRenderer[meshFilters.Length];
 
-        //                 List<Material> uniqueMaterialsList = new List<Material>();
-        //                 for (int i = 0; i < meshFilters.Length; i++)
-        //                 {
-        //                     meshRenderers[i] = meshFilters[i].GetComponent<MeshRenderer>();
-        //                     if (meshRenderers[i] != null)
-        //                     {
-        //                         Material[] materials = meshRenderers[i].sharedMaterials;
-        //                         for (int j = 0; j < materials.Length; j++)
-        //                         {
-        //                             if (!uniqueMaterialsList.Contains(materials[j]))
-        //                             {
-        //                                 uniqueMaterialsList.Add(materials[j]);
-        //                             }
-        //                         }
-        //                     }
-        //                 }
+                List<Material> uniqueMaterialsList = new List<Material>();
+                for (int i = 0; i < meshFilters.Length; i++)
+                {
+                    meshRenderers[i] = meshFilters[i].GetComponent<MeshRenderer>();
+                    if (meshRenderers[i] != null)
+                    {
+                        Material[] materials = meshRenderers[i].sharedMaterials;
+                        for (int j = 0; j < materials.Length; j++)
+                        {
+                            if (!uniqueMaterialsList.Contains(materials[j]))
+                            {
+                                uniqueMaterialsList.Add(materials[j]);
+                            }
+                        }
+                    }
+                }
 
-        //                 List<CombineInstance> finalMeshCombineInstancesList = new List<CombineInstance>();
+                List<CombineInstance> finalMeshCombineInstancesList = new List<CombineInstance>();
 
-        //                 long verticesLength = 0;
+                long verticesLength = 0;
 
-        //                 for (int i = 0; i < uniqueMaterialsList.Count; i++)
-        //                 {
-        //                     List<CombineInstance> submeshCombineInstancesList = new List<CombineInstance>();
+                for (int i = 0; i < uniqueMaterialsList.Count; i++)
+                {
+                    List<CombineInstance> submeshCombineInstancesList = new List<CombineInstance>();
 
-        //                     for (int j = 0; j < meshFilters.Length; j++)
-        //                     {
-        //                         if (meshRenderers[j] != null)
-        //                         {
-        //                             Material[] submeshMaterials = meshRenderers[j].sharedMaterials;
+                    for (int j = 0; j < meshFilters.Length; j++)
+                    {
+                        if (meshRenderers[j] != null)
+                        {
+                            Material[] submeshMaterials = meshRenderers[j].sharedMaterials;
 
-        //                             for (int k = 0; k < submeshMaterials.Length; k++)
-        //                             {
-        //                                 if (uniqueMaterialsList[i] == submeshMaterials[k])
-        //                                 {
-        //                                     CombineInstance combineInstance = new CombineInstance();
-        //                                     combineInstance.subMeshIndex = k;
-        //                                     combineInstance.mesh = meshFilters[j].sharedMesh;
-        //                                     combineInstance.transform = meshFilters[j].transform.localToWorldMatrix;
-        //                                     submeshCombineInstancesList.Add(combineInstance);
-        //                                     verticesLength += combineInstance.mesh.vertices.Length;
-        //                                 }
-        //                             }
-        //                         }
-        //                     }
+                            for (int k = 0; k < submeshMaterials.Length; k++)
+                            {
+                                if (uniqueMaterialsList[i] == submeshMaterials[k])
+                                {
+                                    CombineInstance combineInstance = new CombineInstance();
+                                    combineInstance.subMeshIndex = k;
+                                    combineInstance.mesh = meshFilters[j].sharedMesh;
+                                    combineInstance.transform = meshFilters[j].transform.localToWorldMatrix;
+                                    submeshCombineInstancesList.Add(combineInstance);
+                                    verticesLength += combineInstance.mesh.vertices.Length;
+                                }
+                            }
+                        }
+                    }
 
-        //                     Mesh submesh = new Mesh();
+                    Mesh submesh = new Mesh();
 
-        //                     if (verticesLength > Mesh16BitBufferVertexLimit)
-        //                     {
-        //                         submesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-        //                     }
+                    if (verticesLength > Mesh16BitBufferVertexLimit)
+                    {
+                        submesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                    }
 
-        //                     submesh.CombineMeshes(submeshCombineInstancesList.ToArray(), true);
+                    submesh.CombineMeshes(submeshCombineInstancesList.ToArray(), true);
 
-        //                     CombineInstance finalCombineInstance = new CombineInstance();
-        //                     finalCombineInstance.subMeshIndex = 0;
-        //                     finalCombineInstance.mesh = submesh;
-        //                     finalCombineInstance.transform = Matrix4x4.identity;
-        //                     finalMeshCombineInstancesList.Add(finalCombineInstance);
-        //                 }
+                    CombineInstance finalCombineInstance = new CombineInstance();
+                    finalCombineInstance.subMeshIndex = 0;
+                    finalCombineInstance.mesh = submesh;
+                    finalCombineInstance.transform = Matrix4x4.identity;
+                    finalMeshCombineInstancesList.Add(finalCombineInstance);
+                }
 
-        //                 scaledTransform.GetComponent<MeshRenderer>().sharedMaterials = uniqueMaterialsList.ToArray();
+                scaledTransform.GetComponent<MeshRenderer>().sharedMaterials = uniqueMaterialsList.ToArray();
 
-        //                 Mesh combinedMesh = new Mesh();
-        //                 combinedMesh.name = "Mesh_" + gameObject.GetInstanceID();
+                Mesh combinedMesh = new Mesh();
+                combinedMesh.name = "Mesh_" + gameObject.GetInstanceID();
 
-        //                 if (verticesLength > Mesh16BitBufferVertexLimit)
-        //                 {
-        //                     combinedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-        //                 }
+                if (verticesLength > Mesh16BitBufferVertexLimit)
+                {
+                    combinedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                }
 
-        //                 combinedMesh.CombineMeshes(finalMeshCombineInstancesList.ToArray(), false);
-        // #if UNITY_EDITOR
-        //                 UnityEditor.UnwrapParam unwrapParam = new UnityEditor.UnwrapParam();
-        //                 UnityEditor.UnwrapParam.SetDefaults(out unwrapParam);
-        //                 UnityEditor.Unwrapping.GenerateSecondaryUVSet(combinedMesh, unwrapParam);
-        // #endif
-        //                 scaledTransform.GetComponent<MeshFilter>().sharedMesh = combinedMesh;
+                combinedMesh.CombineMeshes(finalMeshCombineInstancesList.ToArray(), false);
+#if UNITY_EDITOR
+                UnityEditor.UnwrapParam unwrapParam = new UnityEditor.UnwrapParam();
+                UnityEditor.UnwrapParam.SetDefaults(out unwrapParam);
+                UnityEditor.Unwrapping.GenerateSecondaryUVSet(combinedMesh, unwrapParam);
+#endif
+                scaledTransform.GetComponent<MeshFilter>().sharedMesh = combinedMesh;
 
-        //                 visualsParent.rotation = oldRotation;
-        //                 visualsParent.position = oldPosition;
-        //                 visualsParent.localScale = oldScale;
-        //                 visualsParent.parent = parent;
-        //                 visualsParent.SetSiblingIndex(positionInParentHierarchy);
+                visualsParent.rotation = oldRotation;
+                visualsParent.position = oldPosition;
+                visualsParent.localScale = oldScale;
+                visualsParent.parent = parent;
+                visualsParent.SetSiblingIndex(positionInParentHierarchy);
 
-        //                 scaledTransform.localScale = visualsParent.localScale * Constant.SCALE;
-        //             }
-        //         }
+                scaledTransform.localScale = visualsParent.localScale * Constant.SCALE;
+            }
+        }
     }
 }

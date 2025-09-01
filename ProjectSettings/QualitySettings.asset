@@ -9,10 +9,10 @@ QualitySettings:
   - serializedVersion: 2
     name: Normal
     pixelLightCount: 2
-    shadows: 1
+    shadows: 0
     shadowResolution: 3
     shadowProjection: 0
-    shadowCascades: 1
+    shadowCascades: 4
     shadowDistance: 5000
     shadowNearPlaneOffset: 0.1
     shadowCascade2Split: 0.33333334

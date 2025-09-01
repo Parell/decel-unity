@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 7958339890168447541}
   - component: {fileID: 1088733328122081262}
   - component: {fileID: 182234370689256862}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Shrapnel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -299,8 +299,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 20
-      minScalar: 10
+      scalar: 200
+      minScalar: 100
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -415,8 +415,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.1
-      minScalar: 0.5
+      scalar: 10
+      minScalar: 5
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -4891,7 +4891,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8254439233470945613}
   - component: {fileID: 240005380286314341}
-  m_Layer: 1
+  m_Layer: 6
   m_Name: Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}

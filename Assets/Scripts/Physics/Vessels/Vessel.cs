@@ -19,7 +19,7 @@ namespace Decel
         [SerializeField] private float timeWeight = 0.25f;
         [SerializeField] private float typeWeight = 0.05f;
 
-        [HideInInspector] public bool fireRailgun;
+        [HideInInspector] public bool fireLinearGun;
         [HideInInspector] public bool fireMissile;
         [HideInInspector] public bool hasInputs;
         [HideInInspector] public Body body;
@@ -30,7 +30,10 @@ namespace Decel
         private float tapSpeed = 0.3f;
         private bool retrograde;
         private float lastTapTime;
-
+        private bool isHolding;
+        private bool isToggled;
+        private float holdTimer;
+        private float holdTime = 0.5f;
         private readonly Dictionary<Body, int> potentialTargets = new Dictionary<Body, int>();
         private readonly List<Body> friendlyMissiles = new List<Body>();
 
@@ -213,11 +216,11 @@ namespace Decel
             if (Input.GetKey(KeyCode.Mouse0))
             {
                 hasInputs = true;
-                fireRailgun = true;
+                fireLinearGun = true;
             }
             else
             {
-                fireRailgun = false;
+                fireLinearGun = false;
             }
 
             if (Input.GetKey(KeyCode.Space))
@@ -252,8 +255,34 @@ namespace Decel
 
             if (Input.GetKeyDown(KeyCode.LeftShift))
             {
-                hasInputs = true;
-                mover.mainEngine = !mover.mainEngine;
+                if (!isHolding)
+                {
+                    mover.mainEngine = !mover.mainEngine;
+                }
+            }
+
+            if (Input.GetKey(KeyCode.LeftShift))
+            {
+                holdTimer += Time.deltaTime;
+                if (holdTimer >= holdTime && !isHolding)
+                {
+                    isHolding = true;
+                    mover.mainThruster.acceleration = 100;
+                    mover.mainThruster.Calculate(body.bodyData.mass);
+                    mover.mainEngine = true;
+                }
+            }
+
+            if (Input.GetKeyUp(KeyCode.LeftShift))
+            {
+                if (isHolding)
+                {
+                    holdTimer = 0f;
+                    isHolding = false;
+                    mover.mainThruster.acceleration = 10;
+                    mover.mainThruster.Calculate(body.bodyData.mass);
+                    mover.mainEngine = false;
+                }
             }
 
             bool wKey = Input.GetKey(KeyCode.W);

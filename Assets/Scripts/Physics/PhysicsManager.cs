@@ -229,7 +229,7 @@ namespace Decel
             for (int i = 0; i < _bodies.Count; i++)
             {
                 if (i == index) { continue; }
-                if (_bodyData[i].mass < 1e9) { continue; }
+                if (_bodyData[i].mass < 1e5) { continue; }
                 var r1 = _bodyData[i].position - position;
                 if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
