@@ -10,6 +10,7 @@ namespace Decel
         [SerializeField] private Text velocityText;
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
+        [SerializeField] private Text referenceNameText;
         [SerializeField] private Text healthText;
         [SerializeField] private Slider healthSlider;
         private Vessel vessel;
@@ -32,11 +33,11 @@ namespace Decel
 
             if (Time.frameCount % refreshRate == 0)
             {
-                // healthText.text = vessel.Health + "/" + vessel.MaxHealth;
-                // healthSlider.maxValue = vessel.MaxHealth;
-                // healthSlider.value = vessel.Health;
+                healthText.text = ((int)((float)vessel.Health / vessel.MaxHealth * 100)).ToString();
+                healthSlider.maxValue = vessel.MaxHealth;
+                healthSlider.value = vessel.Health;
 
-                float velocity = MathExtentions.FastMagnitude(PredictionManager.Instance.referenceFrameBody.rb.velocity - mainBody.rb.velocity);
+                float velocity = MathExtentions.FastMagnitude((Vector3)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity));
 
                 timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
 
@@ -66,7 +67,7 @@ namespace Decel
             {
                 if (Input.GetKeyDown(KeyCode.LeftAlt))
                 {
-                    textData = "...\n\n" + referenceData[index].name;
+                    textData = "...";
                     selectionTimer = selectionRefreshTime;
                 }
 
@@ -87,7 +88,7 @@ namespace Decel
 
                     for (int i = 0; i < referenceData.Count; i++)
                     {
-                        if (PredictionManager.Instance.referenceFrameBody == referenceData[i].body)
+                        if (referenceData[index].body == referenceData[i].body)
                         {
                             textData += "<b>" + referenceData[i].name + "</b>\n";
                         }
@@ -97,10 +98,6 @@ namespace Decel
                         }
                     }
 
-                    PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(referenceData[index].body)];
-
-                    textData += "\n" + referenceData[index].name;
-
                     referenceFrameText.text = textData;
                 }
             }
@@ -109,8 +106,11 @@ namespace Decel
                 var bodies = PhysicsManager.bodies;
                 FindReferenceBodies(bodies);
 
+                referenceFrameText.text = "";
+                referenceNameText.text = referenceData[index].name;
+                PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(referenceData[index].body)];
+
                 textData = referenceData[index].name;
-                referenceFrameText.text = textData;
                 if (referenceData[index].body != PredictionManager.Instance.referenceFrameBody)
                 {
                     PredictionManager.Instance.referenceFrameBody = bodies[bodies.IndexOf(referenceData[index].body)];

@@ -72,7 +72,7 @@ Material:
     - _Glossiness: 0.5
     - _GlossyReflections: 1
     - _HorizPixels: 0
-    - _Horizontal: 608
+    - _Horizontal: 800
     - _Metallic: 0
     - _Mode: 0
     - _MosaicSize: 100
@@ -83,7 +83,7 @@ Material:
     - _SrcBlend: 1
     - _UVSec: 0
     - _VertPixels: 11
-    - _Vertical: 342
+    - _Vertical: 450
     - _ZWrite: 1
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}

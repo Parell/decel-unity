@@ -24,9 +24,12 @@ namespace Decel
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.enabled = false;
 
-            renderTexture.depth = 16;
+            renderTexture = new RenderTexture(1024, 1024, 0, RenderTextureFormat.ARGB32);
+            renderTexture.wrapMode = TextureWrapMode.Clamp;
+            renderTexture.filterMode = FilterMode.Point;
             renderTexture.dimension = UnityEngine.Rendering.TextureDimension.Cube;
-            renderTexture.hideFlags = HideFlags.None;
+            renderTexture.hideFlags = HideFlags.HideAndDontSave;
+
             material.SetTexture("_Tex", renderTexture);
 
             camera.transform.position = transform.position;

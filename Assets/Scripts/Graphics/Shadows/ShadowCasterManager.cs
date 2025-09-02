@@ -43,7 +43,7 @@ namespace Decel
         {
             if (silhouetteCamera != null) { return; }
             GameObject cameraObject = new GameObject("SilhouetteCamera", typeof(Camera));
-            cameraObject.hideFlags = HideFlags.DontSave;
+            cameraObject.hideFlags = HideFlags.HideAndDontSave;
             silhouetteCamera = cameraObject.GetComponent<Camera>();
             silhouetteCamera.enabled = false;
             silhouetteCamera.orthographic = true;
@@ -145,94 +145,3 @@ namespace Decel
         }
     }
 }
-
-// Use for blobs?
-
-
-// Shader "Custom/Surface"
-// {
-//     Properties
-//     {
-//         _MainTex ("Albedo", 2D) = "white" {}
-//         _Scale ("ScaledToLocal", Float) = 1
-//     }
-//     SubShader
-//     {
-//         Tags { "RenderType" = "Opaque" } LOD 200
-//         CGPROGRAM
-//         #pragma target 3.0
-//         #pragma surface surf Standard fullforwardshadows
-
-//         sampler2D _MainTex;
-
-//         int _ShadowCount;
-//         float _Scale;
-//         float _StarHalfAngleTan;
-
-//         float4 _ShadowPosition0, _ShadowPosition1, _ShadowPosition2, _ShadowPosition3;
-//         float _ShadowRadius0, _ShadowRadius1, _ShadowRadius2, _ShadowRadius3;
-
-//         struct Input
-//         {
-//             float2 uv_MainTex;
-//             float3 worldPos;
-//             float3 worldNormal;
-//         };
-
-//         inline float PenumbraFactor(float3 P, float3 C, float R, float3 L, float tanHalf)
-//         {
-//             float3 A = -L;
-//             float3 PC = P - C;
-
-//             float z = dot(PC, A);
-//             if (z <= 0.0) { return 1.0; }
-
-//             float3 perpendicular = PC - z * A;
-//             float rho = length(perpendicular);
-
-//             float innerUmbraRadius = R - z * tanHalf;
-//             float outerPenumbraRadius = R + z * tanHalf;
-
-//             if (rho >= outerPenumbraRadius) { return 1.0; }
-//             if (innerUmbraRadius > 0.0 && rho <= innerUmbraRadius) { return 0.0; }
-
-//             float minimumLight = 0.0;
-//             if (innerUmbraRadius <= 0.0)
-//             {
-//                 // Approximate max occlusion fraction at center : occ ≈ (R / (z * tanHalf)) ^ 2 => light = 1 - occ
-//                 float k = R / max(1e-5, z * tanHalf);
-//                 float occ = saturate(k * k);
-//                 minimumLight = 1.0 - occ;
-//             }
-
-//             float inner = max(innerUmbraRadius, 0.0);
-//             float t = smoothstep(inner, outerPenumbraRadius, rho);
-//             return lerp(minimumLight, 1.0, t);
-//         }
-
-//         void surf (Input IN, inout SurfaceOutputStandard o)
-//         {
-//             o.Albedo = tex2D(_MainTex, IN.uv_MainTex).rgb;
-
-//             float3 N = normalize(IN.worldNormal);
-//             float3 L = normalize(_WorldSpaceLightPos0.xyz);
-
-//             float direct = saturate(dot(N, L));
-
-//             float3 P = IN.worldPos * _Scale;
-
-//             float count = (float)_ShadowCount;
-//             float m0 = step(1.0, count), m1 = step(2.0, count), m2 = step(3.0, count), m3 = step(4.0, count);
-
-//             float f0 = lerp(1.0, PenumbraFactor(P, _ShadowPosition0.xyz, _ShadowRadius0, L, _StarHalfAngleTan), m0);
-//             float f1 = lerp(1.0, PenumbraFactor(P, _ShadowPosition1.xyz, _ShadowRadius1, L, _StarHalfAngleTan), m1);
-//             float f2 = lerp(1.0, PenumbraFactor(P, _ShadowPosition2.xyz, _ShadowRadius2, L, _StarHalfAngleTan), m2);
-//             float f3 = lerp(1.0, PenumbraFactor(P, _ShadowPosition3.xyz, _ShadowRadius3, L, _StarHalfAngleTan), m3);
-
-//             float eclipse = f0 * f1 * f2 * f3;
-//             o.Albedo *= direct * eclipse;
-//         }
-//         ENDCG
-//     }
-//     FallBack "Diffuse"
-// }

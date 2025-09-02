@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: UnifiedSurface
+  m_Name: Surface
   m_Shader: {fileID: 4800000, guid: 541f7f64400cf7e4c9adec7e95e9988e, type: 3}
   m_ShaderKeywords: 
   m_LightmapFlags: 4
