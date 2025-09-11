@@ -10,7 +10,7 @@ namespace Decel
         public static ShadowCasterManager Instance;
         [SerializeField] private Transform starScaledTransform;
         [SerializeField] private List<ShadowCaster> shadowCasters;
-        [SerializeField] private float sunAngularDiameterDeg = 6;
+        [SerializeField] private float angularDiameterDeg = 6;
 
         private const int MAX_SHADOWS = 4;
 
@@ -117,7 +117,7 @@ namespace Decel
             }
 
             Shader.SetGlobalInt("_ShadowCount", count);
-            Shader.SetGlobalFloat("_StarHalfAngleTan", Mathf.Tan(0.5f * sunAngularDiameterDeg * Mathf.Deg2Rad));
+            Shader.SetGlobalFloat("_StarHalfAngleTan", Mathf.Tan(0.5f * angularDiameterDeg * Mathf.Deg2Rad));
         }
 
         private void RenderSilhouetteToRenderTexture(ShadowCaster shadowCaster, RenderTexture renderTexture)

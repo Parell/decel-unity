@@ -13,7 +13,7 @@ namespace Decel
         [SerializeField] private Text referenceNameText;
         [SerializeField] private Text healthText;
         [SerializeField] private Slider healthSlider;
-        private Vessel vessel;
+        private Damageable damageable;
         private Body mainBody;
         private string textData;
         private int index;
@@ -26,16 +26,16 @@ namespace Decel
             if (!PhysicsManager.Instance || !PredictionManager.Instance) { return; }
 
             mainBody = PhysicsManager.mainBody;
-            if (vessel == null)
+            if (damageable == null)
             {
-                vessel = mainBody.GetComponent<Vessel>();
+                damageable = mainBody.GetComponent<Damageable>();
             }
 
             if (Time.frameCount % refreshRate == 0)
             {
-                healthText.text = ((int)((float)vessel.Health / vessel.MaxHealth * 100)).ToString();
-                healthSlider.maxValue = vessel.MaxHealth;
-                healthSlider.value = vessel.Health;
+                healthText.text = ((int)((float)damageable.Health / damageable.MaxHealth * 100)).ToString();
+                healthSlider.maxValue = damageable.MaxHealth;
+                healthSlider.value = damageable.Health;
 
                 float velocity = MathExtentions.FastMagnitude((Vector3)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity));
 

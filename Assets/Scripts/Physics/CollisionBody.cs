@@ -4,16 +4,8 @@ namespace Decel
 {
     public class CollisionBody : Body
     {
-        private Vessel vessel;
-
         private void OnCollisionEnter(Collision collision)
         {
-            if (vessel == null)
-            {
-                vessel = GetComponent<Vessel>();
-            }
-            vessel.Damage(Mathf.Clamp((int)MathExtentions.FastMagnitude(collision.relativeVelocity) - 25, 0, 1000));
-
             ResolveCollision(collision.impulse);
         }
 

@@ -1,24 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Events;
 
 namespace Decel
 {
-    public class Vessel : MonoBehaviour, IDamageable
+    public class Vessel : MonoBehaviour
     {
         public enum VesselStates { None, Idle, Move, Dock, Engage, Evade, Retreat, Ram }
         public VesselStates state;
-        [SerializeField] private bool player;
+        public bool player;
         public bool controlable;
-        [Space]
-        [SerializeField] private int health = 1;
-        [SerializeField] private HealthEvent[] healthEvents;
-        [SerializeField] private PerlinShake.Params hitShakeParams;
         [Space]
         [SerializeField] private float assignmentWeight = 0.4f;
         [SerializeField] private float timeWeight = 0.25f;
         [SerializeField] private float typeWeight = 0.05f;
-
         [HideInInspector] public bool fireLinearGun;
         [HideInInspector] public bool fireMissile;
         [HideInInspector] public bool hasInputs;
@@ -31,7 +25,6 @@ namespace Decel
         private bool retrograde;
         private float lastTapTime;
         private bool isHolding;
-        private bool isToggled;
         private float holdTimer;
         private float holdTime = 0.5f;
         private readonly Dictionary<Body, int> potentialTargets = new Dictionary<Body, int>();
@@ -45,69 +38,6 @@ namespace Decel
             cameraTransform = Camera.main.transform;
             body = GetComponent<Body>();
             mover = GetComponent<Mover>();
-            MaxHealth = health;
-        }
-
-        private void OnEnable()
-        {
-            ResetHealth();
-        }
-
-        public void Damage(int amount)
-        {
-            if (Health == 0) { return; }
-
-            Health -= amount;
-            Health = Mathf.Clamp(Health, 0, MaxHealth);
-
-            if (player)
-            {
-                CameraShaker.Shake(new PerlinShake(hitShakeParams, 0.5f));
-            }
-
-            if (Health <= 0)
-            {
-                Health = 0;
-
-                if (player)
-                {
-                    MenuManager.Instance.DeathScreen();
-                    controlable = false;
-                }
-                else
-                {
-                    if (body.type == BodyType.Missile)
-                    {
-                        GetComponent<Projectile>().DestroyFromCollision();
-                    }
-                }
-            }
-
-            for (int i = 0; i < healthEvents.Length; i++)
-            {
-                if (healthEvents[i].always)
-                {
-                    healthEvents[i].events.Invoke();
-                    continue;
-                }
-
-                if ((Health / MaxHealth) < (healthEvents[i].healthPercentage / 100))
-                {
-                    healthEvents[i].events.Invoke();
-                }
-            }
-
-            health = Health;
-        }
-
-        public void ResetHealth()
-        {
-            health = MaxHealth;
-            Health = MaxHealth;
-            if (player == true)
-            {
-                controlable = true;
-            }
         }
 
         private void Update()
@@ -354,15 +284,6 @@ namespace Decel
             {
                 mover.translation.y = 0;
             }
-        }
-
-        [System.Serializable]
-        public class HealthEvent
-        {
-            public bool always;
-            [Range(0, 100)]
-            public int healthPercentage;
-            public UnityEvent events;
         }
     }
 }

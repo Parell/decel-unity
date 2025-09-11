@@ -58,7 +58,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -4900,7 +4900,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -9742,7 +9742,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -14584,7 +14584,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -19456,7 +19456,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -24298,7 +24298,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -29221,7 +29221,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -34063,7 +34063,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -38905,7 +38905,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -43703,6 +43703,7 @@ GameObject:
   - component: {fileID: 7092097529013853462}
   - component: {fileID: 8868682379436639684}
   - component: {fileID: 306077195178074318}
+  - component: {fileID: 7605769308106407465}
   m_Layer: 6
   m_Name: Missile
   m_TagString: Untagged
@@ -43829,7 +43830,7 @@ MonoBehaviour:
   bounce: 0
   isThick: 0
   diameter: 5
-  showDebugVisuals: 1
+  showDebugVisuals: 0
 --- !u!114 &8868682379436639684
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43845,25 +43846,6 @@ MonoBehaviour:
   state: 7
   player: 0
   controlable: 1
-  health: 1
-  healthEvents: []
-  hitShakeParams:
-    strength:
-      position: {x: 0, y: 0, z: 0}
-      eulerAngles: {x: 2, y: 2, z: 0.8}
-    noiseModes:
-    - freq: 12
-      amplitude: 1
-    envelope:
-      attack: 10
-      sustain: 0
-      decay: 1
-      degree: 2
-    attenuation:
-      clippingDistance: 10
-      falloffScale: 50
-      falloffDegree: 1
-      axesMultiplier: {x: 1, y: 1, z: 1}
   assignmentWeight: 0.4
   timeWeight: 0.25
   typeWeight: 0.05
@@ -43888,7 +43870,7 @@ MonoBehaviour:
     acceleration: 10
     force: 0
   mainThruster:
-    acceleration: 20
+    acceleration: 50
     force: 0
   translation: {x: 0, y: 0, z: 0}
   mainEngine: 0
@@ -43910,6 +43892,39 @@ MonoBehaviour:
   maxTorqueSaturation: {x: 0, y: 0, z: 0}
   minTorqueSaturation: {x: 0, y: 0, z: 0}
   thrusterOcclusionDistance: 0
+--- !u!114 &7605769308106407465
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5391425665080809206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef57cc5d79e43484cb70e7b99aa74ba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  simpleDamage: 1
+  health: 2
+  healthEvents: []
+  shakeParameters:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 1, y: 1, z: 1}
+    noiseModes:
+    - frequency: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
+  fragments: []
 --- !u!1 &5518742486411442782
 GameObject:
   m_ObjectHideFlags: 0
@@ -43968,7 +43983,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -48810,7 +48825,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -53733,7 +53748,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10
@@ -58619,7 +58634,7 @@ MonoBehaviour:
       position: {x: 0, y: 0, z: 0}
       eulerAngles: {x: 2, y: 2, z: 0.8}
     noiseModes:
-    - freq: 12
+    - frequency: 12
       amplitude: 1
     envelope:
       attack: 10

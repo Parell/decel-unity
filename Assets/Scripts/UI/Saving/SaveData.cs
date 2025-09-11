@@ -5,6 +5,7 @@ namespace Decel
     {
         public string saveName;
         public ulong playTime;
+        public int casualties;
         public MissionData[] missionData;
     }
 }

@@ -13,7 +13,7 @@ namespace Decel
         [SerializeField] private GameObject lightSource;
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private bool useShake;
-        [SerializeField] private PerlinShake.Params shakeParams;
+        [SerializeField] private PerlinShake.Parameters shakeParams;
         private ParticleSystem particle;
         private ParticleSystem.MinMaxCurve particleData;
         private float maxStartSpeed;

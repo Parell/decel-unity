@@ -1,11 +1,10 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
 {
     public enum BodyType
     {
-        Celestial, Vessel, Missile, Bullet, Station, Debris, Temporary
+        Celestial, Vessel, Missile, Bullet, Station, Temporary
     }
     public enum Faction
     {
@@ -15,17 +14,15 @@ namespace Decel
     [ExecuteInEditMode, RequireComponent(typeof(Rigidbody))]
     public class Body : MonoBehaviour
     {
-        public BodyType type;
-        public Faction faction;
+        public BodyType type = BodyType.Temporary;
+        public Faction faction = Faction.None;
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public Rigidbody rb;
+        private bool inEditor => Application.isEditor && !Application.isPlaying;
 #if UNITY_EDITOR
         public Keplerian keplerian;
-        private bool inEditor => Application.isEditor && !Application.isPlaying;
-#endif
 
-#if UNITY_EDITOR
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
@@ -34,20 +31,22 @@ namespace Decel
 
         private void OnEnable()
         {
-            if (inEditor && scaledTransform && !scaledTransform.gameObject.activeSelf)
+            if (scaledTransform && gameObject.activeSelf)
             {
                 scaledTransform.gameObject.SetActive(true);
             }
-
-            if (!inEditor && scaledTransform == null)
+            if (!scaledTransform)
             {
-                CreateScaled();
+                scaledTransform = new GameObject(gameObject.name).transform;
+                scaledTransform.parent = GameObject.Find("Scaled").transform;
+                scaledTransform.localScale = Vector3.one;
+                scaledTransform.gameObject.layer = 3;
             }
         }
 
         private void OnDisable()
         {
-            if (inEditor && scaledTransform && scaledTransform.gameObject.activeSelf)
+            if (scaledTransform && !gameObject.activeSelf)
             {
                 scaledTransform.gameObject.SetActive(false);
             }
@@ -55,9 +54,16 @@ namespace Decel
 
         private void OnDestroy()
         {
-            if (inEditor)
+            if (scaledTransform)
             {
-                DeleteScaled();
+                if (inEditor)
+                {
+                    DestroyImmediate(scaledTransform.gameObject);
+                }
+                else
+                {
+                    Destroy(scaledTransform.gameObject);
+                }
             }
         }
 
@@ -102,6 +108,11 @@ namespace Decel
             {
                 lastScaledTransfromRotation = scaledTransform.rotation;
                 transform.rotation = scaledTransform.rotation;
+            }
+
+            if (scaledTransform != null)
+            {
+                scaledTransform.gameObject.name = gameObject.name;
             }
         }
 #endif
@@ -165,180 +176,6 @@ namespace Decel
                 rb.collisionDetectionMode = CollisionDetectionMode.Discrete;
                 rb.isKinematic = true;
                 rb.detectCollisions = false;
-            }
-        }
-
-        public static Bounds FindBounds(Transform bodyTransform)
-        {
-            Transform parent = bodyTransform;
-
-            Bounds bounds = new Bounds(parent.position, Vector3.zero);
-            Collider[] colliders = parent.GetComponentsInChildren<Collider>();
-
-            foreach (var collider in colliders)
-            {
-                if (collider.gameObject.activeSelf == false)
-                {
-                    continue;
-                }
-
-                Bounds nextBounds = collider.bounds;
-                Vector3 min = parent.TransformPoint(nextBounds.center - nextBounds.extents);
-                Vector3 max = parent.TransformPoint(nextBounds.center + nextBounds.extents);
-                bounds.Encapsulate(parent.InverseTransformPoint(min));
-                bounds.Encapsulate(parent.InverseTransformPoint(max));
-            }
-
-            return bounds;
-        }
-
-        [ContextMenu("Create Scaled")]
-        public void CreateScaled()
-        {
-            DeleteScaled();
-            scaledTransform = new GameObject(name).transform;
-            scaledTransform.gameObject.SetActive(gameObject.activeSelf);
-            scaledTransform.parent = GameObject.Find("Scaled").transform;
-            scaledTransform.gameObject.layer = 3;
-            scaledTransform.localScale = Vector3.one;
-            scaledTransform.localPosition = (Vector3)bodyData.position * Constant.INVERSE_SCALE;
-            scaledTransform.localRotation = transform.localRotation;
-        }
-
-        [ContextMenu("Delete Scaled")]
-        public void DeleteScaled()
-        {
-            if (scaledTransform != null)
-            {
-                if (Application.isEditor && !Application.isPlaying ? true : false)
-                {
-                    DestroyImmediate(scaledTransform.gameObject);
-                }
-                else
-                {
-                    Destroy(scaledTransform.gameObject);
-                }
-                scaledTransform = null;
-            }
-        }
-
-        public void CreateScaledMesh()
-        {
-            int Mesh16BitBufferVertexLimit = 65535;
-
-            Transform visualsParent = transform.Find("Visuals");
-
-            if (visualsParent == null)
-            {
-                Debug.Log("No visuals parent found");
-                return;
-            }
-            else
-            {
-                scaledTransform.gameObject.AddComponent<MeshFilter>();
-                scaledTransform.gameObject.AddComponent<MeshRenderer>();
-
-                int positionInParentHierarchy = visualsParent.GetSiblingIndex();
-                Quaternion oldRotation = visualsParent.rotation;
-                Vector3 oldPosition = visualsParent.position;
-                Vector3 oldScale = visualsParent.localScale;
-                Transform parent = visualsParent.parent;
-
-                visualsParent.rotation = Quaternion.identity;
-                visualsParent.position = Vector3.zero;
-                visualsParent.localScale = Vector3.one;
-                visualsParent.parent = null;
-
-                MeshFilter[] meshFilters = visualsParent.GetComponentsInChildren<MeshFilter>(false);
-                MeshRenderer[] meshRenderers = new MeshRenderer[meshFilters.Length];
-
-                List<Material> uniqueMaterialsList = new List<Material>();
-                for (int i = 0; i < meshFilters.Length; i++)
-                {
-                    meshRenderers[i] = meshFilters[i].GetComponent<MeshRenderer>();
-                    if (meshRenderers[i] != null)
-                    {
-                        Material[] materials = meshRenderers[i].sharedMaterials;
-                        for (int j = 0; j < materials.Length; j++)
-                        {
-                            if (!uniqueMaterialsList.Contains(materials[j]))
-                            {
-                                uniqueMaterialsList.Add(materials[j]);
-                            }
-                        }
-                    }
-                }
-
-                List<CombineInstance> finalMeshCombineInstancesList = new List<CombineInstance>();
-
-                long verticesLength = 0;
-
-                for (int i = 0; i < uniqueMaterialsList.Count; i++)
-                {
-                    List<CombineInstance> submeshCombineInstancesList = new List<CombineInstance>();
-
-                    for (int j = 0; j < meshFilters.Length; j++)
-                    {
-                        if (meshRenderers[j] != null)
-                        {
-                            Material[] submeshMaterials = meshRenderers[j].sharedMaterials;
-
-                            for (int k = 0; k < submeshMaterials.Length; k++)
-                            {
-                                if (uniqueMaterialsList[i] == submeshMaterials[k])
-                                {
-                                    CombineInstance combineInstance = new CombineInstance();
-                                    combineInstance.subMeshIndex = k;
-                                    combineInstance.mesh = meshFilters[j].sharedMesh;
-                                    combineInstance.transform = meshFilters[j].transform.localToWorldMatrix;
-                                    submeshCombineInstancesList.Add(combineInstance);
-                                    verticesLength += combineInstance.mesh.vertices.Length;
-                                }
-                            }
-                        }
-                    }
-
-                    Mesh submesh = new Mesh();
-
-                    if (verticesLength > Mesh16BitBufferVertexLimit)
-                    {
-                        submesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                    }
-
-                    submesh.CombineMeshes(submeshCombineInstancesList.ToArray(), true);
-
-                    CombineInstance finalCombineInstance = new CombineInstance();
-                    finalCombineInstance.subMeshIndex = 0;
-                    finalCombineInstance.mesh = submesh;
-                    finalCombineInstance.transform = Matrix4x4.identity;
-                    finalMeshCombineInstancesList.Add(finalCombineInstance);
-                }
-
-                scaledTransform.GetComponent<MeshRenderer>().sharedMaterials = uniqueMaterialsList.ToArray();
-
-                Mesh combinedMesh = new Mesh();
-                combinedMesh.name = "Mesh_" + gameObject.GetInstanceID();
-
-                if (verticesLength > Mesh16BitBufferVertexLimit)
-                {
-                    combinedMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                }
-
-                combinedMesh.CombineMeshes(finalMeshCombineInstancesList.ToArray(), false);
-#if UNITY_EDITOR
-                UnityEditor.UnwrapParam unwrapParam = new UnityEditor.UnwrapParam();
-                UnityEditor.UnwrapParam.SetDefaults(out unwrapParam);
-                UnityEditor.Unwrapping.GenerateSecondaryUVSet(combinedMesh, unwrapParam);
-#endif
-                scaledTransform.GetComponent<MeshFilter>().sharedMesh = combinedMesh;
-
-                visualsParent.rotation = oldRotation;
-                visualsParent.position = oldPosition;
-                visualsParent.localScale = oldScale;
-                visualsParent.parent = parent;
-                visualsParent.SetSiblingIndex(positionInParentHierarchy);
-
-                scaledTransform.localScale = visualsParent.localScale * Constant.SCALE;
             }
         }
     }

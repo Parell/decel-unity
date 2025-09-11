@@ -4,7 +4,7 @@ namespace Decel
 {
     public class PerlinShake : ICameraShake
     {
-        private readonly Params pars;
+        private readonly Parameters pars;
         private readonly Envelope envelope;
         public IAmplitudeController AmplitudeController;
         private Vector2[] seeds;
@@ -12,7 +12,7 @@ namespace Decel
         private Vector3? sourcePosition;
         private float norm;
 
-        public PerlinShake(Params parameters, float maxAmplitude = 1, Vector3? sourcePosition = null, bool manualStrengthControl = false)
+        public PerlinShake(Parameters parameters, float maxAmplitude = 1, Vector3? sourcePosition = null, bool manualStrengthControl = false)
         {
             pars = parameters;
             envelope = new Envelope(pars.envelope, maxAmplitude, manualStrengthControl ? Envelope.EnvelopeControlMode.Manual : Envelope.EnvelopeControlMode.Auto);
@@ -47,7 +47,7 @@ namespace Decel
             Displacement disp = Displacement.Zero;
             for (int i = 0; i < pars.noiseModes.Length; i++)
             {
-                disp += pars.noiseModes[i].amplitude / norm * SampleNoise(seeds[i], pars.noiseModes[i].freq);
+                disp += pars.noiseModes[i].amplitude / norm * SampleNoise(seeds[i], pars.noiseModes[i].frequency);
             }
 
             CurrentDisplacement = envelope.Intensity * Displacement.Scale(disp, pars.strength);
@@ -75,9 +75,9 @@ namespace Decel
         }
 
         [System.Serializable]
-        public class Params
+        public class Parameters
         {
-            public Displacement strength = new Displacement(Vector3.zero, new Vector3(2, 2, 0.8f));
+            public Displacement strength = new Displacement(Vector3.zero, new Vector3(1, 1, 1));
             public NoiseMode[] noiseModes = { new NoiseMode(12, 1) };
             public Envelope.EnvelopeParams envelope;
             public Attenuator.StrengthAttenuationParams attenuation;
@@ -86,13 +86,13 @@ namespace Decel
         [System.Serializable]
         public struct NoiseMode
         {
-            public NoiseMode(float freq, float amplitude)
+            public NoiseMode(float frequency, float amplitude)
             {
-                this.freq = freq;
+                this.frequency = frequency;
                 this.amplitude = amplitude;
             }
 
-            public float freq;
+            public float frequency;
             public float amplitude;
         }
     }

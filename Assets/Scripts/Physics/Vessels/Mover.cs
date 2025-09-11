@@ -72,19 +72,6 @@ namespace Decel
             minTorqueSaturation = new Vector3(maxTorqueSaturation.x / amountOnAxis.x, maxTorqueSaturation.y / amountOnAxis.y, maxTorqueSaturation.z / amountOnAxis.z);
         }
 
-        private Quaternion QuaternionOptimize(Quaternion q)
-        {
-            if (q.w < 0.0f)
-            {
-                q.x *= -1.0f;
-                q.y *= -1.0f;
-                q.z *= -1.0f;
-                q.w *= -1.0f;
-            }
-
-            return q;
-        }
-
         private void FixedUpdate()
         {
             if (PhysicsManager.timeScale > 1)
@@ -98,8 +85,7 @@ namespace Decel
             lastVelocity = rb.velocity;
 
             Quaternion deltaRotation = targetRotation * Quaternion.Inverse(rotation);
-            //QuaternionOptimize(deltaRotation);
-            //if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
+            if (deltaRotation.w < 0) { deltaRotation.x = -deltaRotation.x; deltaRotation.y = -deltaRotation.y; deltaRotation.z = -deltaRotation.z; deltaRotation.w = -deltaRotation.w; }
 
             float rotationAngle;
             Vector3 rotationAxis;
