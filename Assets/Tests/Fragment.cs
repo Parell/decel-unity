@@ -5,9 +5,11 @@ namespace Decel
 {
     public class Fragment : MonoBehaviour, IDamageable
     {
-        //public float weight;
-        public List<Fragment> connectedNodes;
-        private Body body;
+        [SerializeField] private int health;
+        public float density = 10;
+        public Vector3 accelerations;
+        [HideInInspector] public List<Fragment> connectedNodes;
+        [HideInInspector] public Body parentsBody;
 
         public int Health { get; set; }
         public int MaxHealth { get; set; }
@@ -37,6 +39,8 @@ namespace Decel
                 Health = 0;
                 BreakConnections();
             }
+
+            health = Health;
         }
 
         private void BreakConnections()
@@ -46,14 +50,23 @@ namespace Decel
                 connectedNodes[i].connectedNodes.Remove(this);
             }
             transform.SetParent(GameObject.Find("Local").transform);
-            //body.rb.isKinematic = false;
-            //body.enabled = true;
 
-            //var size = fragmentMesh.bounds.size;
-            //float density = parentSize.x * parentSize.y * parentSize.z / parentMass;
-            //fragment.GetComponent<Body>().bodyData.mass = size.x * size.y * size.z / density;
+            var rigidbody = gameObject.AddComponent<Rigidbody>();
+            var fragmentBody = gameObject.AddComponent<Body>();
+            rigidbody.isKinematic = true;
+            rigidbody.useGravity = false;
+            rigidbody.angularDrag = 0;
 
-            //activate rigidbody, body and add to simulation, add a timer for fading away / drop scale to zero
+            fragmentBody.rb = rigidbody;
+            fragmentBody.bodyData.position = (Vector3d)transform.position;
+            fragmentBody.bodyData.velocity = parentsBody.bodyData.velocity;
+
+            var fragmentMesh = gameObject.GetComponent<MeshRenderer>();
+            var size = fragmentMesh.bounds.size;
+            fragmentBody.bodyData.mass = size.x * size.y * size.z / density;
+            fragmentBody.bodyData.mass = 100;
+            fragmentBody.Collisions(true);
+            PhysicsManager.Instance.AddBody(fragmentBody);
         }
     }
 }

@@ -42,6 +42,7 @@ namespace Decel
                 for (int i = 0; i < fragments.Length; i++)
                 {
                     var bounds = fragments[i].GetComponent<MeshRenderer>().bounds;
+                    fragments[i].parentsBody = body;
 
                     //(int)(health * (fragments[i].weight / (float)body.bodyData.mass))
                     fragments[i].MaxHealth = 100;
@@ -50,6 +51,8 @@ namespace Decel
                     int index = 0;
                     for (int j = 0; j < fragments.Length; j++)
                     {
+                        if (fragments[i] == fragments[j]) { continue; }
+
                         var otherBounds = fragments[j].GetComponent<MeshRenderer>().bounds;
 
                         bounds.Expand(0.05f);
@@ -67,11 +70,11 @@ namespace Decel
         private void Update()
         {
             // Test random damage
-            // if (Time.frameCount % 60 == 0)
-            // {
-            //     int index = Random.Range(0, fragments.Length);
-            //     fragments[index].Damage(50);
-            // }
+            if (Time.frameCount % 60 == 0)
+            {
+                int index = Random.Range(0, fragments.Length);
+                fragments[index].Damage(50);
+            }
 
             // Save fragments
         }

@@ -69,12 +69,12 @@ namespace Decel
 
         private void Update()
         {
+            if (!inEditor) { return; }
+
             if (keplerian.parentBody != null)
             {
                 keplerian.CartesianToKeplerian(bodyData);
             }
-
-            if (!inEditor) { return; }
 
             if (transform.position != lastTransformPostion)
             {

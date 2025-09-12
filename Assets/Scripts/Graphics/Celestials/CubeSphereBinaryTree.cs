@@ -235,6 +235,7 @@ namespace Decel
             mesh.SetIndexBufferData(triangles, 0, 0, indexCount, MeshUpdateFlags.DontRecalculateBounds);
             mesh.SetSubMesh(0, new SubMeshDescriptor(0, indexCount, MeshTopology.Triangles), MeshUpdateFlags.DontRecalculateBounds);
             mesh.RecalculateBounds();
+            //mesh.MarkDynamic();
 
             if (updateCollider)
             {
