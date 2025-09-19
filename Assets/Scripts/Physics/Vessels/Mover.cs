@@ -190,16 +190,16 @@ namespace Decel
             {
                 for (int i = 0; i < mainThrusters.Length; i++)
                 {
-                    // if (mainThruster.acceleration == 100)
-                    // {
-                    //     t = 1f;
-                    // }
-                    // else
-                    // {
-                    //     t = 0.25f;
-                    // }
-                    //mainThrusters[i].thrusterEffect.throttle = Mathf.MoveTowards(mainThrusters[i].thrusterEffect.throttle, t, 3 * Time.fixedDeltaTime);
-                    //mainThrusters[i].SetThrottle(mainThrusters[i].thrusterEffect.throttle);
+                    if (mainThruster.acceleration == 100)
+                    {
+                        t = 1f;
+                    }
+                    else
+                    {
+                        t = 0.25f;
+                    }
+                    mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 3 * Time.fixedDeltaTime);
+                    mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
                     mainThrusters[i].SetThrottle(1);
                 }
             }
@@ -207,10 +207,10 @@ namespace Decel
             {
                 for (int i = 0; i < mainThrusters.Length; i++)
                 {
-                    //t = 0;
-                    //mainThrusters[i].thrusterEffect.throttle = Mathf.MoveTowards(mainThrusters[i].thrusterEffect.throttle, t, 8 * Time.fixedDeltaTime);
-                    //mainThrusters[i].SetThrottle(mainThrusters[i].thrusterEffect.throttle);
-                    mainThrusters[i].SetThrottle(0);
+                    t = 0;
+                    mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 8 * Time.fixedDeltaTime);
+                    mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
+                    mainThrusters[i].SetThrottle(t);
                     mainThrusters[i].StopThruster();
                 }
             }
