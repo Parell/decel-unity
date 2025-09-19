@@ -152,7 +152,7 @@ MonoBehaviour:
   impactPower: 0
   bounce: 1
   isThick: 1
-  diameter: 2
+  diameter: 4
   showDebugVisuals: 0
 --- !u!1 &8989441660495196581
 GameObject:

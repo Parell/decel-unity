@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 0}
-  m_IndirectSpecularColor: {r: 0.21215841, g: 0.21215841, b: 0.21215841, a: 1}
+  m_IndirectSpecularColor: {r: 0.00008512614, g: 0.00008512614, b: 0.00008512614, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -132,7 +132,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 19640611}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Old
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -152,12 +152,9 @@ Transform:
   m_Children:
   - {fileID: 278147251}
   - {fileID: 36168777}
-  - {fileID: 1407242109}
-  - {fileID: 6193520594587455806}
-  - {fileID: 209246422}
   - {fileID: 1269068015}
   m_Father: {fileID: 425103739}
-  m_RootOrder: 2
+  m_RootOrder: 4
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &36168776
 GameObject:
@@ -169,7 +166,7 @@ GameObject:
   m_Component:
   - component: {fileID: 36168777}
   - component: {fileID: 36168778}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: LinearGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -402,7 +399,7 @@ GameObject:
   - component: {fileID: 156983644}
   - component: {fileID: 156983643}
   - component: {fileID: 156983642}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5208,6 +5205,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -5410,7 +5408,7 @@ GameObject:
   - component: {fileID: 191504915}
   - component: {fileID: 191504914}
   - component: {fileID: 191504913}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_13
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -10216,6 +10214,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -10328,19 +10327,31 @@ PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
-    m_TransformParent: {fileID: 19640611}
+    m_TransformParent: {fileID: 425103739}
     m_Modifications:
     - target: {fileID: 4587497389878663312, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_Name
       value: Thruster
       objectReference: {fileID: 0}
-    - target: {fileID: 4587497389878663312, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
-      propertyPath: m_IsActive
-      value: 1
+    - target: {fileID: 4587497389878663318, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+      propertyPath: length.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4587497389878663318, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+      propertyPath: length.y
+      value: 32
+      objectReference: {fileID: 0}
+    - target: {fileID: 4587497389878663318, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+      propertyPath: maxRadius.x
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 4587497389878663318, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+      propertyPath: minRadius.x
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_RootOrder
-      value: 4
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_LocalPosition.x
@@ -10348,11 +10359,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -22.5
+      value: -18.5
       objectReference: {fileID: 0}
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_LocalRotation.w
@@ -10381,10 +10392,6 @@ PrefabInstance:
     - target: {fileID: 4587497389878663319, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4587497390095008143, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
-      propertyPath: m_IsActive
-      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
@@ -10520,7 +10527,7 @@ GameObject:
   - component: {fileID: 265677570}
   - component: {fileID: 265677569}
   - component: {fileID: 265677568}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15326,6 +15333,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -15361,7 +15369,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 278147251}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thrusters
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -15409,7 +15417,7 @@ GameObject:
   - component: {fileID: 291123010}
   - component: {fileID: 291123009}
   - component: {fileID: 291123008}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -20215,6 +20223,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -20349,7 +20358,7 @@ GameObject:
   - component: {fileID: 343622923}
   - component: {fileID: 343622922}
   - component: {fileID: 343622921}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_14
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -25155,6 +25164,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -25308,7 +25318,7 @@ GameObject:
   - component: {fileID: 405569493}
   - component: {fileID: 405569492}
   - component: {fileID: 405569491}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30114,6 +30124,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -30156,7 +30167,7 @@ GameObject:
   - component: {fileID: 425103741}
   - component: {fileID: 425103744}
   - component: {fileID: 425103745}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Vessel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -30175,7 +30186,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1733104957}
-  - {fileID: 467909253}
+  - {fileID: 209246422}
+  - {fileID: 1407242109}
+  - {fileID: 6193520594587455806}
   - {fileID: 19640611}
   m_Father: {fileID: 83643448}
   m_RootOrder: 0
@@ -30380,7 +30393,8 @@ MonoBehaviour:
   torque: {x: 0, y: 0, z: 0}
   acceleration: {x: 0, y: 0, z: 0}
   thrusters: []
-  mainThrusters: []
+  mainThrusters:
+  - {fileID: 783390600}
   torqueClamping: 0
   forceSaturation: {x: 0, y: 0, z: 0}
   maxTorqueSaturation: {x: 0, y: 0, z: 0}
@@ -30398,7 +30412,7 @@ GameObject:
   - component: {fileID: 448391851}
   - component: {fileID: 448391850}
   - component: {fileID: 448391849}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -35204,6 +35218,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -35254,7 +35269,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 467909252}
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071067}
-  m_LocalPosition: {x: 0, y: 0, z: -7.723105}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 1350209049}
@@ -35267,8 +35282,8 @@ Transform:
   - {fileID: 940415396}
   - {fileID: 211267817}
   - {fileID: 1174768021}
-  m_Father: {fileID: 425103739}
-  m_RootOrder: 1
+  m_Father: {fileID: 1733104957}
+  m_RootOrder: 5
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &632250720
 PrefabInstance:
@@ -35844,6 +35859,60 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 6
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &783390599 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4587497389878663312, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+  m_PrefabInstance: {fileID: 209246421}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &783390600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783390599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78896ae89a1cbd04f903053159f4bcf5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  mover: {fileID: 425103746}
+  thrusterEffect: {fileID: 783390601}
+  body: {fileID: 425103742}
+  mainEngine: 1
+  force: {x: 0, y: 0, z: 0}
+  torque: {x: 0, y: 0, z: 0}
+  lightSource: {fileID: 0}
+  audioSource: {fileID: 0}
+  useShake: 0
+  shakeParams:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 1, y: 1, z: 1}
+    noiseModes:
+    - frequency: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
+--- !u!114 &783390601 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4587497389878663318, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+  m_PrefabInstance: {fileID: 209246421}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 783390599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed169f7a80cf44e4d9b25ab5931475a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &845477670
 GameObject:
   m_ObjectHideFlags: 0
@@ -36432,7 +36501,7 @@ GameObject:
   - component: {fileID: 1096667357}
   - component: {fileID: 1096667359}
   - component: {fileID: 1096667358}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -36452,6 +36521,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -41391,7 +41461,7 @@ GameObject:
   - component: {fileID: 1215503261}
   - component: {fileID: 1215503260}
   - component: {fileID: 1215503259}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -46197,6 +46267,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -46485,7 +46556,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 6e378da4f113b1a46a7daf7cadb36717, type: 2}
     - target: {fileID: -7029948723529949830, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: -7029948723529949830, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
@@ -46557,7 +46628,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
@@ -46565,7 +46636,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2035582688616703362, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 2035582688616703362, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
@@ -46585,7 +46656,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 6e378da4f113b1a46a7daf7cadb36717, type: 2}
     - target: {fileID: 4832492099466503464, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 6703957281922639038, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_CastShadows
@@ -46601,7 +46672,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 6f6bbefe252d22347a69e53201294b33, type: 2}
     - target: {fileID: 6842952679648794122, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 6842952679648794122, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
@@ -46609,7 +46680,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7673887327852112002, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Layer
-      value: 0
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 8358742434388166343, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_Convex
@@ -46882,13 +46953,13 @@ GameObject:
   m_Component:
   - component: {fileID: 1407242109}
   - component: {fileID: 1407242110}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: MissileGun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1407242109
 Transform:
   m_ObjectHideFlags: 0
@@ -46900,7 +46971,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 258.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
-  m_Father: {fileID: 19640611}
+  m_Father: {fileID: 425103739}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1407242110
@@ -47108,7 +47179,7 @@ GameObject:
   - component: {fileID: 1569547726}
   - component: {fileID: 1569547725}
   - component: {fileID: 1569547724}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -51914,6 +51985,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -51952,7 +52024,7 @@ GameObject:
   - component: {fileID: 1586343588}
   - component: {fileID: 1586343587}
   - component: {fileID: 1586343586}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_15
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -56758,6 +56830,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -57001,7 +57074,7 @@ GameObject:
   - component: {fileID: 1671821222}
   - component: {fileID: 1671821221}
   - component: {fileID: 1671821220}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -61807,6 +61880,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -62082,6 +62156,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7029948723529949830, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: -7029948723529949830, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
@@ -62089,17 +62167,37 @@ PrefabInstance:
       propertyPath: m_Name
       value: SmallGunship
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 2035582688616703362, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 2035582688616703362, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4832492099466503464, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 4832492099466503464, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6842952679648794122, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
+    - target: {fileID: 6842952679648794122, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7673887327852112002, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
+      propertyPath: m_Layer
+      value: 6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 94febc5bac8800d4487c4b54d0586dd6, type: 3}
@@ -62161,7 +62259,7 @@ GameObject:
   - component: {fileID: 1817650703}
   - component: {fileID: 1817650702}
   - component: {fileID: 1817650701}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_11
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -66967,6 +67065,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -67005,7 +67104,7 @@ GameObject:
   - component: {fileID: 1931160255}
   - component: {fileID: 1931160254}
   - component: {fileID: 1931160253}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_12
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -71811,6 +71910,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -71849,7 +71949,7 @@ GameObject:
   - component: {fileID: 2082507150}
   - component: {fileID: 2082507149}
   - component: {fileID: 2082507148}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Thruster_10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76655,6 +76755,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mover: {fileID: 0}
+  thrusterEffect: {fileID: 0}
   body: {fileID: 425103742}
   mainEngine: 0
   force: {x: 0, y: 0, z: -0}
@@ -76769,7 +76870,7 @@ GameObject:
   - component: {fileID: 5871348593320820086}
   - component: {fileID: 8928782330588289880}
   - component: {fileID: 8956146584902620222}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Base
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76787,7 +76888,7 @@ GameObject:
   - component: {fileID: 6978321925611327847}
   - component: {fileID: 2396994474110890220}
   - component: {fileID: 7342836776621039249}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Barrel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76821,7 +76922,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 5871348593320820086}
-  m_Father: {fileID: 19640611}
+  m_Father: {fileID: 425103739}
   m_RootOrder: 3
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6825238796687362948
@@ -76834,7 +76935,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6193520594587455806}
   - component: {fileID: 1188126070340231513}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Railgun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -76866,7 +76967,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1503358541900976377}
   - component: {fileID: 3279437364760808609}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Gun
   m_TagString: Untagged
   m_Icon: {fileID: 0}

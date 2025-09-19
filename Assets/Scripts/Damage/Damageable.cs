@@ -30,10 +30,11 @@ namespace Decel
             vessel = GetComponent<Vessel>();
             body = GetComponent<Body>();
 
+            if (MaxHealth == 0) { MaxHealth = health; }
+            ResetHealth();
+
             if (simpleDamage)
             {
-                if (MaxHealth == 0) { MaxHealth = health; }
-                ResetHealth();
             }
             else
             {
@@ -41,6 +42,9 @@ namespace Decel
 
                 for (int i = 0; i < fragments.Length; i++)
                 {
+                    if (fragments[i].MaxHealth == 0) { fragments[i].MaxHealth = fragments[i].health; }
+                    fragments[i].ResetHealth();
+
                     var bounds = fragments[i].GetComponent<MeshRenderer>().bounds;
                     fragments[i].parentsBody = body;
 
@@ -70,11 +74,11 @@ namespace Decel
         private void Update()
         {
             // Test random damage
-            if (Time.frameCount % 60 == 0)
-            {
-                int index = Random.Range(0, fragments.Length);
-                fragments[index].Damage(50);
-            }
+            // if (Time.frameCount % 60 == 0)
+            // {
+            //     int index = Random.Range(0, fragments.Length);
+            //     fragments[index].Damage(50);
+            // }
 
             // Save fragments
         }

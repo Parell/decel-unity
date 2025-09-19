@@ -111,11 +111,11 @@ namespace Decel
 
                 if (_bodies[j].type == BodyType.Celestial)
                 {
-                    distance = RaycastDistance(_mainBody.rb.position, _bodies[j]);
+                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position) + _bodies[j].GetComponent<Celestial>().radius;
                 }
                 else
                 {
-                    distance = (_mainBody.rb.position - _bodies[j].rb.position).magnitude;
+                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position);
                 }
 
                 if (distance <= _physicsRange)

@@ -4,75 +4,57 @@ namespace Decel
 {
     public class Thruster : MonoBehaviour
     {
-        public Mover mover;
-        public Body body;
+        [Range(0, 1)] public float throttle;
         public bool mainEngine;
         public Vector3 force;
         public Vector3 torque;
-        private bool isOn;
-        [SerializeField] private GameObject lightSource;
-        [SerializeField] private AudioSource audioSource;
-        [SerializeField] private bool useShake;
-        [SerializeField] private PerlinShake.Parameters shakeParams;
-        private ParticleSystem particle;
-        private ParticleSystem.MinMaxCurve particleData;
-        private float maxStartSpeed;
+        private bool toggle;
+        private Light lightSource;
+        private AudioSource audioSource;
 
         private void Start()
         {
-            mover = GetComponentInParent<Mover>();
-            body = GetComponentInParent<Body>();
-            particle = GetComponent<ParticleSystem>();
-            particleData = particle.main.startSpeed;
-            maxStartSpeed = particleData.constant;
-
-            if (TryGetComponent(out AudioSource _audioSource))
-            {
-                audioSource = _audioSource;
-            }
+            lightSource = GetComponent<Light>();
+            audioSource = GetComponent<AudioSource>();
         }
 
         public void StopThruster()
         {
-            if (isOn)
+            if (toggle)
             {
                 if (lightSource)
                 {
-                    lightSource.SetActive(false);
+                    lightSource.enabled = false;
                 }
-                //if (audioSource)
-                //{
-                //    audioSource.Stop();
-                //}
-                if (useShake)
+
+                if (audioSource)
                 {
-                    CameraShaker.Shake(new PerlinShake(shakeParams, 1));
+                    audioSource.Stop();
                 }
-                particle.Stop();
-                isOn = false;
+
+                throttle = -1;
+
+                toggle = false;
             }
         }
 
-        public void SetThrottle(float throttle)
+        public void SetThrottle(float value)
         {
-            if (!isOn)
+            if (!toggle)
             {
                 if (lightSource)
                 {
-                    lightSource.SetActive(true);
-                }
-                //if (audioSource)
-                //{
-                //    audioSource.Play();
-                //}
-                if (useShake)
-                {
-                    CameraShaker.Shake(new PerlinShake(shakeParams, 1));
+                    lightSource.enabled = true;
                 }
 
-                particleData.constant = maxStartSpeed * throttle * PhysicsManager.timeScale;
-                particle.Play();
-                isOn = true;
+                if (audioSource)
+                {
+                    audioSource.Play();
+                }
+
+                throttle = value;
+
+                toggle = true;
             }
         }
     }

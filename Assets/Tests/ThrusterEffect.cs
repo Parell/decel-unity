@@ -6,10 +6,12 @@ namespace Decel
     {
         [SerializeField] private GameObject[] plumeMeshs;
         [SerializeField] private GameObject lightPlumeMesh;
-        [SerializeField] private int length;
-        [SerializeField] private Vector2 radius;
-        [SerializeField] private float slope;
-        [SerializeField] private Vector3 error;
+        [Range(0, 1)] public float throttle;
+        [SerializeField] private Vector2 length;
+        [SerializeField] private Vector2 minRadius;
+        [SerializeField] private Vector2 maxRadius;
+        [SerializeField] private Vector3 minError;
+        [SerializeField] private Vector3 maxError;
         [SerializeField] private float errorSpeed;
         private float[] generatedNoise = new float[10];
 
@@ -33,16 +35,20 @@ namespace Decel
 
         private void Update()
         {
-            if (noise == generatedNoise[noiseIndex] * error)
+            var currentError = Vector3.Lerp(minError, maxError, throttle);
+            var currentRadius = Vector2.Lerp(minRadius, maxRadius, throttle);
+            var currentLength = Mathf.Lerp(length.x, length.y, throttle);
+            var slope = (currentRadius.x - currentRadius.y) / plumeMeshs.Length;
+
+            if (noise == generatedNoise[noiseIndex] * currentError)
             {
                 noiseIndex++;
                 if (noiseIndex > generatedNoise.Length - 1) { noiseIndex = 0; }
             }
 
-            noise = Vector3.MoveTowards(noise, generatedNoise[noiseIndex] * error, errorSpeed * generatedNoise.Length * Time.deltaTime);
-            Vector2 randomRadius = radius + new Vector2(noise.x, noise.y);
-
-            slope = (randomRadius.x - randomRadius.y) / plumeMeshs.Length;
+            noise = Vector3.MoveTowards(noise, generatedNoise[noiseIndex] * currentError, errorSpeed * generatedNoise.Length * PhysicsManager.deltaTime);
+            currentRadius.x += noise.x;
+            currentRadius.y += noise.y;
 
             for (int i = 0; i < plumeMeshs.Length; i++)
             {
@@ -54,12 +60,29 @@ namespace Decel
                     parentScaleLength = plumeMeshs[i - 1].transform.lossyScale.y;
                 }
 
-                Vector3 newScale = new Vector3(1, 0, 1) * ((randomRadius.x - (i * slope)) / parentScale) + Vector3.up * ((length + noise.z) / parentScaleLength);
+                Vector3 newScale = new Vector3(1, 0, 1) * ((currentRadius.x - (i * slope)) / parentScale) + Vector3.up * ((currentLength + noise.z) / parentScaleLength);
 
                 plumeMeshs[i].transform.localScale = newScale;
             }
 
-            lightPlumeMesh.transform.localScale = new Vector3(1, 0, 1) * ((randomRadius.x - slope) * 7) + Vector3.up * ((length + noise.z) * 7);
+            lightPlumeMesh.transform.localScale = new Vector3(1, 0, 1) * ((currentRadius.x - slope) * 7) + Vector3.up * ((currentLength + noise.z) * 7);
+
+            if (throttle == -1)
+            {
+                for (int i = 0; i < plumeMeshs.Length; i++)
+                {
+                    plumeMeshs[i].SetActive(false);
+                }
+                lightPlumeMesh.SetActive(false);
+            }
+            else
+            {
+                for (int i = 0; i < plumeMeshs.Length; i++)
+                {
+                    plumeMeshs[i].SetActive(true);
+                }
+                lightPlumeMesh.SetActive(true);
+            }
         }
     }
 }

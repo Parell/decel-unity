@@ -81,8 +81,6 @@ namespace Decel
 
                 float assignmentScore = 1f - Mathf.Clamp01(10 / 10f);
 
-                Vector3 relitiveAcceleration = (Vector3)(body.bodyData.acceleration - target.bodyData.acceleration);
-
                 Vector3 relitivePosition = target.rb.position + target.rb.velocity * Time.fixedDeltaTime - (body.rb.position + body.rb.velocity * Time.fixedDeltaTime);
                 Vector3 relitiveVelocity = target.rb.velocity - body.rb.GetPointVelocity(gun.transform.position);
 
@@ -90,7 +88,7 @@ namespace Decel
                 float timeToCollision = relitivePosition.sqrMagnitude / (relitiveVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity)) * 1.1f;
                 if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 10f); }
 
-                aimPositions[i] = Mover.PredictPosition(relitivePosition, relitiveVelocity, relitiveAcceleration, timeToCollision);
+                aimPositions[i] = Mover.PredictPosition(relitivePosition, relitiveVelocity, Vector3.zero, timeToCollision);
 
                 float typeScore = 0f;
                 if (target.type == BodyType.Missile) typeScore = 1f;

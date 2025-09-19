@@ -5,7 +5,7 @@ namespace Decel
 {
     public class Fragment : MonoBehaviour, IDamageable
     {
-        [SerializeField] private int health;
+        public int health;
         public float density = 10;
         public Vector3 accelerations;
         [HideInInspector] public List<Fragment> connectedNodes;
@@ -19,7 +19,7 @@ namespace Decel
             float velocity = MathExtentions.FastMagnitude(collision.relativeVelocity);
             if (velocity > 10)
             {
-                Damage(1 + (int)(velocity / 20));
+                //Damage(1 + (int)(velocity / 20));
             }
         }
 

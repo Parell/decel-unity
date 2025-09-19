@@ -183,7 +183,15 @@ namespace Decel
             // {
             //     hitInfo.rigidbody.AddForceAtPosition(MathExtentions.FastNorimalize(body.rb.velocity) * impactPower * 1000, hitInfo.point, ForceMode.Impulse);
             // }
-            if (hitInfo.transform.TryGetComponent(out IDamageable hit))
+
+            IDamageable hit;
+            bool test = hitInfo.collider.TryGetComponent(out hit);
+            if (!test)
+            {
+                test = hitInfo.transform.TryGetComponent(out hit);
+            }
+
+            if (test)
             {
                 hit.Damage(damage);
             }
