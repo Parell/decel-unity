@@ -80,6 +80,13 @@ namespace Decel
             for (int i = 0; i < count; i++)
             {
                 var shadowCaster = shadowCasters[i];
+                if (shadowCaster.scaledMesh == null)
+                {
+                    Debug.Log("Shadow caster has no assigned mesh, gameobject " + shadowCaster.gameObject.name);
+                    shadowCasters.Remove(shadowCaster);
+                    continue;
+                }
+
                 if (renderTextures[i] == null)
                 {
                     int size = shadowCaster.shadowTextureSize;

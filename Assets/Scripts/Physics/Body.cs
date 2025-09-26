@@ -11,7 +11,7 @@ namespace Decel
         None, Navstar, Uran, Europa, RedSuns
     }
 
-    [ExecuteInEditMode, RequireComponent(typeof(Rigidbody))]
+    [ExecuteAlways, RequireComponent(typeof(Rigidbody))]
     public class Body : MonoBehaviour
     {
         public BodyType type = BodyType.Temporary;
@@ -19,103 +19,64 @@ namespace Decel
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public Rigidbody rb;
-        private bool inEditor => Application.isEditor && !Application.isPlaying;
-#if UNITY_EDITOR
-        public Keplerian keplerian;
+        // private bool inEditor => Application.isEditor && !Application.isPlaying;
+        // #if UNITY_EDITOR
+        //         public Keplerian keplerian;
+        //         private Vector3 lastTransformPostion;
+        //         private Vector3d lastBodyDataPostion;
+        //         private Vector3 lastScaledTransfromPostion;
+        //         private Quaternion lastTransformRotation;
+        //         private Quaternion lastScaledTransfromRotation;
 
-        private Vector3 lastTransformPostion;
-        private Vector3d lastBodyDataPostion;
-        private Vector3 lastScaledTransfromPostion;
-        private Quaternion lastTransformRotation;
-        private Quaternion lastScaledTransfromRotation;
+        //         private void Update()
+        //         {
+        //             if (!inEditor) { return; }
 
-        private void OnEnable()
-        {
-            if (scaledTransform && gameObject.activeSelf)
-            {
-                scaledTransform.gameObject.SetActive(true);
-            }
-            if (!scaledTransform)
-            {
-                scaledTransform = new GameObject(gameObject.name).transform;
-                scaledTransform.parent = GameObject.Find("Scaled").transform;
-                scaledTransform.localScale = Vector3.one;
-                scaledTransform.gameObject.layer = 3;
-            }
-        }
+        //             if (keplerian.parentBody != null)
+        //             {
+        //                 keplerian.CartesianToKeplerian(bodyData);
+        //             }
 
-        private void OnDisable()
-        {
-            if (scaledTransform && !gameObject.activeSelf)
-            {
-                scaledTransform.gameObject.SetActive(false);
-            }
-        }
+        //             if (transform.position != lastTransformPostion)
+        //             {
+        //                 lastTransformPostion = transform.position;
+        //                 bodyData.position = (Vector3d)transform.position;
+        //                 if (scaledTransform == null) { return; }
+        //                 scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
+        //             }
+        //             else if (scaledTransform != null && scaledTransform.position != lastScaledTransfromPostion)
+        //             {
+        //                 lastScaledTransfromPostion = scaledTransform.position;
+        //                 bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
+        //                 transform.position = scaledTransform.position * Constant.SCALE;
+        //                 scaledTransform.rotation = transform.rotation;
+        //             }
+        //             else if (bodyData.position != lastBodyDataPostion)
+        //             {
+        //                 lastBodyDataPostion = bodyData.position;
+        //                 transform.position = (Vector3)bodyData.position;
+        //                 if (scaledTransform == null) { return; }
+        //                 scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
+        //             }
 
-        private void OnDestroy()
-        {
-            if (scaledTransform)
-            {
-                if (inEditor)
-                {
-                    DestroyImmediate(scaledTransform.gameObject);
-                }
-                else
-                {
-                    Destroy(scaledTransform.gameObject);
-                }
-            }
-        }
+        //             if (transform.rotation != lastTransformRotation)
+        //             {
+        //                 lastTransformRotation = transform.rotation;
+        //                 if (scaledTransform == null) { return; }
+        //                 scaledTransform.rotation = transform.rotation;
+        //             }
+        //             else if (scaledTransform != null && scaledTransform.rotation != lastScaledTransfromRotation)
+        //             {
+        //                 lastScaledTransfromRotation = scaledTransform.rotation;
+        //                 transform.rotation = scaledTransform.rotation;
+        //             }
 
-        private void Update()
-        {
-            if (!inEditor) { return; }
-
-            if (keplerian.parentBody != null)
-            {
-                keplerian.CartesianToKeplerian(bodyData);
-            }
-
-            if (transform.position != lastTransformPostion)
-            {
-                lastTransformPostion = transform.position;
-                bodyData.position = (Vector3d)transform.position;
-                if (scaledTransform == null) { return; }
-                scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
-            }
-            else if (scaledTransform != null && scaledTransform.position != lastScaledTransfromPostion)
-            {
-                lastScaledTransfromPostion = scaledTransform.position;
-                bodyData.position = (Vector3d)scaledTransform.position * Constant.SCALE;
-                transform.position = scaledTransform.position * Constant.SCALE;
-                scaledTransform.rotation = transform.rotation;
-            }
-            else if (bodyData.position != lastBodyDataPostion)
-            {
-                lastBodyDataPostion = bodyData.position;
-                transform.position = (Vector3)bodyData.position;
-                if (scaledTransform == null) { return; }
-                scaledTransform.position = transform.position * Constant.INVERSE_SCALE;
-            }
-
-            if (transform.rotation != lastTransformRotation)
-            {
-                lastTransformRotation = transform.rotation;
-                if (scaledTransform == null) { return; }
-                scaledTransform.rotation = transform.rotation;
-            }
-            else if (scaledTransform != null && scaledTransform.rotation != lastScaledTransfromRotation)
-            {
-                lastScaledTransfromRotation = scaledTransform.rotation;
-                transform.rotation = scaledTransform.rotation;
-            }
-
-            if (scaledTransform != null)
-            {
-                scaledTransform.gameObject.name = gameObject.name;
-            }
-        }
-#endif
+        //             if (scaledTransform != null)
+        //             {
+        //                 scaledTransform.gameObject.name = gameObject.name;
+        //             }
+        //         }
+        // #endif
 
         public void AddForce(Vector3 force, ForceMode forceMode = ForceMode.Acceleration)
         {

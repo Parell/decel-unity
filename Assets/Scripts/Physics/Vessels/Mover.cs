@@ -25,6 +25,7 @@ namespace Decel
         [SerializeField] private Vector3 maxTorqueSaturation;
         [SerializeField] private Vector3 minTorqueSaturation;
         [SerializeField] private float thrusterOcclusionDistance;
+        [SerializeField] private ScaledMesh scaledMesh;
         private Transform cameraTransform;
         private Vector3 lastPositionError;
 
@@ -122,100 +123,102 @@ namespace Decel
 
             body.AddForce(transform.TransformVector(force));
 
-            if (MathExtentions.FastMagnitude(cameraTransform.position - transform.position) < thrusterOcclusionDistance)
-            {
-                float[] throttle = new float[thrusters.Length];
-                float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));
-                float remainingForce = Mathf.Max(Mathf.Abs(force.x), Mathf.Abs(force.y), Mathf.Abs(force.z));
+            // if (MathExtentions.FastMagnitude(cameraTransform.position - transform.position) < thrusterOcclusionDistance)
+            // {
+            //     float[] throttle = new float[thrusters.Length];
+            //     float remainingTorque = Mathf.Max(Mathf.Abs(torque.x), Mathf.Abs(torque.y), Mathf.Abs(torque.z));
+            //     float remainingForce = Mathf.Max(Mathf.Abs(force.x), Mathf.Abs(force.y), Mathf.Abs(force.z));
 
-                for (int i = 0; i < thrusters.Length; i++)
-                {
-                    if (thrusters[i].mainEngine) { continue; }
+            //     for (int i = 0; i < thrusters.Length; i++)
+            //     {
+            //         if (thrusters[i].mainEngine) { continue; }
 
-                    float effectivenessX_Torque = (torque.x != 0 && Mathf.Sign(thrusters[i].torque.x) == Mathf.Sign(torque.x)) ? thrusters[i].torque.x / torque.x : 0;
-                    float effectivenessY_Torque = (torque.y != 0 && Mathf.Sign(thrusters[i].torque.y) == Mathf.Sign(torque.y)) ? thrusters[i].torque.y / torque.y : 0;
-                    float effectivenessZ_Torque = (torque.z != 0 && Mathf.Sign(thrusters[i].torque.z) == Mathf.Sign(torque.z)) ? thrusters[i].torque.z / torque.z : 0;
+            //         float effectivenessX_Torque = (torque.x != 0 && Mathf.Sign(thrusters[i].torque.x) == Mathf.Sign(torque.x)) ? thrusters[i].torque.x / torque.x : 0;
+            //         float effectivenessY_Torque = (torque.y != 0 && Mathf.Sign(thrusters[i].torque.y) == Mathf.Sign(torque.y)) ? thrusters[i].torque.y / torque.y : 0;
+            //         float effectivenessZ_Torque = (torque.z != 0 && Mathf.Sign(thrusters[i].torque.z) == Mathf.Sign(torque.z)) ? thrusters[i].torque.z / torque.z : 0;
 
-                    float effectivenessZ_Force = (force.z != 0 && Mathf.Sign(thrusters[i].force.z) == Mathf.Sign(force.z)) ? thrusters[i].force.z / force.z : 0;
-                    float effectivenessX_Force = (force.x != 0 && Mathf.Sign(thrusters[i].force.x) == Mathf.Sign(force.x)) ? thrusters[i].force.x / force.x : 0;
-                    float effectivenessY_Force = (force.y != 0 && Mathf.Sign(thrusters[i].force.y) == Mathf.Sign(force.y)) ? thrusters[i].force.y / force.y : 0;
+            //         float effectivenessZ_Force = (force.z != 0 && Mathf.Sign(thrusters[i].force.z) == Mathf.Sign(force.z)) ? thrusters[i].force.z / force.z : 0;
+            //         float effectivenessX_Force = (force.x != 0 && Mathf.Sign(thrusters[i].force.x) == Mathf.Sign(force.x)) ? thrusters[i].force.x / force.x : 0;
+            //         float effectivenessY_Force = (force.y != 0 && Mathf.Sign(thrusters[i].force.y) == Mathf.Sign(force.y)) ? thrusters[i].force.y / force.y : 0;
 
-                    if (force.z == mainThruster.force)
-                    {
-                        effectivenessZ_Force = 0;
-                    }
+            //         if (force.z == mainThruster.force)
+            //         {
+            //             effectivenessZ_Force = 0;
+            //         }
 
-                    float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
-                    float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
+            //         float totalEffectiveness_Torque = Mathf.Sqrt(effectivenessX_Torque * effectivenessX_Torque + effectivenessY_Torque * effectivenessY_Torque + effectivenessZ_Torque * effectivenessZ_Torque);
+            //         float totalEffectiveness_Force = Mathf.Sqrt(effectivenessX_Force * effectivenessX_Force + effectivenessY_Force * effectivenessY_Force + effectivenessZ_Force * effectivenessZ_Force);
 
-                    float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) * 0.5f;
+            //         float totalEffectiveness = (totalEffectiveness_Torque + totalEffectiveness_Force) * 0.5f;
 
-                    if (totalEffectiveness > 0)
-                    {
-                        throttle[i] = totalEffectiveness / (remainingTorque + remainingForce);
+            //         if (totalEffectiveness > 0)
+            //         {
+            //             throttle[i] = totalEffectiveness / (remainingTorque + remainingForce);
 
-                        throttle[i] = Mathf.Clamp(throttle[i], 0, 1);
+            //             throttle[i] = Mathf.Clamp(throttle[i], 0, 1);
 
-                        remainingTorque -= totalEffectiveness_Torque * throttle[i];
-                        remainingForce -= totalEffectiveness_Force * throttle[i];
-                    }
-                    else
-                    {
-                        throttle[i] = 0;
-                    }
-                }
+            //             remainingTorque -= totalEffectiveness_Torque * throttle[i];
+            //             remainingForce -= totalEffectiveness_Force * throttle[i];
+            //         }
+            //         else
+            //         {
+            //             throttle[i] = 0;
+            //         }
+            //     }
 
-                for (int i = 0; i < thrusters.Length; i++)
-                {
-                    if (throttle[i] > 0)
-                    {
-                        thrusters[i].SetThrottle(throttle[i]);
-                    }
-                    else
-                    {
-                        thrusters[i].StopThruster();
-                    }
-                }
+            //     for (int i = 0; i < thrusters.Length; i++)
+            //     {
+            //         if (throttle[i] > 0)
+            //         {
+            //             thrusters[i].SetThrottle(throttle[i]);
+            //         }
+            //         else
+            //         {
+            //             thrusters[i].StopThruster();
+            //         }
+            //     }
 
-            }
-            else
-            {
-                for (int i = 0; i < thrusters.Length; i++)
-                {
-                    thrusters[i].StopThruster();
-                }
-            }
+            // }
+            // else
+            // {
+            //     for (int i = 0; i < thrusters.Length; i++)
+            //     {
+            //         thrusters[i].StopThruster();
+            //     }
+            // }
 
-            if (mainEngine)
-            {
-                for (int i = 0; i < mainThrusters.Length; i++)
-                {
-                    if (mainThruster.acceleration == 100)
-                    {
-                        t = 1f;
-                    }
-                    else
-                    {
-                        t = 0.25f;
-                    }
-                    mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 3 * Time.fixedDeltaTime);
-                    mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
-                    mainThrusters[i].SetThrottle(1);
-                }
-            }
-            else
-            {
-                for (int i = 0; i < mainThrusters.Length; i++)
-                {
-                    t = 0;
-                    mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 8 * Time.fixedDeltaTime);
-                    mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
-                    mainThrusters[i].SetThrottle(t);
-                    mainThrusters[i].StopThruster();
-                }
-            }
+            // if (mainEngine)
+            // {
+            //     for (int i = 0; i < mainThrusters.Length; i++)
+            //     {
+            //         if (mainThruster.acceleration == 100)
+            //         {
+            //             t = 1f;
+            //         }
+            //         else
+            //         {
+            //             t = 0.25f;
+            //         }
+            //         mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 3 * Time.fixedDeltaTime);
+            //         mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
+            //     }
+            // }
+            // else
+            // {
+            //     for (int i = 0; i < mainThrusters.Length; i++)
+            //     {
+            //         t = 0;
+            //         mainThrusters[i].throttle = Mathf.MoveTowards(mainThrusters[i].throttle, t, 8 * Time.fixedDeltaTime);
+            //         mainThrusters[i].SetThrottle(mainThrusters[i].throttle);
+            //         mainThrusters[i].SetThrottle(t);
+            //         mainThrusters[i].StopThruster();
+            //     }
+            // }
         }
 
+        // move to position(relitive, long distances, hovering) decided by mission and dialouge controllers, 
+        // Engage is intercept but with an offset on the target position behind or infront of target, 
+        // evade is just turning and burning away from target or 'random' burn directions.
         // public void MoveToPosition(Vector3 targetPosition, Vector3 currentPosition)
         // {
         //     // Vector3 error = targetPosition - currentPosition;

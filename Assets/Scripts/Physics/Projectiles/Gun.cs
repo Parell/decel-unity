@@ -214,6 +214,7 @@ namespace Decel
             bullet.Reset();
             bullet.firedFrom = body;
             var bulletBody = bullet.GetComponent<Body>();
+            bulletBody.faction = bullet.firedFrom.faction;
             PhysicsManager.Instance.AddBody(bulletBody);
 
             bullet.AddIgnoredRigidbody(bulletBody.rb);

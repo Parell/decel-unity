@@ -12,6 +12,19 @@ namespace Decel
         private Light lightSource;
         private AudioSource audioSource;
 
+        [SerializeField] private GameObject[] plumeMeshs;
+        [SerializeField] private GameObject lightPlumeMesh;
+        [SerializeField] private Vector2 length;
+        [SerializeField] private Vector2 minRadius;
+        [SerializeField] private Vector2 maxRadius;
+        [SerializeField] private Vector3 minError;
+        [SerializeField] private Vector3 maxError;
+        [SerializeField] private float errorSpeed;
+        private float[] generatedNoise = new float[10];
+
+        private int noiseIndex;
+        private Vector3 noise;
+
 
         public void StopThruster()
         {
@@ -52,19 +65,6 @@ namespace Decel
                 toggle = true;
             }
         }
-
-        [SerializeField] private GameObject[] plumeMeshs;
-        [SerializeField] private GameObject lightPlumeMesh;
-        [SerializeField] private Vector2 length;
-        [SerializeField] private Vector2 minRadius;
-        [SerializeField] private Vector2 maxRadius;
-        [SerializeField] private Vector3 minError;
-        [SerializeField] private Vector3 maxError;
-        [SerializeField] private float errorSpeed;
-        private float[] generatedNoise = new float[10];
-
-        private int noiseIndex;
-        private Vector3 noise;
 
         private void Start()
         {

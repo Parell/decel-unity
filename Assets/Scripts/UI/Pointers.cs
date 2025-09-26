@@ -7,6 +7,7 @@ namespace Decel
         [SerializeField] private Transform forwardArrow;
         [SerializeField] private Transform progradeArrow;
         [SerializeField] private Transform retrogradeArrow;
+        [SerializeField] private GameObject pointer;
         [SerializeField] private float distance;
 
         private Body body;

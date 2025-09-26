@@ -1,5 +1,4 @@
 using System.Collections;
-using Dialogue;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -219,7 +218,7 @@ namespace Decel
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
 
             titleScreen.SetActive(false);
-            DialogueManager.Instance.dialogueContainer.root.SetActive(true);
+            //DialogueManager.Instance.dialogueContainer.root.SetActive(true);
 
             SavesManager.Instance.saveData = new SaveData()
             {
@@ -237,12 +236,6 @@ namespace Decel
             //yield return StartConversation();
 
             yield return PlayEnumerator(2);
-        }
-
-        private IEnumerator StartConversation()
-        {
-
-            yield return DialogueManager.Instance.Say(" ", "Leader Is Dead{wa 2}, Deploying Spiral Of The Stars{wc 2}Searching For Active Pilots{wa 1}.{wa 1}.{wa 1}.{wc 1} None Found{wc 4} Spiral Of The Stars Designated As Pilot{wc 2}Tasking{wa 1}.{wa 1}.{wa 1}.{wc 1}Pacify And Recapture The System By Any Means");
         }
 
         private IEnumerator PlayEnumerator(int scene)

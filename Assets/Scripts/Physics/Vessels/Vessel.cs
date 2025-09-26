@@ -98,7 +98,7 @@ namespace Decel
 
             foreach (var candidate in PhysicsManager.bodies)
             {
-                if (candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile))
+                if (candidate != body && candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile))
                 {
                     potentialTargets[candidate] = 0;
                 }

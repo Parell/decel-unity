@@ -56,12 +56,13 @@ namespace Decel
 
                 for (int i = 0; i < bodies.Count; i++)
                 {
-                    if (bodies[i].type == BodyType.Celestial || bodies[i].type == BodyType.Vessel)
+                    if (bodies[i] != mainBody && (bodies[i].type == BodyType.Celestial || bodies[i].type == BodyType.Vessel || bodies[i].type == BodyType.Station))
                     {
                         referenceData.Add((bodies[i], bodies[i].name.ToUpper()));
                     }
                 }
             }
+
 
             if (Input.GetKey(KeyCode.LeftAlt))
             {

@@ -19,9 +19,20 @@ namespace Decel
             body = GetComponent<Body>();
             scaledTransform = body.scaledTransform;
 
-            if (scaledMesh == null)
+            var scaledMeshScript = GetComponent<ScaledMesh>();
+
+            if (scaledMeshScript != null)
             {
-                scaledMesh = scaledTransform.GetComponent<MeshFilter>().sharedMesh;
+                scaledMesh = scaledMeshScript.scaledMesh;
+            }
+
+            if (shadowMaterial == null)
+            {
+                shadowMaterial = Resources.Load<Material>("Materials/Shadow");
+                if (shadowMaterial == null)
+                {
+                    Debug.Log("Shadow material path has moved");
+                }
             }
 
             ShadowCasterManager.Instance.AddShadowCaster(this);
