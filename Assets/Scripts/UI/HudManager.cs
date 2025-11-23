@@ -56,7 +56,7 @@ namespace Decel
 
                 for (int i = 0; i < bodies.Count; i++)
                 {
-                    if (bodies[i] != mainBody && (bodies[i].type == BodyType.Celestial || bodies[i].type == BodyType.Vessel || bodies[i].type == BodyType.Station))
+                    if (bodies[i] != mainBody && (bodies[i].type == BodyType.Celestial || bodies[i].type == BodyType.Vessel))
                     {
                         referenceData.Add((bodies[i], bodies[i].name.ToUpper()));
                     }

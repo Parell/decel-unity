@@ -19,12 +19,12 @@ namespace Decel
             body = GetComponent<Body>();
             scaledTransform = body.scaledTransform;
 
-            var scaledMeshScript = GetComponent<ScaledMesh>();
+            // var scaledMeshScript = GetComponent<ScaledMesh>();
 
-            if (scaledMeshScript != null)
-            {
-                scaledMesh = scaledMeshScript.scaledMesh;
-            }
+            // if (scaledMeshScript != null)
+            // {
+            //     scaledMesh = scaledMeshScript.scaledMesh;
+            // }
 
             if (shadowMaterial == null)
             {
