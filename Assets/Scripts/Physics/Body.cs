@@ -11,13 +11,17 @@ namespace Decel
     public class Body : MonoBehaviour
     {
         public BodyType type = BodyType.Temporary;
-        public byte faction;
+        public int faction = 0;
+        public int missilesTargetingCount;
+        public int targetingCount;
+        [Space]
         public BodyData bodyData = new BodyData();
-        [HideInInspector] public Transform scaledTransform;
         [HideInInspector] public Rigidbody rb;
-        private bool inEditor => Application.isEditor && !Application.isPlaying;
+        [HideInInspector] public Transform scaledTransform;
+
 #if UNITY_EDITOR
-        public Keplerian keplerian;
+        //public Keplerian keplerian;
+        private bool inEditor => Application.isEditor && !Application.isPlaying;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
         private Vector3 lastScaledTransfromPostion;
@@ -51,10 +55,10 @@ namespace Decel
         {
             if (!inEditor) { return; }
 
-            if (keplerian.parentBody != null)
-            {
-                keplerian.CartesianToKeplerian(bodyData);
-            }
+            // if (keplerian.parentBody != null)
+            // {
+            //     keplerian.CartesianToKeplerian(bodyData);
+            // }
 
             if (transform.position != lastTransformPostion)
             {

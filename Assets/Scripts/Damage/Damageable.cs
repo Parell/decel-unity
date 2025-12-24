@@ -90,7 +90,7 @@ namespace Decel
             Health -= amount;
             Health = Mathf.Clamp(Health, 0, MaxHealth);
 
-            if (vessel.player)
+            if (vessel.control)
             {
                 CameraShaker.Shake(new PerlinShake(shakeParameters, 0.5f));
             }
@@ -99,7 +99,7 @@ namespace Decel
             {
                 Health = 0;
 
-                if (vessel.player)
+                if (vessel.control)
                 {
                     MenuManager.Instance.DeathScreen();
                     vessel.controlable = false;
@@ -134,7 +134,7 @@ namespace Decel
         {
             health = MaxHealth;
             Health = MaxHealth;
-            if (vessel && vessel.player) { vessel.controlable = true; }
+            if (vessel && vessel.control) { vessel.controlable = true; }
         }
     }
 }

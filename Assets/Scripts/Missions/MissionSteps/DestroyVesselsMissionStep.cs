@@ -24,10 +24,10 @@ namespace Decel
             int count = 0;
             for (int j = 0; j < vessels.Length; j++)
             {
-                if (vessels[j].Health <= 0)
-                {
-                    count++;
-                }
+                // if (vessels[j].Health <= 0)
+                // {
+                //     count++;
+                // }
             }
 
             if (vessels.Length == count)

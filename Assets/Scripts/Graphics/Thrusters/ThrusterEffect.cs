@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Decel
+{
+    public class ThrusterEffect : MonoBehaviour
+    {
+        [System.Serializable]
+        public class Roots
+        {
+            public GameObject segmentPrefab;
+            public Material[] segmentMaterials;
+            public float offset;
+            public Vector2 length;
+            public Vector2 minRadius;
+            public Vector2 maxRadius;
+            public Vector3 minError;
+            public Vector3 maxError;
+            public float errorSpeed;
+            public int noiseSamples = 10;
+        }
+
+        [Range(-1, 1)] public float throttle;
+        [SerializeField] private Roots[] roots;
+
+        private struct RootData
+        {
+            public Roots p;
+            public Transform root;
+            public Transform[] segments;
+
+            public float[] generatedNoise;
+            public int noiseIndex;
+            public Vector3 noise;
+        }
+
+        private readonly List<RootData> rootData = new List<RootData>();
+
+        private void Start()
+        {
+            BuildPlumes();
+        }
+
+        private void BuildPlumes()
+        {
+            foreach (var r in rootData)
+            {
+                if (r.root) { Destroy(r.root.gameObject); }
+            }
+            rootData.Clear();
+
+            if (roots == null) { return; }
+
+            for (int r = 0; r < roots.Length; r++)
+            {
+                var p = roots[r];
+                if (p == null || p.segmentPrefab == null) { continue; }
+
+                var rootGO = new GameObject($"{"Plume_"}{r}");
+                rootGO.transform.SetParent(transform, false);
+                rootGO.transform.localPosition = Vector3.zero;
+                rootGO.transform.localRotation = Quaternion.identity;
+
+                var segs = new Transform[p.segmentMaterials.Length];
+
+                for (int i = 0; i < p.segmentMaterials.Length; i++)
+                {
+                    var segGO = Instantiate(p.segmentPrefab, rootGO.transform);
+                    segGO.AddComponent<Scaled>();
+                    segGO.name = $"Segment_{i}";
+                    segGO.transform.localPosition = Vector3.zero;
+                    segGO.transform.localRotation = Quaternion.identity;
+                    segGO.transform.localScale = Vector3.one;
+
+                    // Segment_i gets material[i]
+                    var rend = segGO.GetComponentInChildren<Renderer>();
+                    if (rend && p.segmentMaterials != null && i < p.segmentMaterials.Length && p.segmentMaterials[i])
+                    {
+                        // assigns per-instance material (safe; doesn't mutate the asset)
+                        rend.material = p.segmentMaterials[i];
+                    }
+
+                    segs[i] = segGO.transform;
+                }
+
+                var rd = new RootData
+                {
+                    p = p,
+                    root = rootGO.transform,
+                    segments = segs,
+                    generatedNoise = new float[Mathf.Max(2, p.noiseSamples)],
+                    noiseIndex = 0,
+                    noise = Vector3.zero
+                };
+
+                BuildNoise(ref rd);
+                rootData.Add(rd);
+            }
+        }
+
+        private void BuildNoise(ref RootData rd)
+        {
+            var noiseGen = new FastNoiseLite();
+            noiseGen.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
+
+            float ratio = 2 * Mathf.PI / rd.generatedNoise.Length;
+            for (int i = 0; i < rd.generatedNoise.Length; i++)
+            {
+                float x = 10 * Mathf.Cos(ratio * (i + 1));
+                float y = 10 * Mathf.Sin(ratio * (i + 1));
+                rd.generatedNoise[i] = noiseGen.GetNoise(x, y);
+            }
+        }
+
+        private void Update()
+        {
+            bool active = throttle != -1;
+            for (int r = 0; r < rootData.Count; r++)
+            {
+                var go = rootData[r].root.gameObject;
+                if (go.activeSelf != active) { go.SetActive(active); }
+            }
+            if (!active) { return; }
+
+            Vector3 origin = transform.position;
+            Vector3 dir = -transform.up; // adjust if needed for your thruster orientation
+
+            for (int r = 0; r < rootData.Count; r++)
+            {
+                var rd = rootData[r];
+
+                // noise (per-root)
+                var currentError = Vector3.Lerp(rd.p.minError, rd.p.maxError, throttle);
+
+                if (rd.noise == rd.generatedNoise[rd.noiseIndex] * currentError)
+                {
+                    rd.noiseIndex++;
+                    if (rd.noiseIndex > rd.generatedNoise.Length - 1) { rd.noiseIndex = 0; }
+                }
+
+                rd.noise = Vector3.MoveTowards(
+                    rd.noise,
+                    rd.generatedNoise[rd.noiseIndex] * currentError,
+                    rd.p.errorSpeed * rd.generatedNoise.Length * Time.deltaTime
+                );
+
+                // shape
+                var currentRadius = Vector2.Lerp(rd.p.minRadius, rd.p.maxRadius, throttle);
+                float currentLength = Mathf.Lerp(rd.p.length.x, rd.p.length.y, throttle);
+
+                currentRadius.x += rd.noise.x;
+                currentRadius.y += rd.noise.y;
+
+                int segCount = rd.segments.Length;
+                float slope = (currentRadius.x - currentRadius.y) / Mathf.Max(1, segCount);
+
+                // root pose (organizational)
+                rd.root.position = origin;
+                rd.root.rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
+
+                // independent segment placement + scale
+                float step = currentLength / Mathf.Max(1, segCount);
+
+                for (int i = 0; i < segCount; i++)
+                {
+                    float radiusAtI = currentRadius.x - (i * slope);
+                    float segLen = step;
+
+                    rd.segments[i].position = origin + dir * (i * step + rd.p.offset);
+                    rd.segments[i].rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
+
+                    rd.segments[i].localScale = new Vector3(radiusAtI, segLen + rd.noise.z, radiusAtI);
+                }
+
+                rootData[r] = rd;
+            }
+        }
+    }
+}

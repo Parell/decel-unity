@@ -6,7 +6,7 @@ namespace Decel
 {
     public class HudManager : MonoBehaviour
     {
-        [SerializeField] private int refreshRate = 2;
+        //[SerializeField] private int refreshRate = 2;
         [SerializeField] private Text velocityText;
         [SerializeField] private Text timeScaleText;
         [SerializeField] private Text referenceFrameText;
@@ -31,21 +31,21 @@ namespace Decel
                 damageable = mainBody.GetComponent<Damageable>();
             }
 
-            if (Time.frameCount % refreshRate == 0)
-            {
-                healthText.text = ((int)((float)damageable.Health / damageable.MaxHealth * 100)).ToString();
-                healthSlider.maxValue = damageable.MaxHealth;
-                healthSlider.value = damageable.Health;
+            // if (Time.frameCount % refreshRate == 0)
+            // {
+            //     healthText.text = ((int)((float)damageable.Health / damageable.MaxHealth * 100)).ToString();
+            //     healthSlider.maxValue = damageable.MaxHealth;
+            //     healthSlider.value = damageable.Health;
 
-                float velocity = MathExtentions.FastMagnitude((Vector3)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity));
+            //     float velocity = MathExtentions.FastMagnitude((Vector3)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity));
 
-                timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
+            //     timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
 
-                if (velocity >= 1000) { velocityText.text = (velocity / 1000).ToString("###0.00 km/s"); }
-                else { velocityText.text = velocity.ToString("###0.0 m/s"); }
-            }
+            //     if (velocity >= 1000) { velocityText.text = (velocity / 1000).ToString("###0.00 km/s"); }
+            //     else { velocityText.text = velocity.ToString("###0.0 m/s"); }
+            // }
 
-            UpdateSelectionScreen();
+            //UpdateSelectionScreen();
         }
 
         private void UpdateSelectionScreen()

@@ -5,33 +5,32 @@ namespace Decel
 {
     public class Vessel : MonoBehaviour
     {
-        public enum VesselStates { None, Idle, Move, Dock, Engage, Evade, Retreat, Ram }
-        public VesselStates state;
-        public bool player;
-        public bool controlable;
-        [Space]
-        [SerializeField] private float assignmentWeight = 0.4f;
-        [SerializeField] private float timeWeight = 0.25f;
-        [SerializeField] private float typeWeight = 0.05f;
-        [HideInInspector] public bool fireLinearGun;
-        [HideInInspector] public bool fireMissile;
-        [HideInInspector] public bool hasInputs;
-        [HideInInspector] public Body body;
-        [HideInInspector] public Mover mover;
-        private Body targetBody;
-        private Mover targetMover;
-        private Transform cameraTransform;
+        public bool controlable = true;
+        public bool control;
+
         private float tapSpeed = 0.3f;
         private bool retrograde;
         private float lastTapTime;
         private bool isHolding;
         private float holdTimer;
         private float holdTime = 0.5f;
-        private readonly Dictionary<Body, int> potentialTargets = new Dictionary<Body, int>();
-        private readonly List<Body> friendlyMissiles = new List<Body>();
+        //[HideInInspector] public bool fireLinearGun;
+        //[HideInInspector] public bool fireMissile;
 
-        public int Health { get; set; }
-        public int MaxHealth { get; set; }
+        public enum VesselStates { None, Idle, Move, Dock, Engage, Evade, Retreat, Ram }
+        public VesselStates state;
+
+        [SerializeField] private WeaponData[] weapons;
+
+        [HideInInspector] public Body body;
+        private Mover mover;
+        private Transform cameraTransform;
+
+        private float nextEvaluationTime;
+        private float evaluationInterval = 1;
+        private List<Body> friendlies = new List<Body>(10);
+        private List<Body> enemies = new List<Body>(10);
+        private Body targetBody;
 
         private void Awake()
         {
@@ -40,133 +39,213 @@ namespace Decel
             mover = GetComponent<Mover>();
         }
 
-        private void Update()
+        private void FixedUpdate()
         {
-            if (controlable == false) { return; }
+            if (!controlable) { return; }
 
-            if (player)
+            if (Time.time >= nextEvaluationTime)
             {
-                Inputs();
+                nextEvaluationTime = Time.time + evaluationInterval + Random.value * 0.1f;
+
+                friendlies.Clear();
+                enemies.Clear();
+
+                foreach (var candidate in PhysicsManager.bodies)
+                {
+                    bool filter = candidate.type == BodyType.Celestial || candidate.type == BodyType.Bullet
+                    || candidate.type == BodyType.Temporary || candidate.faction == 0 || candidate == body
+                    || ((candidate.rb.position - body.rb.position).sqrMagnitude > PhysicsManager.physicsRange * PhysicsManager.physicsRange);
+                    if (filter) { continue; }
+
+                    if (candidate.faction == body.faction) { friendlies.Add(candidate); }
+                    else { enemies.Add(candidate); }
+                }
+
+                WeaponScoreEvaluation();
+            }
+
+            foreach (var weapon in weapons)
+            {
+                var target = weapon.target;
+                if (!target) { continue; }
+                var gun = weapon.gun;
+                var relativePosition = target.rb.position - body.rb.position;
+                var relativeVelocity = target.rb.velocity - body.rb.GetPointVelocity(weapon.gun.transform.position);
+                relativePosition += relativeVelocity * Time.fixedDeltaTime;
+
+                float timeToCollision = relativePosition.sqrMagnitude / (relativeVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity));
+                weapon.turret.aimPosition = relativePosition + (relativeVelocity * timeToCollision * 1f);
+
+                if (weapon.turret.isAimed)
+                {
+                    weapon.gun.FireSingleShot();
+                }
+            }
+
+            if (control)
+            {
+                //     if (vessel.fireMissile)
+                //     {
+                //         for (int i = 0; i < missileGuns.Length; i++)
+                //         {
+                //             missileGuns[i].FireSingleShot();
+                //             // needs a physical ammo type for when missiles are on out side of vessel, deactivates missile visual and instanciates new missile with FireSingleShot.
+                //         }
+                //     }
+
+                //     if (vessel.fireLinearGun)
+                //     {
+                //         for (int i = 0; i < linearGuns.Length; i++)
+                //         {
+                //             linearGuns[i].FireSingleShot();
+                //             // needs a physical ammo type for when missiles are on out side of vessel, deactivates missile visual and instanciates new missile with FireSingleShot.
+                //         }
+                //     }
+                MovementInputs();
             }
             else
             {
-                // Do combat and the such, orders based on story system
-                // Make into general switch case
-
-                if (body.type == BodyType.Missile && state == VesselStates.Ram)
+                if (body.type == BodyType.Missile)
                 {
-                    if (targetBody == null)
+                    if (!targetBody)
                     {
-                        if (Time.frameCount % (int)(1 / Time.deltaTime) == 0)
-                        {
-                            FindMissileTarget();
-                        }
-
-                        mover.mainEngine = false;
-                        mover.translation = Vector3.zero;
+                        state = VesselStates.Idle;
+                        //mover.mainEngine = 0;
+                        //mover.translation = Vector3.zero;
+                        MissileScoreEvaluation();
                         return;
                     }
 
-                    mover.Ram(targetBody, targetMover);
+                    state = VesselStates.Ram;
+                    //mover.Ram(targetBody);
+                }
+                else if (body.type == BodyType.Vessel)
+                {
+                    // if health is low and has high acceleration compared to target with a high suicide weight then try RAM 
                 }
             }
         }
 
-        private float EvaluateMissileTargetScore(Body target, int assignedMissiles)
+        private void MissileScoreEvaluation()
         {
-            float assignmentScore = 1f - Mathf.Clamp01(assignedMissiles / 2f);
+            int enemiesCount = enemies.Count;
+            if (enemiesCount == 0) { return; }
 
-            Vector3 relitivePosition = body.rb.position - target.rb.position;
-            Vector3 relitiveVelocity = body.rb.velocity - target.rb.velocity;
-            Vector3 relitiveAcceleration = (Vector3)(body.bodyData.acceleration - target.bodyData.acceleration);
-
-            float timeScore = 0f;
-            float timeToCollision = Mover.ClosestTimeToCollision(relitivePosition, relitiveVelocity, relitiveAcceleration, 30f);
-            if (timeToCollision > 0f) { timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f); }
-
-            float typeScore = 0f;
-            if (target.type == BodyType.Missile) typeScore = 1f;
-            else if (target.type == BodyType.Vessel) typeScore = 0f;
-
-            return (assignmentScore * assignmentWeight) + (timeScore * timeWeight) + (typeScore * typeWeight);
-        }
-
-        private void FindMissileTarget()
-        {
-            potentialTargets.Clear();
-            friendlyMissiles.Clear();
-
-            foreach (var candidate in PhysicsManager.bodies)
+            int bestIndex = 0;
+            float bestScore = -1f;
+            for (int i = 0; i < enemiesCount; i++)
             {
-                if (candidate != body && candidate.faction != body.faction && (candidate.type == BodyType.Vessel || candidate.type == BodyType.Missile))
-                {
-                    potentialTargets[candidate] = 0;
-                }
-                if (candidate != body && candidate.faction == body.faction && candidate.type == BodyType.Missile)
-                {
-                    friendlyMissiles.Add(candidate);
-                }
-            }
+                var enemy = enemies[i];
 
-            foreach (var missile in friendlyMissiles)
-            {
-                var missileTarget = missile.GetComponent<Vessel>()?.targetBody;
-                if (missileTarget != null && potentialTargets.ContainsKey(missileTarget))
-                {
-                    potentialTargets[missileTarget]++;
-                }
-            }
+                var relativePosition = body.rb.position - enemy.rb.position;
+                var relativeVelocity = body.rb.velocity - enemy.rb.velocity;
+                var relativeAcceleration = (Vector3)(body.bodyData.acceleration - enemy.bodyData.acceleration);
+                float positionSqrMag = relativePosition.sqrMagnitude;
+                float velocitySqrMag = relativeVelocity.sqrMagnitude;
 
-            if (potentialTargets.Count == 0) { return; }
+                float timeToCollision = Mover.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, 30f);
+                float timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f);
 
-            Body bestTarget = null;
-            float bestScore = float.MinValue;
+                float dot = Vector3.Dot(relativeVelocity, relativePosition);
+                float alignmentScore = 0.5f * (1f - dot * Mathf.Abs(dot) / (positionSqrMag * velocitySqrMag + 1e-6f));
 
-            foreach (var target in potentialTargets)
-            {
-                float score = EvaluateMissileTargetScore(target.Key, target.Value);
+                float assignmentScore = 1f - Mathf.Clamp01(enemy.missilesTargetingCount / 2f);
+
+                float score = (timeScore * 2f) + (alignmentScore * 1f) + (assignmentScore * 1f);
+
+                if (positionSqrMag > (PhysicsManager.physicsRange * PhysicsManager.physicsRange * 0.8f)) { score = 0; }
+
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    bestTarget = target.Key;
+                    bestIndex = i;
                 }
             }
 
-            if (bestTarget != null)
+            float minScore = 0.8f;
+            if (bestScore > minScore)
             {
-                targetBody = bestTarget;
-                targetMover = targetBody.GetComponent<Mover>();
+                var bestTarget = enemies[bestIndex];
+                if (targetBody != bestTarget)
+                {
+                    if (targetBody) { targetBody.missilesTargetingCount--; }
+                    targetBody = bestTarget; targetBody.missilesTargetingCount++;
+                }
+            }
+            else
+            {
+                if (targetBody)
+                {
+                    targetBody.missilesTargetingCount--;
+                    targetBody = null;
+                }
             }
         }
 
-        private void Inputs()
+        private void WeaponScoreEvaluation()
         {
-            hasInputs = false;
+            int enemiesCount = enemies.Count;
+            if (weapons.Length == 0 || enemiesCount == 0) { return; }
 
-            if (Input.GetKey(KeyCode.Mouse0))
+            foreach (var weapon in weapons)
             {
-                hasInputs = true;
-                fireLinearGun = true;
-            }
-            else
-            {
-                fireLinearGun = false;
-            }
+                if (!weapon.turret && !weapon.gun) { continue; }
 
-            if (Input.GetKey(KeyCode.Space))
-            {
-                hasInputs = true;
-                fireMissile = true;
-            }
-            else
-            {
-                fireMissile = false;
-            }
+                int bestIndex = 0;
+                float bestScore = -1f;
+                for (int i = 0; i < enemiesCount; i++)
+                {
+                    var enemy = enemies[i];
 
+                    var relativePosition = enemy.rb.position - weapon.gun.transform.position;
+                    var relativeVelocity = enemy.rb.velocity - body.rb.velocity;
+                    float positionSqrMag = relativePosition.sqrMagnitude;
+                    float velocitySqrMag = relativeVelocity.sqrMagnitude;
+
+                    float timeToCollision = positionSqrMag / (velocitySqrMag + (weapon.gun.muzzleVelocity * weapon.gun.muzzleVelocity));
+                    float timeScore = 1f - Mathf.Clamp01(timeToCollision / (PhysicsManager.physicsRange / weapon.gun.muzzleVelocity * 0.8f));
+
+                    float dot = Vector3.Dot(relativeVelocity, relativePosition);
+                    float alignmentScore = 0.5f * (1f - dot * Mathf.Abs(dot) / (positionSqrMag * velocitySqrMag + 1e-6f));
+
+                    float assignmentScore = 1f - Mathf.Clamp01(enemy.targetingCount / 2f);
+
+                    float score = (timeScore * 2f) + (alignmentScore * 0.5f) + (assignmentScore * 0.25f);
+
+                    if (positionSqrMag > (weapon.gun.muzzleVelocity * weapon.gun.muzzleVelocity * 2f)) { score = 0; }
+
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestIndex = i;
+                    }
+                }
+
+                float minScore = 0.8f;
+                if (bestScore > minScore)
+                {
+                    var bestTarget = enemies[bestIndex];
+                    if (weapon.target != bestTarget)
+                    {
+                        if (weapon.target) { weapon.target.targetingCount--; }
+                        weapon.target = bestTarget; weapon.target.targetingCount++;
+                    }
+                }
+                else
+                {
+                    if (weapon.target)
+                    {
+                        weapon.target.targetingCount--;
+                        weapon.target = null;
+                    }
+                }
+            }
+        }
+
+        private void MovementInputs()
+        {
             if (Input.GetKey(KeyCode.Mouse1))
             {
-                hasInputs = true;
-
                 if (retrograde)
                 {
                     mover.targetRotation = Quaternion.LookRotation(cameraTransform.TransformDirection(Vector3.back), cameraTransform.up);
@@ -187,7 +266,8 @@ namespace Decel
             {
                 if (!isHolding)
                 {
-                    mover.mainEngine = !mover.mainEngine;
+                    if (mover.mainEngine == 1) { mover.mainEngine = 0; }
+                    else { mover.mainEngine = 1; }
                 }
             }
 
@@ -197,9 +277,7 @@ namespace Decel
                 if (holdTimer >= holdTime && !isHolding)
                 {
                     isHolding = true;
-                    mover.mainThruster.acceleration = 100;
-                    mover.mainThruster.Calculate(body.bodyData.mass);
-                    mover.mainEngine = true;
+                    mover.mainEngine = 2;
                 }
             }
 
@@ -209,9 +287,7 @@ namespace Decel
                 {
                     holdTimer = 0f;
                     isHolding = false;
-                    mover.mainThruster.acceleration = 10;
-                    mover.mainThruster.Calculate(body.bodyData.mass);
-                    mover.mainEngine = false;
+                    mover.mainEngine = 0;
                 }
             }
 
@@ -220,7 +296,6 @@ namespace Decel
 
             if (wKey)
             {
-                hasInputs = true;
                 mover.translation.z = 1;
                 if (Input.GetKeyDown(KeyCode.W))
                 {
@@ -233,7 +308,6 @@ namespace Decel
             }
             if (sKey)
             {
-                hasInputs = true;
                 mover.translation.z = -1;
                 if (Input.GetKeyDown(KeyCode.S))
                 {
@@ -254,12 +328,10 @@ namespace Decel
 
             if (dKey)
             {
-                hasInputs = true;
                 mover.translation.x = 1;
             }
             if (aKey)
             {
-                hasInputs = true;
                 mover.translation.x = -1;
             }
             if ((!dKey && !aKey) || (dKey && aKey))
@@ -272,18 +344,24 @@ namespace Decel
 
             if (rKey)
             {
-                hasInputs = true;
                 mover.translation.y = 1;
             }
             if (fKey)
             {
-                hasInputs = true;
                 mover.translation.y = -1;
             }
             if ((!rKey && !fKey) || (rKey && fKey))
             {
                 mover.translation.y = 0;
             }
+        }
+
+        [System.Serializable]
+        private class WeaponData
+        {
+            public Body target;
+            public Gun gun;
+            public Turret turret;
         }
     }
 }
