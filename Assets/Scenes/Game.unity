@@ -482,9 +482,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &83643447
 GameObject:
   m_ObjectHideFlags: 0
@@ -758,7 +758,7 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 196439449}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
@@ -1000,9 +1000,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &302392087
 GameObject:
   m_ObjectHideFlags: 0
@@ -1668,7 +1668,7 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 543562733}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
@@ -1693,7 +1693,7 @@ Transform:
   - {fileID: 866561428}
   m_Father: {fileID: 83643448}
   m_RootOrder: 1
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!114 &543562735
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1719,6 +1719,8 @@ MonoBehaviour:
   dampingLambda: 0.01
   maxClampIters: 12
   singularPivotEps: 1e-10
+  positiveMaxTorque: {x: 0, y: 0, z: 0}
+  negitiveMaxTorque: {x: 0, y: 0, z: 0}
 --- !u!114 &543562736
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2376,9 +2378,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &691664135
 GameObject:
   m_ObjectHideFlags: 0
@@ -2600,9 +2602,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &896832598
 GameObject:
   m_ObjectHideFlags: 0
@@ -2648,9 +2650,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &961967903
 GameObject:
   m_ObjectHideFlags: 0
@@ -2873,9 +2875,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &999778875
 GameObject:
   m_ObjectHideFlags: 0
@@ -3417,9 +3419,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1213596839
 GameObject:
   m_ObjectHideFlags: 0
@@ -3696,9 +3698,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1281760670
 GameObject:
   m_ObjectHideFlags: 0
@@ -3944,9 +3946,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1418977171
 GameObject:
   m_ObjectHideFlags: 0
@@ -4188,9 +4190,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1442273978
 GameObject:
   m_ObjectHideFlags: 0
@@ -4508,9 +4510,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1559810413
 GameObject:
   m_ObjectHideFlags: 0
@@ -4556,9 +4558,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1576488637
 GameObject:
   m_ObjectHideFlags: 0
@@ -4729,9 +4731,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1657516949
 GameObject:
   m_ObjectHideFlags: 0
@@ -5163,9 +5165,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1908589405
 GameObject:
   m_ObjectHideFlags: 0
@@ -5211,9 +5213,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &1941404331
 GameObject:
   m_ObjectHideFlags: 0
@@ -5289,9 +5291,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  maxThrust: 1000
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  maxThrust: 100
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &2055606228
 GameObject:
   m_ObjectHideFlags: 0
@@ -6704,8 +6706,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938746877776386
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -16231,8 +16233,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938746925265202
 Transform:
   m_ObjectHideFlags: 0
@@ -21052,8 +21054,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938747147304322
 Transform:
   m_ObjectHideFlags: 0
@@ -21167,8 +21169,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938747205151786
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -26165,8 +26167,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938747388114220
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -31101,8 +31103,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938747438431810
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -40961,8 +40963,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938747618885652
 Transform:
   m_ObjectHideFlags: 0
@@ -45982,8 +45984,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938747768753006
 Transform:
   m_ObjectHideFlags: 0
@@ -46357,8 +46359,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!1 &877938748233693776
 GameObject:
   m_ObjectHideFlags: 0
@@ -51160,8 +51162,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938748395548966
 Transform:
   m_ObjectHideFlags: 0
@@ -56021,8 +56023,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938748422055004
 Transform:
   m_ObjectHideFlags: 0
@@ -56147,6 +56149,8 @@ MonoBehaviour:
   dampingLambda: 0.01
   maxClampIters: 12
   singularPivotEps: 1e-10
+  positiveMaxTorque: {x: 0, y: 0, z: 0}
+  negitiveMaxTorque: {x: 0, y: 0, z: 0}
 --- !u!114 &877938748439235086
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -56485,8 +56489,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938748573693134
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -66094,8 +66098,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938748626067078
 Transform:
   m_ObjectHideFlags: 0
@@ -70934,8 +70938,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &877938748677503390
 Transform:
   m_ObjectHideFlags: 0
@@ -71030,8 +71034,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938748707863252
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -75851,8 +75855,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!199 &877938748749705358
 ParticleSystemRenderer:
   serializedVersion: 6
@@ -89500,8 +89504,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697182447532
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89516,8 +89520,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697291597268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89532,8 +89536,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697375712072
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89548,8 +89552,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697730934022
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89564,8 +89568,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697857994376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89580,8 +89584,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187697873907815
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89596,8 +89600,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187698069357918
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89612,8 +89616,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187698473859674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89628,8 +89632,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187698550950413
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89644,8 +89648,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!114 &6233187699024952066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -89660,8 +89664,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &6475295046380849840
 Transform:
   m_ObjectHideFlags: 0
@@ -89691,8 +89695,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   throttle: 0
   maxThrust: 0
-  posBody: {x: 0, y: 0, z: 0}
-  dirBody: {x: 0, y: 0, z: 0}
+  position: {x: 0, y: 0, z: 0}
+  direction: {x: 0, y: 0, z: 0}
 --- !u!4 &6725045034090194680
 Transform:
   m_ObjectHideFlags: 0

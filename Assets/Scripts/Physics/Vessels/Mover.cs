@@ -20,56 +20,41 @@ namespace Decel
         private Vector3 lastVelocity;
 
         public List<Thruster> thrusters = new List<Thruster>();
-        public float forceWeight = 1;      // e.g. 1.0
-        public float torqueWeight = 3;     // e.g. 3.0 (prioritize aim/attitude)
-        public float dampingLambda = 1e-2f;    // e.g. 1e-3 to 1e-1 (bigger = more stable, less accurate)
-        public int maxClampIters = 12;      // e.g. 12
-        public float singularPivotEps = 1e-10f; // e.g. 1e-8
+        public float forceWeight = 1;
+        public float torqueWeight = 3;
+        public float dampingLambda = 1e-2f; // bigger is more stable, less accurate
+        public int maxClampIters = 12;
+        public float singularPivotEps = 1e-10f;
+        public Vector3 positiveMaxTorque;
+        public Vector3 negitiveMaxTorque;
         private float thrusterOcclusionDistance;
-        //     private Vector3 lastPositionError;
-        //     private Vector3 targetVector;
-        //     private Vector3 interceptVector;
-        //     private float timeToHit;
-        //     private float maxAcceleration;
-        //     private float t;
-
         // Only track scaled bodies of main thrusters and if sensors the only update based on main engines
 
         private Body body;
         private Rigidbody rb;
-        private Transform cameraTransform;
-        public Vector3 pos;
-        public Vector3 neg;
 
         private void Start()
         {
             body = GetComponent<Body>();
             rb = body.rb;
-            cameraTransform = Camera.main.transform;
             targetRotation = transform.rotation;
 
             thrusters = GetComponentsInChildren<Thruster>().ToList();
 
-            // If your thruster positions are stored in local space NOT relative to COM,
-            // you must subtract rb.centerOfMass (local) each frame:
-            Vector3 comLocal = rb.centerOfMass;
-            pos = Vector3.zero; // +axis capability
-            neg = Vector3.zero; // -axis capability (stored as positive magnitudes)
+            positiveMaxTorque = Vector3.zero;
+            negitiveMaxTorque = Vector3.zero;
             for (int i = 0; i < thrusters.Count; i++)
             {
                 var t = thrusters[i];
-                // If already relative-to-COM, remove this line.
-                t.posBody = transform.InverseTransformPoint(t.transform.position) - comLocal;
-                t.dirBody = transform.InverseTransformDirection(-t.transform.forward).normalized;
+                t.position = transform.InverseTransformPoint(t.transform.position) - rb.centerOfMass;
+                t.direction = transform.InverseTransformDirection(-t.transform.forward).normalized;
 
-                // IMPORTANT: dirBody must be THRUST direction, not plume direction.
-                // If plume is +forward, thrust dirBody should already be -forward.
-                Vector3 f = t.dirBody.normalized * t.maxThrust;   // N at u=1
-                Vector3 tau = Vector3.Cross(t.posBody, f);        // N*m at u=1
+                Vector3 force = t.direction.normalized * t.maxThrust;
+                Vector3 torque = Vector3.Cross(t.position, force);
 
-                if (tau.x >= 0f) pos.x += tau.x; else neg.x += -tau.x;
-                if (tau.y >= 0f) pos.y += tau.y; else neg.y += -tau.y;
-                if (tau.z >= 0f) pos.z += tau.z; else neg.z += -tau.z;
+                if (torque.x >= 0f) positiveMaxTorque.x += torque.x; else negitiveMaxTorque.x += -torque.x;
+                if (torque.y >= 0f) positiveMaxTorque.y += torque.y; else negitiveMaxTorque.y += -torque.y;
+                if (torque.z >= 0f) positiveMaxTorque.z += torque.z; else negitiveMaxTorque.z += -torque.z;
             }
         }
 
@@ -79,72 +64,208 @@ namespace Decel
 
             if (thrusters.Count == 0) return;
 
-            torque = transform.InverseTransformDirection(RotationController(3, 1, neg, pos, 10f, 1f));
-            force = transform.InverseTransformDirection(PositionController());
+            torque = RotationController(1f, 1f, positiveMaxTorque, negitiveMaxTorque, 100f, 0);
+            //force = transform.InverseTransformDirection(PositionController());
 
             //rb.AddTorque(torque, ForceMode.Force);
             //body.AddForce(transform.TransformVector(force));
 
             var throttles = new float[thrusters.Count];
-            Allocate(force, torque, throttles, forceWeight, torqueWeight, dampingLambda, maxClampIters, singularPivotEps);
+            Allocate(force, transform.InverseTransformDirection(torque), throttles, forceWeight, torqueWeight, dampingLambda, maxClampIters, singularPivotEps);
 
             for (int i = 0; i < thrusters.Count; i++)
             {
                 thrusters[i].throttle = throttles[i];
                 var t = thrusters[i];
-                Vector3 fBody = t.dirBody * (t.maxThrust * t.throttle);
+                Vector3 fBody = t.direction * (t.maxThrust * t.throttle);
                 Vector3 fWorld = transform.TransformDirection(fBody);
-                // thruster pos in local: COM-relative (t.posBody) -> world
-                Vector3 pWorld = transform.TransformPoint(t.posBody + rb.centerOfMass);
+                Vector3 pWorld = transform.TransformPoint(t.position + rb.centerOfMass);
                 rb.AddForceAtPosition(fWorld, pWorld, ForceMode.Force);
             }
         }
 
-        private Vector3 RotationController(float frequency, float damping, Vector3 negmaxTorque, Vector3 posmaxTorque, float minTorque, float maxOmegaCoast = Mathf.Infinity)
+        private Vector3 RotationController(
+           float frequency,
+           float damping,
+           Vector3 maxTorquePosLocal,   // (+) local limits, positive magnitudes (Tx+,Ty+,Tz+)
+           Vector3 maxTorqueNegLocal,   // (-) local limits, positive magnitudes (Tx-,Ty-,Tz-)
+           float maxOmegaCoast,         // rad/s, scalar limit on |ω|
+           float minTorque              // N*m, deadband on |τ|
+       )
         {
-            // Multiply a world-space angular acceleration by the rigidbody's WORLD inertia tensor
-            // to get the required world-space torque: tau = I_world * alpha_world
-            Vector3 WorldInertiaMul(Vector3 alphaWorld)
+            // --- Local helpers (kept inside one function) ---
+            Vector3 QuaternionToRotationVector(Quaternion q)
             {
-                // Inertia tensor is diagonal in the "inertia frame" defined by (rb.rotation * rb.inertiaTensorRotation)
-                Quaternion inertiaWorld = rb.rotation * rb.inertiaTensorRotation;
-                // Move alpha into inertia frame, scale by diagonal inertia, move back
-                Vector3 aInertia = Quaternion.Inverse(inertiaWorld) * alphaWorld;
-                Vector3 IaInertia = new Vector3(aInertia.x * rb.inertiaTensor.x, aInertia.y * rb.inertiaTensor.y, aInertia.z * rb.inertiaTensor.z);
-                return inertiaWorld * IaInertia;
+                // Normalize if needed
+                float n = Mathf.Sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+                if (Mathf.Abs(n - 1f) > 1e-3f && n > 1e-9f)
+                {
+                    float inv = 1f / n;
+                    q.x *= inv; q.y *= inv; q.z *= inv; q.w *= inv;
+                }
+
+                // Enforce shortest arc for continuity
+                if (q.w < 0f)
+                {
+                    q.x = -q.x; q.y = -q.y; q.z = -q.z; q.w = -q.w;
+                }
+
+                Vector3 v = new Vector3(q.x, q.y, q.z);
+                float vMag = v.magnitude;
+
+                // angle = 2*atan2(|v|, w)
+                float angle = 2f * Mathf.Atan2(vMag, Mathf.Max(q.w, 1e-12f));
+
+                // Small-angle: rotVec ≈ 2*v
+                if (vMag < 1e-9f)
+                    return 2f * v;
+
+                return (v / vMag) * angle; // axis * angle (radians)
             }
 
+            Vector3 MultiplyWorldInertia(Vector3 vWorld)
+            {
+                // I_world * v using inertiaTensor (diag) and inertiaTensorRotation (principal axes)
+                Quaternion q = rb.rotation * rb.inertiaTensorRotation; // world <- principal inertia frame
+                Vector3 vP = Quaternion.Inverse(q) * vWorld;           // to principal
+                Vector3 IvP = Vector3.Scale(vP, rb.inertiaTensor);     // diag(I)*v
+                return q * IvP;                                        // back to world
+            }
+
+            float EffectiveInertiaAboutWorldAxis(Vector3 axisWorldUnit)
+            {
+                Vector3 Iaxis = MultiplyWorldInertia(axisWorldUnit);
+                return Vector3.Dot(axisWorldUnit, Iaxis);
+            }
+
+            float MaxTorqueProjectionAlongWorldDir(Vector3 dirWorldUnit)
+            {
+                // Max dot(τ_world, dir_world) given τ_local in [-neg, +pos] per component.
+                Vector3 dLocal = rb.transform.InverseTransformDirection(dirWorldUnit);
+
+                float px = Mathf.Abs(dLocal.x) * (dLocal.x >= 0f ? maxTorquePosLocal.x : maxTorqueNegLocal.x);
+                float py = Mathf.Abs(dLocal.y) * (dLocal.y >= 0f ? maxTorquePosLocal.y : maxTorqueNegLocal.y);
+                float pz = Mathf.Abs(dLocal.z) * (dLocal.z >= 0f ? maxTorquePosLocal.z : maxTorqueNegLocal.z);
+
+                return px + py + pz;
+            }
+
+            float MaxBrakeTorqueAlongWorldDirFromThrusters(Vector3 dirWorldUnit)
+            {
+                float sum = 0f;
+                for (int i = 0; i < thrusters.Count; i++)
+                {
+                    var t = thrusters[i];
+
+                    // Full-throttle wrench in BODY
+                    Vector3 fBody = t.direction.normalized * t.maxThrust;
+                    Vector3 tauBody = Vector3.Cross(t.position, fBody);
+
+                    // Convert torque to WORLD
+                    Vector3 tauWorld = rb.transform.TransformDirection(tauBody);
+
+                    float proj = Vector3.Dot(tauWorld, dirWorldUnit);
+                    if (proj > 0f) sum += proj; // only fire thrusters that help this direction
+                }
+                return sum;
+            }
+
+
+            Vector3 FullTorqueInDirectionWorld(Vector3 desiredDirWorld)
+            {
+                // “Full send” inside local box to maximize projection along desiredDirWorld.
+                if (desiredDirWorld.sqrMagnitude < 1e-12f) return Vector3.zero;
+
+                Vector3 dWorld = desiredDirWorld.normalized;
+                Vector3 dLocal = rb.transform.InverseTransformDirection(dWorld);
+
+                Vector3 tauLocal = new Vector3(
+                    dLocal.x >= 0f ? maxTorquePosLocal.x : -maxTorqueNegLocal.x,
+                    dLocal.y >= 0f ? maxTorquePosLocal.y : -maxTorqueNegLocal.y,
+                    dLocal.z >= 0f ? maxTorquePosLocal.z : -maxTorqueNegLocal.z
+                );
+
+                return rb.transform.TransformDirection(tauLocal);
+            }
+
+            Vector3 ClampTorqueToLocalBox(Vector3 torqueWorld)
+            {
+                Vector3 tLocal = rb.transform.InverseTransformDirection(torqueWorld);
+
+                tLocal.x = Mathf.Clamp(tLocal.x, -maxTorqueNegLocal.x, maxTorquePosLocal.x);
+                tLocal.y = Mathf.Clamp(tLocal.y, -maxTorqueNegLocal.y, maxTorquePosLocal.y);
+                tLocal.z = Mathf.Clamp(tLocal.z, -maxTorqueNegLocal.z, maxTorquePosLocal.z);
+
+                return rb.transform.TransformDirection(tLocal);
+            }
+
+            // --- Controller proper ---
             float kp = frequency * frequency;
             float kd = 2f * damping * frequency;
-            Quaternion quaternionError = targetRotation * Quaternion.Inverse(rb.rotation);
-            if (quaternionError.w < 0f) { quaternionError = new Quaternion(-quaternionError.x, -quaternionError.y, -quaternionError.z, -quaternionError.w); }
 
-            // quaternion error to a rotation vector (axis * angle in radians)
-            quaternionError.ToAngleAxis(out float angleDeg, out Vector3 axis);
-            if (axis.sqrMagnitude < 1e-12f || angleDeg < 1e-6f) { return Vector3.zero; }
-            axis.Normalize();
-            var rotVec = axis * angleDeg * Mathf.Deg2Rad;
-            var omega = rb.angularVelocity;
-            var command = kp * rotVec - kd * omega;
+            // Error quaternion current -> target
+            Quaternion qErr = targetRotation * Quaternion.Inverse(rb.rotation);
 
-            // coast limiter
-            if (omega.magnitude > maxOmegaCoast && Vector3.Dot(command, omega) > 0f) { return Vector3.zero; }
+            // Rotation error as axis*angle (radians) in world space (dominant error axis)
+            Vector3 rotVecWorld = QuaternionToRotationVector(qErr);
+            float angleRad = rotVecWorld.magnitude;
 
-            // angular acceleration to torque using inertia tensor
-            Vector3 torque = WorldInertiaMul(command);
+            if (angleRad < 1e-6f)
+                return Vector3.zero;
 
-            torque.x = Mathf.Clamp(torque.x, -negmaxTorque.x, posmaxTorque.x);
-            torque.y = Mathf.Clamp(torque.y, -negmaxTorque.y, posmaxTorque.y);
-            torque.z = Mathf.Clamp(torque.z, -negmaxTorque.z, posmaxTorque.z);
+            Vector3 omegaWorld = rb.angularVelocity;
+            float omegaMag = omegaWorld.magnitude;
 
-            if (minTorque > 0f && torque.magnitude < minTorque) { return Vector3.zero; }
+            Vector3 omegaDir = (omegaMag > 1e-6f) ? (omegaWorld / omegaMag) : Vector3.zero;
+            Vector3 brakeDirWorld = (omegaMag > 1e-6f) ? (-omegaDir) : Vector3.zero;
 
-            return torque;
+            // how much of the error is along the direction we're actually rotating
+            float angleClosing = (omegaMag > 1e-6f) ? Mathf.Abs(Vector3.Dot(rotVecWorld, omegaDir)) : 0f;
+
+            // braking capability along brakeDirWorld
+            float I_brake = (omegaMag > 1e-6f) ? EffectiveInertiaAboutWorldAxis(omegaDir) : 1f;
+            float maxBrakeTorqueAlong = (brakeDirWorld == Vector3.zero) ? 0f
+                : MaxBrakeTorqueAlongWorldDirFromThrusters(brakeDirWorld);
+
+            float alphaMax = maxBrakeTorqueAlong / Mathf.Max(I_brake, 1e-6f);
+
+            // continuous-time stopping angle
+            float idealBrakeAngle = (omegaMag * omegaMag) / (2f * Mathf.Max(alphaMax, 1e-6f));
+
+            // discrete-time margin: you can "skip past" the window in one FixedUpdate
+            float dt = Time.fixedDeltaTime;
+            float stepMargin = omegaMag * dt;
+
+            Vector3 wantedTorqueWorld;
+
+            bool shouldCoast = false;
+
+            if (maxBrakeTorqueAlong > 0f && angleClosing <= idealBrakeAngle + stepMargin)
+            {
+                Debug.Log("full brake");
+                // request torque in the true max-brake direction
+                wantedTorqueWorld = brakeDirWorld * maxBrakeTorqueAlong;
+            }
+            else
+            {
+                Vector3 alphaCmdWorld = kp * rotVecWorld - kd * omegaWorld;
+
+                if (shouldCoast && Vector3.Dot(alphaCmdWorld, omegaWorld) > 0f)
+                    wantedTorqueWorld = Vector3.zero;
+                else
+                    wantedTorqueWorld = ClampTorqueToLocalBox(MultiplyWorldInertia(alphaCmdWorld));
+            }
+
+
+            if (wantedTorqueWorld.magnitude < minTorque)
+                return Vector3.zero;
+
+            return wantedTorqueWorld;
         }
 
         private Vector3 PositionController()
         {
-            return Vector3.forward * 100;
+            return transform.forward.normalized * 0;
 
             // float maxForce = 50f;
             // float minForce = 1f;
@@ -202,8 +323,8 @@ namespace Decel
             for (int i = 0; i < n; i++)
             {
                 var t = thrusters[i];
-                Vector3 f = t.dirBody.normalized * t.maxThrust;         // N
-                Vector3 tau = Vector3.Cross(t.posBody, f);              // N*m
+                Vector3 f = t.direction.normalized * t.maxThrust;         // N
+                Vector3 tau = Vector3.Cross(t.position, f);              // N*m
 
                 float[] c = new float[6];
                 c[0] = f.x * wf;
@@ -307,8 +428,8 @@ namespace Decel
             {
                 float u = Mathf.Clamp01(throttles[i]);
                 var t = thrusters[i];
-                Vector3 f = t.dirBody.normalized * (t.maxThrust * u);
-                Vector3 tau = Vector3.Cross(t.posBody, f);
+                Vector3 f = t.direction.normalized * (t.maxThrust * u);
+                Vector3 tau = Vector3.Cross(t.position, f);
                 F += f;
                 T += tau;
             }
