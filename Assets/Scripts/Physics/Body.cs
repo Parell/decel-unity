@@ -101,38 +101,37 @@ namespace Decel
         }
 #endif
 
-        public void AddForce(Vector3 force, ForceMode forceMode = ForceMode.Acceleration)
+        public void AddForce(Vector3 force)
         {
-            var acceleration = force / (float)bodyData.mass;
-            var timeScale = PhysicsManager.timeScale;
+            bodyData.acceleration += (Vector3d)force / bodyData.mass;
 
-            if (this == PhysicsManager.mainBody)
-            {
-                foreach (var body in PhysicsManager.bodies)
-                {
-                    if (body == PhysicsManager.mainBody) { continue; }
+            // if (this == PhysicsManager.mainBody)
+            // {
+            //     foreach (var body in PhysicsManager.bodies)
+            //     {
+            //         if (body == PhysicsManager.mainBody) { continue; }
 
-                    if (body.rb.isKinematic)
-                    {
-                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
-                    }
-                    else
-                    {
-                        body.rb.AddForce(-acceleration, forceMode);
-                    }
-                }
-            }
-            else
-            {
-                if (rb.isKinematic)
-                {
-                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
-                }
-                else
-                {
-                    rb.AddForce(acceleration, forceMode);
-                }
-            }
+            //         if (body.rb.isKinematic)
+            //         {
+            //             body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
+            //         }
+            //         else
+            //         {
+            //             body.rb.AddForce(-acceleration, forceMode);
+            //         }
+            //     }
+            // }
+            // else
+            // {
+            //     if (rb.isKinematic)
+            //     {
+            //         bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
+            //     }
+            //     else
+            //     {
+            //         rb.AddForce(acceleration, forceMode);
+            //     }
+            // }
         }
 
         public void Collisions(bool state)

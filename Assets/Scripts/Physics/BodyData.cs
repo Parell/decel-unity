@@ -7,6 +7,7 @@ namespace Decel
     {
         [HideInInspector] public int index;
         public double mass = 1;
+        public float size;
         public Vector3d position;
         public Vector3d velocity;
         public Vector3d acceleration;

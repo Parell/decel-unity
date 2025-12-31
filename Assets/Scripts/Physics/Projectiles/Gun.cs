@@ -241,7 +241,7 @@ namespace Decel
                 muzzleVelocity,
                 deviation);
 
-            body.AddForce((float)bulletBody.bodyData.mass * muzzleVelocity * -firePoint.forward, ForceMode.Impulse);
+            //body.AddForce((float)bulletBody.bodyData.mass * muzzleVelocity * -firePoint.forward);
 
             if (barrelVisuals.Count > 0)
             {

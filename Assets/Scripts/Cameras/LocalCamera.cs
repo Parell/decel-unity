@@ -116,11 +116,11 @@ namespace Decel
             currentDistance = Mathf.MoveTowards(currentDistance, wantedDistance, Time.unscaledDeltaTime * scrollSpeed * 2);
             Vector3 position = target.position + transform.TransformVector(offset) + (transform.rotation * new Vector3(0, 0, -currentDistance));
 
-            RaycastHit hit;
-            if (Physics.Linecast(target.position, position, out hit, pullLayerMask))
-            {
-                position = new Vector3(hit.point.x + hit.normal.x * 0.5f, hit.point.y + hit.normal.y * 0.5f, hit.point.z + hit.normal.z * 0.5f);
-            }
+            // RaycastHit hit;
+            // if (Physics.Linecast(target.position, position, out hit, pullLayerMask))
+            // {
+            //     position = new Vector3(hit.point.x + hit.normal.x * 0.5f, hit.point.y + hit.normal.y * 0.5f, hit.point.z + hit.normal.z * 0.5f);
+            // }
 
             transform.position = position;
         }

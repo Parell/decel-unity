@@ -8,7 +8,7 @@ namespace Decel
         public bool controlable = true;
         public bool control;
 
-        private float tapSpeed = 0.3f;
+        private float tapSpeed = 0.5f;
         private bool retrograde;
         private float lastTapTime;
         private bool isHolding;
@@ -39,7 +39,7 @@ namespace Decel
             mover = GetComponent<Mover>();
         }
 
-        private void FixedUpdate()
+        private void Update()
         {
             if (!controlable) { return; }
 
@@ -74,7 +74,8 @@ namespace Decel
                 relativePosition += relativeVelocity * Time.fixedDeltaTime;
 
                 float timeToCollision = relativePosition.sqrMagnitude / (relativeVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity));
-                weapon.turret.aimPosition = relativePosition + (relativeVelocity * timeToCollision * 1f);
+                //weapon.turret.aimPosition = relativePosition + (relativeVelocity * timeToCollision);
+                weapon.turret.aimPosition = relativePosition + timeToCollision * (relativeVelocity + timeToCollision * (Vector3)target.bodyData.acceleration);
 
                 if (weapon.turret.isAimed)
                 {
@@ -143,7 +144,7 @@ namespace Decel
                 float positionSqrMag = relativePosition.sqrMagnitude;
                 float velocitySqrMag = relativeVelocity.sqrMagnitude;
 
-                float timeToCollision = Mover.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, 30f);
+                float timeToCollision = PhysicsManager.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, 30f);
                 float timeScore = 1f - Mathf.Clamp01(timeToCollision / 30f);
 
                 float dot = Vector3.Dot(relativeVelocity, relativePosition);

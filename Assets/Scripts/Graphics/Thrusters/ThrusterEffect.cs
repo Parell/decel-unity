@@ -20,8 +20,16 @@ namespace Decel
             public int noiseSamples = 10;
         }
 
+        [SerializeField] private bool generateScaled = false;
         [Range(-1, 1)] public float throttle;
         [SerializeField] private Roots[] roots;
+        public float maxThrust;
+        public float uMin = 0;
+        public float uMax = 1;
+        public Vector3 position;
+        public Vector3 direction;
+        private Light lightSource;
+        private AudioSource audioSource;
 
         private struct RootData
         {
@@ -38,6 +46,8 @@ namespace Decel
 
         private void Start()
         {
+            lightSource = GetComponent<Light>();
+            audioSource = GetComponent<AudioSource>();
             BuildPlumes();
         }
 
@@ -66,7 +76,10 @@ namespace Decel
                 for (int i = 0; i < p.segmentMaterials.Length; i++)
                 {
                     var segGO = Instantiate(p.segmentPrefab, rootGO.transform);
-                    segGO.AddComponent<Scaled>();
+                    if (generateScaled)
+                    {
+                        segGO.AddComponent<Scaled>();
+                    }
                     segGO.name = $"Segment_{i}";
                     segGO.transform.localPosition = Vector3.zero;
                     segGO.transform.localRotation = Quaternion.identity;
@@ -123,7 +136,7 @@ namespace Decel
             if (!active) { return; }
 
             Vector3 origin = transform.position;
-            Vector3 dir = -transform.up; // adjust if needed for your thruster orientation
+            Vector3 dir = transform.forward; // adjust if needed for your thruster orientation
 
             for (int r = 0; r < rootData.Count; r++)
             {
@@ -154,7 +167,7 @@ namespace Decel
                 int segCount = rd.segments.Length;
                 float slope = (currentRadius.x - currentRadius.y) / Mathf.Max(1, segCount);
 
-                // root pose (organizational)
+                // root pose
                 rd.root.position = origin;
                 rd.root.rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
 
