@@ -17,7 +17,7 @@ namespace Decel
         [Space]
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Rigidbody rb;
-        [HideInInspector] public Transform scaledTransform;
+        public Transform scaledTransform;
 
         private const int ScaledLayer = 3;
         private static Transform scaledRoot;

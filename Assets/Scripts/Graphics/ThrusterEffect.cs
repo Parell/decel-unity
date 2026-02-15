@@ -20,7 +20,6 @@ namespace Decel
             public int noiseSamples = 10;
         }
 
-        [SerializeField] private bool generateScaled = false;
         [Range(-1, 1)] public float throttle;
         [SerializeField] private Roots[] roots;
         public float maxThrust;
@@ -53,11 +52,6 @@ namespace Decel
 
         private void BuildPlumes()
         {
-            if (generateScaled)
-            {
-                // Legacy toggle kept for prefab compatibility; scaling is now body-driven.
-            }
-
             foreach (var r in rootData)
             {
                 if (r.root) { DestroySafe(r.root.gameObject); }
@@ -153,7 +147,8 @@ namespace Decel
 
         private void Update()
         {
-            bool active = throttle != -1;
+            float safeThrottle = IsFinite(throttle) ? throttle : -1f;
+            bool active = safeThrottle != -1;
             for (int r = 0; r < rootData.Count; r++)
             {
                 var go = rootData[r].root.gameObject;
@@ -163,13 +158,15 @@ namespace Decel
 
             Vector3 origin = transform.position;
             Vector3 dir = transform.forward; // adjust if needed for your thruster orientation
+            if (!IsFinite(dir) || dir.sqrMagnitude <= Mathf.Epsilon) { dir = Vector3.forward; }
 
             for (int r = 0; r < rootData.Count; r++)
             {
                 var rd = rootData[r];
 
                 // noise (per-root)
-                var currentError = Vector3.Lerp(rd.p.minError, rd.p.maxError, throttle);
+                var currentError = Vector3.Lerp(rd.p.minError, rd.p.maxError, safeThrottle);
+                if (!IsFinite(currentError)) { currentError = Vector3.zero; }
 
                 if (rd.noise == rd.generatedNoise[rd.noiseIndex] * currentError)
                 {
@@ -182,10 +179,13 @@ namespace Decel
                     rd.generatedNoise[rd.noiseIndex] * currentError,
                     rd.p.errorSpeed * rd.generatedNoise.Length * Time.deltaTime
                 );
+                if (!IsFinite(rd.noise)) { rd.noise = Vector3.zero; }
 
                 // shape
-                var currentRadius = Vector2.Lerp(rd.p.minRadius, rd.p.maxRadius, throttle);
-                float currentLength = Mathf.Lerp(rd.p.length.x, rd.p.length.y, throttle);
+                var currentRadius = Vector2.Lerp(rd.p.minRadius, rd.p.maxRadius, safeThrottle);
+                float currentLength = Mathf.Lerp(rd.p.length.x, rd.p.length.y, safeThrottle);
+                if (!IsFinite(currentRadius)) { currentRadius = Vector2.zero; }
+                if (!IsFinite(currentLength)) { currentLength = 0f; }
 
                 currentRadius.x += rd.noise.x;
                 currentRadius.y += rd.noise.y;
@@ -208,11 +208,28 @@ namespace Decel
                     rd.segments[i].position = origin + dir * (i * step + rd.p.offset);
                     rd.segments[i].rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
 
-                    rd.segments[i].localScale = new Vector3(radiusAtI, segLen + rd.noise.z, radiusAtI);
+                    Vector3 nextScale = new Vector3(radiusAtI, segLen + rd.noise.z, radiusAtI);
+                    if (!IsFinite(nextScale)) { nextScale = Vector3.zero; }
+                    rd.segments[i].localScale = nextScale;
                 }
 
                 rootData[r] = rd;
             }
+        }
+
+        private static bool IsFinite(float v)
+        {
+            return !float.IsNaN(v) && !float.IsInfinity(v);
+        }
+
+        private static bool IsFinite(Vector2 v)
+        {
+            return IsFinite(v.x) && IsFinite(v.y);
+        }
+
+        private static bool IsFinite(Vector3 v)
+        {
+            return IsFinite(v.x) && IsFinite(v.y) && IsFinite(v.z);
         }
     }
 }
