@@ -165,29 +165,20 @@ namespace Decel
 
         private void Simulate(float fixedDeltaTime)
         {
-            var lastIndex = _bodies.Count - 1;
-            if (_mainBody.bodyData.index != lastIndex)
-            {
-                if (_mainBody.bodyData.index == lastIndex) return;
-                var tmp = _bodies[lastIndex];
-                _bodies[lastIndex] = _bodies[_mainBody.bodyData.index];
-                _bodies[_mainBody.bodyData.index] = tmp;
-                _bodies[_mainBody.bodyData.index].bodyData.index = _mainBody.bodyData.index;
-                _mainBody.bodyData.index = lastIndex;
-            }
-
             for (int i = 0; i < tightTimeScale; i++)
             {
                 _currentTime += fixedDeltaTime;
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
-                    _bodyData[j].acceleration += Acceleration(j, _bodyData[j].position);
+                    _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position);
                 }
+
+                var offsetAcceleration = _mainBody.bodyData.acceleration;
 
                 for (int k = 0; k < _bodies.Count; k++)
                 {
-                    _bodyData[k].acceleration -= _mainBody.bodyData.acceleration;
+                    _bodyData[k].acceleration -= offsetAcceleration;
 
                     if (_bodies[k].rb.isKinematic)
                     {

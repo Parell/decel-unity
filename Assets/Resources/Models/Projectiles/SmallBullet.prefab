@@ -95,9 +95,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   type: 3
   faction: 0
+  targetingCount: 0
+  missilesTargetingCount: 0
+  autoScaledVariant: 0
   bodyData:
     index: 0
     mass: 2
+    size: 0
     position:
       x: 0
       y: 0
@@ -112,20 +116,8 @@ MonoBehaviour:
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
     forceKinematic: 1
-  scaledTransform: {fileID: 0}
   rb: {fileID: 0}
-  keplerian:
-    parentBody: {fileID: 0}
-    a: 0
-    e: 0
-    w: 0
-    lAN: 0
-    i: 0
-    meanAnomaly: 0
-    eAnomaly: 0
-    trueAnomaly: 0
-    t: 0
-    sphereOfInfluence: 0
+  scaledTransform: {fileID: 0}
 --- !u!114 &872040399451420079
 MonoBehaviour:
   m_ObjectHideFlags: 0

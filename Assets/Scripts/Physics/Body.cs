@@ -12,12 +12,97 @@ namespace Decel
     {
         public BodyType type = BodyType.Temporary;
         public int faction = 0;
-        public int missilesTargetingCount;
         public int targetingCount;
+        public int missilesTargetingCount;
         [Space]
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Rigidbody rb;
         [HideInInspector] public Transform scaledTransform;
+
+        private const int ScaledLayer = 3;
+        private static Transform scaledRoot;
+
+        private void Awake()
+        {
+            if (rb == null) { rb = GetComponent<Rigidbody>(); }
+            EnsureScaledTransformExists();
+        }
+
+        private void OnEnable()
+        {
+            EnsureScaledTransformExists();
+
+            if (scaledTransform && !scaledTransform.gameObject.activeSelf)
+            {
+                scaledTransform.gameObject.SetActive(true);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (scaledTransform && scaledTransform.gameObject.activeSelf)
+            {
+                scaledTransform.gameObject.SetActive(false);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (scaledTransform == null) { return; }
+
+#if UNITY_EDITOR
+            if (!Application.isPlaying) { DestroyImmediate(scaledTransform.gameObject); }
+            else { Destroy(scaledTransform.gameObject); }
+#else
+            Destroy(scaledTransform.gameObject);
+#endif
+            scaledTransform = null;
+        }
+
+        public void EnsureScaledTransformExists()
+        {
+            if (scaledTransform != null)
+            {
+                if (scaledTransform.gameObject.layer != ScaledLayer)
+                {
+                    scaledTransform.gameObject.layer = ScaledLayer;
+                }
+
+                if (!string.Equals(scaledTransform.gameObject.name, gameObject.name, System.StringComparison.Ordinal))
+                {
+                    scaledTransform.gameObject.name = gameObject.name;
+                }
+                return;
+            }
+
+            var root = GetOrCreateScaledRoot();
+            scaledTransform = new GameObject(gameObject.name).transform;
+            scaledTransform.SetParent(root, false);
+            scaledTransform.localScale = Vector3.one;
+            scaledTransform.gameObject.layer = ScaledLayer;
+            scaledTransform.SetPositionAndRotation(transform.position * Constant.INVERSE_SCALE, transform.rotation);
+        }
+
+        private void OnValidate()
+        {
+            // Avoid mutating hierarchy/layers during OnValidate.
+            if (rb == null) { rb = GetComponent<Rigidbody>(); }
+        }
+
+        private static Transform GetOrCreateScaledRoot()
+        {
+            if (scaledRoot != null) { return scaledRoot; }
+
+            var existing = GameObject.Find("Scaled");
+            if (existing == null)
+            {
+                existing = new GameObject("Scaled");
+                existing.layer = ScaledLayer;
+            }
+
+            scaledRoot = existing.transform;
+            return scaledRoot;
+        }
 
 #if UNITY_EDITOR
         //public Keplerian keplerian;
@@ -27,29 +112,6 @@ namespace Decel
         private Vector3 lastScaledTransfromPostion;
         private Quaternion lastTransformRotation;
         private Quaternion lastScaledTransfromRotation;
-
-        private void OnEnable()
-        {
-            if (scaledTransform && (enabled || gameObject.activeSelf))
-            {
-                scaledTransform.gameObject.SetActive(true);
-            }
-            if (scaledTransform == null)
-            {
-                scaledTransform = new GameObject(gameObject.name).transform;
-                scaledTransform.parent = GameObject.Find("Scaled").transform;
-                scaledTransform.localScale = Vector3.one;
-                scaledTransform.gameObject.layer = 3;
-            }
-        }
-
-        private void OnDisable()
-        {
-            if (scaledTransform && (!enabled || !gameObject.activeSelf))
-            {
-                scaledTransform.gameObject.SetActive(false);
-            }
-        }
 
         private void Update()
         {
@@ -96,42 +158,45 @@ namespace Decel
 
             if (scaledTransform != null)
             {
-                scaledTransform.gameObject.name = gameObject.name;
+                if (!string.Equals(scaledTransform.gameObject.name, gameObject.name, System.StringComparison.Ordinal))
+                {
+                    scaledTransform.gameObject.name = gameObject.name;
+                }
             }
         }
 #endif
 
         public void AddForce(Vector3 force)
         {
-            bodyData.acceleration += (Vector3d)force / bodyData.mass;
+            var acceleration = (Vector3)((Vector3d)force / rb.mass);
 
-            // if (this == PhysicsManager.mainBody)
-            // {
-            //     foreach (var body in PhysicsManager.bodies)
-            //     {
-            //         if (body == PhysicsManager.mainBody) { continue; }
+            if (this == PhysicsManager.mainBody)
+            {
+                foreach (var body in PhysicsManager.bodies)
+                {
+                    if (body == PhysicsManager.mainBody) { continue; }
 
-            //         if (body.rb.isKinematic)
-            //         {
-            //             body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
-            //         }
-            //         else
-            //         {
-            //             body.rb.AddForce(-acceleration, forceMode);
-            //         }
-            //     }
-            // }
-            // else
-            // {
-            //     if (rb.isKinematic)
-            //     {
-            //         bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * timeScale;
-            //     }
-            //     else
-            //     {
-            //         rb.AddForce(acceleration, forceMode);
-            //     }
-            // }
+                    if (body.rb.isKinematic)
+                    {
+                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * 1;
+                    }
+                    else
+                    {
+                        body.rb.AddForce(-acceleration, ForceMode.Acceleration);
+                    }
+                }
+            }
+            else
+            {
+                if (rb.isKinematic)
+                {
+                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * 1;
+                }
+                else
+                {
+                    rb.AddForce(acceleration, ForceMode.Acceleration);
+                }
+            }
         }
 
         public void Collisions(bool state)

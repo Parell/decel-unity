@@ -148,9 +148,9 @@ namespace Decel
 
             ConfigData configData;
             configData.resolution = resolutionIndex;
-            configData.framerate = 6000;
+            configData.framerate = 10000;
             configData.fullscreen = true;
-            configData.vsync = true;
+            configData.vsync = false;
             configData.colorBlind = 0;
             configData.colorBlindDiffrence = false;
             configData.colorBlindSeverity = 0.5f;
@@ -160,7 +160,7 @@ namespace Decel
             FileManager.Save(path, configData);
         }
 
-        private void LoadConfig()
+        public void LoadConfig()
         {
             ConfigData configData = FileManager.Load<ConfigData>(path);
 
@@ -198,7 +198,7 @@ namespace Decel
         {
             ConfigData configData;
             configData.resolution = resolutionDropdown.value;
-            configData.framerate = 6000;
+            configData.framerate = 10000;
             configData.fullscreen = fullscreenToggle.isOn;
             configData.vsync = vsyncToggle.isOn;
             configData.colorBlind = colorBlindDropdown.value;

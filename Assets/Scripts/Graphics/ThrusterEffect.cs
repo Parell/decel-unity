@@ -53,9 +53,14 @@ namespace Decel
 
         private void BuildPlumes()
         {
+            if (generateScaled)
+            {
+                // Legacy toggle kept for prefab compatibility; scaling is now body-driven.
+            }
+
             foreach (var r in rootData)
             {
-                if (r.root) { Destroy(r.root.gameObject); }
+                if (r.root) { DestroySafe(r.root.gameObject); }
             }
             rootData.Clear();
 
@@ -70,16 +75,13 @@ namespace Decel
                 rootGO.transform.SetParent(transform, false);
                 rootGO.transform.localPosition = Vector3.zero;
                 rootGO.transform.localRotation = Quaternion.identity;
+                rootGO.AddComponent<ScaledDynamicRoot>();
 
                 var segs = new Transform[p.segmentMaterials.Length];
 
                 for (int i = 0; i < p.segmentMaterials.Length; i++)
                 {
                     var segGO = Instantiate(p.segmentPrefab, rootGO.transform);
-                    if (generateScaled)
-                    {
-                        segGO.AddComponent<Scaled>();
-                    }
                     segGO.name = $"Segment_{i}";
                     segGO.transform.localPosition = Vector3.zero;
                     segGO.transform.localRotation = Quaternion.identity;
@@ -108,6 +110,30 @@ namespace Decel
 
                 BuildNoise(ref rd);
                 rootData.Add(rd);
+            }
+
+            NotifyScaledVariantDirty();
+        }
+
+        private static void DestroySafe(Object obj)
+        {
+            if (obj == null) { return; }
+#if UNITY_EDITOR
+            if (!Application.isPlaying) { Object.DestroyImmediate(obj); }
+            else { Object.Destroy(obj); }
+#else
+            Object.Destroy(obj);
+#endif
+        }
+
+        private void NotifyScaledVariantDirty()
+        {
+            var body = GetComponentInParent<Body>();
+            if (body == null) { return; }
+
+            if (body.TryGetComponent(out Scaled scaledVariantAuto))
+            {
+                scaledVariantAuto.MarkHierarchyDirty();
             }
         }
 

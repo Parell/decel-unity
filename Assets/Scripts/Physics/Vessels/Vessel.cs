@@ -5,8 +5,41 @@ namespace Decel
 {
     public class Vessel : MonoBehaviour
     {
+        public enum VesselStates { None, Idle, Engage, Retreat, Ram }
+
+        // High-level AI maneuver modes (tactical layer)
+        private enum AiManeuver { Idle, OffsetIntercept, Shadow, RetreatToEngage, CloseUnderSaturation }
+
         public bool controlable = true;
         public bool control;
+        public VesselStates state;
+        [SerializeField] private WeaponData[] weapons;
+        [SerializeField] private float effectiveRange = 1000;
+        [SerializeField] private float closingSpeed = 10;
+        [SerializeField] private float closingOffset = 100;
+        [SerializeField] private int missileEvadeThreshold = 1;
+        [SerializeField] private int missileAmmoEvadeThreshold = 3;
+        [SerializeField] private int enemiesTargetingThreshold = 2;
+        [SerializeField] private float evaluationInterval = 1;
+        private float nextEvaluationTime;
+
+        [Header("AI Maneuver Tuning")]
+        [SerializeField] private float desiredRangeMultiplier = 1.2f;          // Shadow band center
+        [SerializeField] private float commitRangeMultiplier = 0.9f;           // Start retreat / close logic inside this
+        [SerializeField] private float retreatRangeMultiplier = 1.4f;          // Open to this before re-committing
+        [SerializeField] private float farEngageMultiplier = 1.8f;             // Start intercept outside this
+        [SerializeField] private float offsetFractionOfRange = 0.15f;          // Lateral offset for intercept
+        [SerializeField] private float offsetMin = 50f;
+        [SerializeField] private float offsetMax = 3000f;
+        [SerializeField] private float maneuverMinHoldTime = 1.5f;             // Avoid rapid switching
+        [SerializeField] private float commitScoreThreshold = 0.25f;           // Retreat->Intercept switch threshold
+        [SerializeField] private float saturationWindowMin = 0.8f;             // * effectiveRange
+        [SerializeField] private float saturationWindowMax = 1.6f;             // * effectiveRange
+
+        private AiManeuver maneuver = AiManeuver.Idle;
+        private float maneuverHoldUntil;
+        private float offsetSign = 1f;
+        private float nextOffsetFlipTime;
 
         private float tapSpeed = 0.5f;
         private bool retrograde;
@@ -14,23 +47,13 @@ namespace Decel
         private bool isHolding;
         private float holdTimer;
         private float holdTime = 0.5f;
-        //[HideInInspector] public bool fireLinearGun;
-        //[HideInInspector] public bool fireMissile;
 
-        public enum VesselStates { None, Idle, Move, Dock, Engage, Evade, Retreat, Ram }
-        public VesselStates state;
-
-        [SerializeField] private WeaponData[] weapons;
-
+        [SerializeField] private Body targetBody;
         [HideInInspector] public Body body;
         private Mover mover;
         private Transform cameraTransform;
-
-        private float nextEvaluationTime;
-        private float evaluationInterval = 1;
         private List<Body> friendlies = new List<Body>(10);
         private List<Body> enemies = new List<Body>(10);
-        private Body targetBody;
 
         private void Awake()
         {
@@ -74,8 +97,8 @@ namespace Decel
                 relativePosition += relativeVelocity * Time.fixedDeltaTime;
 
                 float timeToCollision = relativePosition.sqrMagnitude / (relativeVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity));
-                //weapon.turret.aimPosition = relativePosition + (relativeVelocity * timeToCollision);
-                weapon.turret.aimPosition = relativePosition + timeToCollision * (relativeVelocity + timeToCollision * (Vector3)target.bodyData.acceleration);
+                weapon.turret.aimPosition = relativePosition + (relativeVelocity * timeToCollision);
+                //weapon.turret.aimPosition = relativePosition + timeToCollision * (relativeVelocity + timeToCollision * (Vector3)target.bodyData.acceleration);
 
                 if (weapon.turret.isAimed)
                 {
@@ -111,19 +134,267 @@ namespace Decel
                     if (!targetBody)
                     {
                         state = VesselStates.Idle;
-                        //mover.mainEngine = 0;
-                        //mover.translation = Vector3.zero;
+                        mover.mainEngine = 0;
+                        mover.translation = Vector3.zero;
                         MissileScoreEvaluation();
                         return;
                     }
 
                     state = VesselStates.Ram;
-                    //mover.Ram(targetBody);
+                    mover.Ram(targetBody);
                 }
                 else if (body.type == BodyType.Vessel)
                 {
-                    // if health is low and has high acceleration compared to target with a high suicide weight then try RAM 
+                    // if (state == VesselStates.None) { return; }
+
+                    if (!targetBody)
+                    {
+                        maneuver = AiManeuver.Idle;
+                        state = VesselStates.Idle;
+                        mover.translation = Vector3.zero;
+                        mover.mainEngine = 0;
+                        return;
+                    }
+
+                    UpdateAIManeuver();
+                    ApplyAIManeuver();
                 }
+            }
+        }
+
+
+        // ----------------------------
+        // Tactical AI (simplified Expanse-like maneuvers)
+        // ----------------------------
+
+        private void UpdateAIManeuver()
+        {
+            // Flip offset occasionally so ships don't all pick the same side.
+            if (Time.time >= nextOffsetFlipTime)
+            {
+                nextOffsetFlipTime = Time.time + 3f + Random.value * 3f;
+                if (Random.value > 0.6f) { offsetSign *= -1f; }
+            }
+
+            Vector3 r = targetBody.rb.position - body.rb.position;
+            float range = r.magnitude;
+
+            float desiredRange = effectiveRange * desiredRangeMultiplier;
+            float commitRange = effectiveRange * commitRangeMultiplier;
+            float retreatRange = effectiveRange * retreatRangeMultiplier;
+            float farEngageRange = effectiveRange * farEngageMultiplier;
+
+            // Threat proxies (you can replace with real missile TTI / PDC pressure later)
+            bool missileThreat = body.missilesTargetingCount >= missileEvadeThreshold;
+            bool manyEnemiesTargeting = body.targetingCount >= enemiesTargetingThreshold;
+
+            // Very cheap "accel advantage" proxy:
+            // - if we are allowed to go to combat engine mode (2) we treat that as a temporary advantage.
+            // - optionally bias by target's current acceleration magnitude.
+            float targetAccelMag = 0f;
+            if (targetBody.bodyData.acceleration != Vector3d.zero) { targetAccelMag = (float)targetBody.bodyData.acceleration.magnitude; }
+            float selfAccelProxy = Mathf.Max(mover.maxAcceleration, 1e-3f);
+            float accelAdvantage = (selfAccelProxy - targetAccelMag) / selfAccelProxy; // ~[-inf..1]
+
+            // Commit score: positive means "we can safely switch from retreat to intercept"
+            float commitScore =
+                0.9f * accelAdvantage +
+                0.6f * Mathf.Clamp01((range - desiredRange) / Mathf.Max(desiredRange, 1f)) -
+                0.9f * (missileThreat ? 1f : 0f) -
+                0.4f * (manyEnemiesTargeting ? 1f : 0f);
+
+            // Hold current maneuver to avoid oscillation.
+            bool canSwitch = Time.time >= maneuverHoldUntil;
+
+            // Hard safety override: if missiles are tracking us, prioritize retreat-to-engage (buy time).
+            if (missileThreat)
+            {
+                if (maneuver != AiManeuver.RetreatToEngage && canSwitch)
+                {
+                    maneuver = AiManeuver.RetreatToEngage;
+                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                }
+                return;
+            }
+
+            // Inside commit range, don't sit still: either close-under-saturation or retreat-to-engage.
+            if (range <= commitRange)
+            {
+                if (!canSwitch) { return; }
+
+                // If we're being heavily targeted, open distance to reset geometry.
+                if (manyEnemiesTargeting)
+                {
+                    maneuver = AiManeuver.RetreatToEngage;
+                }
+                else
+                {
+                    maneuver = AiManeuver.CloseUnderSaturation;
+                }
+                maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                return;
+            }
+
+            // If we're retreating and have opened enough distance and conditions look good, re-commit.
+            if (maneuver == AiManeuver.RetreatToEngage)
+            {
+                if (range >= retreatRange && commitScore >= commitScoreThreshold && canSwitch)
+                {
+                    maneuver = AiManeuver.OffsetIntercept;
+                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                }
+                return;
+            }
+
+            // Far away: set up an offset intercept (when safe).
+            if (range >= farEngageRange)
+            {
+                if (maneuver != AiManeuver.OffsetIntercept && canSwitch)
+                {
+                    maneuver = AiManeuver.OffsetIntercept;
+                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                }
+                return;
+            }
+
+            // Mid-range: shadow (coast) unless we are in the saturation window.
+            float satMin = effectiveRange * saturationWindowMin;
+            float satMax = effectiveRange * saturationWindowMax;
+            if (range >= satMin && range <= satMax && manyEnemiesTargeting)
+            {
+                if (maneuver != AiManeuver.CloseUnderSaturation && canSwitch)
+                {
+                    maneuver = AiManeuver.CloseUnderSaturation;
+                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                }
+            }
+            else
+            {
+                if (maneuver != AiManeuver.Shadow && canSwitch)
+                {
+                    maneuver = AiManeuver.Shadow;
+                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                }
+            }
+        }
+
+        private void ApplyAIManeuver()
+        {
+            Vector3 r = targetBody.rb.position - body.rb.position;
+            float range = r.magnitude;
+            Vector3 line = (range > 1e-3f) ? (r / range) : transform.forward;
+
+            float offsetMag = Mathf.Clamp(range * offsetFractionOfRange, offsetMin, offsetMax);
+            Vector3 lateral = Vector3.Cross(line, transform.up).normalized * (offsetMag * offsetSign);
+
+            switch (maneuver)
+            {
+                case AiManeuver.OffsetIntercept:
+                    state = VesselStates.Engage;
+                    // Offset intercept: engage using a lateral bias so we don't drive straight up the target's nose.
+                    mover.Engage(targetBody, lateral);
+                    break;
+
+                case AiManeuver.CloseUnderSaturation:
+                    state = VesselStates.Engage;
+
+                    // "Close under saturation":
+                    // - Keep an offset, but reduce it so we still converge.
+                    // - While flipping/closing, you'd typically drip missiles to keep PDCs busy.
+                    //   Leave missile firing commented out as requested.
+
+                    Vector3 closeOffset = lateral * 0.35f;
+                    mover.Engage(targetBody, closeOffset);
+
+                    // if (/* has missiles */ && /* missiles are a good score */)
+                    // {
+                    //     // Fire 1-2 missiles every ~0.5-1.0s while in the saturation window.
+                    //     // Keep ammo logic here (commented) to maintain PDC/crew task saturation during commit.
+                    // }
+
+                    break;
+
+                case AiManeuver.RetreatToEngage:
+                    state = VesselStates.Retreat;
+                    ApplyRetreatToEngage(line);
+                    break;
+
+                case AiManeuver.Shadow:
+                    state = VesselStates.Idle;
+
+                    // Shadow/coast:
+                    // - Maintain pointing for weapons, but avoid big burns.
+                    mover.targetRotation = Quaternion.LookRotation(line, transform.up);
+                    mover.translation = Vector3.zero;
+                    mover.mainEngine = 0;
+                    break;
+
+                default:
+                    state = VesselStates.Idle;
+                    mover.translation = Vector3.zero;
+                    mover.mainEngine = 0;
+                    break;
+            }
+        }
+
+        private void ApplyRetreatToEngage(Vector3 lineToTarget)
+        {
+            // Retreat-to-engage:
+            // - Burn away to open distance and reset geometry.
+            // - Prefer sustained mode (1) unless heavily targeted, then use combat (2) to survive.
+
+            Vector3 dangerDirection = Vector3.zero;
+            int count = 0;
+
+            foreach (var candidate in PhysicsManager.bodies)
+            {
+                Vector3 rel = candidate.rb.worldCenterOfMass - body.rb.worldCenterOfMass;
+
+                bool filter = candidate.type == BodyType.Bullet
+                              || candidate.type == BodyType.Temporary
+                              || candidate == body;
+                if (filter) { continue; }
+
+                float weight = 1f;
+                if (candidate.type == BodyType.Vessel) { weight = 1f; }
+                if (candidate.type == BodyType.Missile) { weight = 0.5f; }
+                if (candidate.type == BodyType.Celestial) { weight = 1f; }
+                if (candidate.faction == body.faction) { weight *= -1f; }
+
+                weight /= Mathf.Max(rel.magnitude, 1f);
+
+                dangerDirection += rel * weight;
+                count++;
+            }
+
+            if (count > 0)
+            {
+                dangerDirection /= count;
+                dangerDirection.Normalize();
+            }
+            else
+            {
+                // Fall back to "away from target" if we can't build a danger field.
+                dangerDirection = -lineToTarget;
+            }
+
+            // Favor retreating roughly opposite the target line, but still respect the danger field.
+            Vector3 retreatDir = (-lineToTarget + (-dangerDirection)).normalized;
+
+            mover.targetRotation = Quaternion.LookRotation(retreatDir, transform.up);
+
+            float angle = Quaternion.Angle(mover.targetRotation, body.rb.rotation);
+            if (angle < 12f)
+            {
+                mover.translation = Vector3.forward * 1f;
+
+                // Rubber band: sustained burn by default; use combat mode when heavily targeted.
+                mover.mainEngine = (body.targetingCount >= enemiesTargetingThreshold) ? 2 : 1;
+            }
+            else
+            {
+                mover.translation = Vector3.zero;
+                mover.mainEngine = 0;
             }
         }
 
