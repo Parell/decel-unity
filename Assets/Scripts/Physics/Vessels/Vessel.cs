@@ -132,13 +132,6 @@ namespace Decel
         private void OnDisable() { CleanupTargetAssignments(); }
         private void OnDestroy() { CleanupTargetAssignments(); }
 
-        // public void ConfigureObjectiveAnchor(Transform anchor, float radius, float hardRadius)
-        // {
-        //     objectiveAnchor = anchor;
-        //     objectiveRadius = Mathf.Max(1f, radius);
-        //     objectiveHardRadius = Mathf.Max(objectiveRadius, hardRadius);
-        // }
-
         public void SetWeaponDisabled(int index, bool disabled)
         {
             if (index < 0) { return; }
@@ -245,7 +238,7 @@ namespace Decel
                     }
                 }
                 state = VesselStates.Ram;
-                mover.Ram(targetBody);
+                mover.Intercept(targetBody, Vector3.zero);
                 return;
             }
 
@@ -586,6 +579,7 @@ namespace Decel
 
         private bool IsWeaponUsable(WeaponData weapon) { return weapon != null && !weapon.disabled && weapon.gun != null; }
 
+        // pointless is in Mover.intercept
         private bool TryComputeInterceptAimPoint(Vector3 shooterPosition, Vector3 shooterVelocity, Vector3 shooterAcceleration, Body target, float projectileSpeed, float maxTime, out Vector3 aimPoint, out Vector3 aimDirection, out float interceptTime)
         {
             aimPoint = shooterPosition + transform.forward * 100f;
