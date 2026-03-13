@@ -22,7 +22,7 @@ namespace Decel
 
         private void OnEnable()
         {
-            ResolveReferences(allowMutation: true);
+            ResolveReferences();
             RegisterWithManager();
         }
 
@@ -30,7 +30,7 @@ namespace Decel
         {
             shadowTextureSize = Mathf.Max(32, shadowTextureSize);
             radius = Mathf.Max(0.001f, radius);
-            ResolveReferences(allowMutation: false);
+            ResolveReferences();
         }
 
         private void Update()
@@ -53,7 +53,7 @@ namespace Decel
 
         public bool TryGetShadowData(List<ShadowCasterManager.ShadowMeshProxy> output, out Vector3 anchorPosition, out float worldRadius, out int textureSize)
         {
-            ResolveReferences(allowMutation: false);
+            ResolveReferences();
 
             output.Clear();
             textureSize = GetShadowTextureSize();
@@ -72,7 +72,7 @@ namespace Decel
 
         public bool TryGetShadowBounds(out float worldRadius)
         {
-            ResolveReferences(allowMutation: false);
+            ResolveReferences();
             GetFallbackShadowBounds(out _, out worldRadius);
 
             if (useScaled && scaled != null && scaled.TryGetShadowBounds(out _))
@@ -83,16 +83,11 @@ namespace Decel
             return HasFallbackShadowSource();
         }
 
-        private void ResolveReferences(bool allowMutation)
+        private void ResolveReferences()
         {
             if (body == null) { body = GetComponent<Body>(); }
             if (scaled == null) { scaled = GetComponent<Scaled>(); }
-
-            if (body != null)
-            {
-                if (allowMutation && body.scaledTransform == null) { body.EnsureScaledTransformExists(); }
-                if (scaledTransform == null) { scaledTransform = body.scaledTransform; }
-            }
+            scaledTransform = body != null ? body.scaledTransform : null;
 
             EnsureShadowMaterialLoaded();
         }

@@ -4,21 +4,61 @@
 
 # TODO
 
-Tempature bar
-Enemies are locations load on distance
-Transparent pointers, missile tracks, queue the pointer manager add targets slow update rates 
-Audio alerts
-Railgun lock on hold, shoot on release, on hold left mouse button find target closest to screen center and track till release
-3 second trajectory prediction
+Improve vessel AI, for more physics based opperations
 
+Enemies are locations load on distance
+Mission intro sequence
+- pause simulation, zoom in on target to fram it, load in back ground text and effects, play music clip
+
+GPU based binarytree cubesphere
+
+Health debris system, radiator, core and body all seperate, based on distance to collider
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Moon like ablong planet
 Parts breaking particles
 General impact effect based on energy
 plasma explosion
-Health debris system, radiator, core and body all seperate, based on distance to collider
 Thermal damage decals
+Cleanup fringe reomve High
 
-AI race through hoops
-
+Audio alerts, collsion warning
+Noise increase on UIcamere based on distance to mainthrusters
 
 
 

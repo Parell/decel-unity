@@ -17,20 +17,39 @@ namespace Decel
         [Space]
         public BodyData bodyData = new BodyData();
         [HideInInspector] public Rigidbody rb;
-        public Transform scaledTransform;
 
         private const int ScaledLayer = 3;
-        private static Transform scaledRoot;
-
-        private void Awake()
-        {
-            if (rb == null) { rb = GetComponent<Rigidbody>(); }
-            EnsureScaledTransformExists();
-        }
+        public Transform scaledTransform;
 
         private void OnEnable()
         {
-            EnsureScaledTransformExists();
+            if (rb == null) { rb = GetComponent<Rigidbody>(); }
+
+            if (scaledTransform == null)
+            {
+                var root = GameObject.Find("Scaled");
+                if (root == null)
+                {
+                    root = new GameObject("Scaled");
+                    root.layer = ScaledLayer;
+                }
+
+                scaledTransform = new GameObject(gameObject.name).transform;
+                scaledTransform.SetParent(root.transform, false);
+                scaledTransform.localScale = Vector3.one;
+                scaledTransform.gameObject.layer = ScaledLayer;
+                scaledTransform.SetPositionAndRotation(transform.position * Constant.INVERSE_SCALE, transform.rotation);
+            }
+
+            if (scaledTransform.gameObject.layer != ScaledLayer)
+            {
+                scaledTransform.gameObject.layer = ScaledLayer;
+            }
+
+            if (!string.Equals(scaledTransform.gameObject.name, gameObject.name, System.StringComparison.Ordinal))
+            {
+                scaledTransform.gameObject.name = gameObject.name;
+            }
 
             if (scaledTransform && !scaledTransform.gameObject.activeSelf)
             {
@@ -44,64 +63,6 @@ namespace Decel
             {
                 scaledTransform.gameObject.SetActive(false);
             }
-        }
-
-        private void OnDestroy()
-        {
-            if (scaledTransform == null) { return; }
-
-#if UNITY_EDITOR
-            if (!Application.isPlaying) { DestroyImmediate(scaledTransform.gameObject); }
-            else { Destroy(scaledTransform.gameObject); }
-#else
-            Destroy(scaledTransform.gameObject);
-#endif
-            scaledTransform = null;
-        }
-
-        public void EnsureScaledTransformExists()
-        {
-            if (scaledTransform != null)
-            {
-                if (scaledTransform.gameObject.layer != ScaledLayer)
-                {
-                    scaledTransform.gameObject.layer = ScaledLayer;
-                }
-
-                if (!string.Equals(scaledTransform.gameObject.name, gameObject.name, System.StringComparison.Ordinal))
-                {
-                    scaledTransform.gameObject.name = gameObject.name;
-                }
-                return;
-            }
-
-            var root = GetOrCreateScaledRoot();
-            scaledTransform = new GameObject(gameObject.name).transform;
-            scaledTransform.SetParent(root, false);
-            scaledTransform.localScale = Vector3.one;
-            scaledTransform.gameObject.layer = ScaledLayer;
-            scaledTransform.SetPositionAndRotation(transform.position * Constant.INVERSE_SCALE, transform.rotation);
-        }
-
-        private void OnValidate()
-        {
-            // Avoid mutating hierarchy/layers during OnValidate.
-            if (rb == null) { rb = GetComponent<Rigidbody>(); }
-        }
-
-        private static Transform GetOrCreateScaledRoot()
-        {
-            if (scaledRoot != null) { return scaledRoot; }
-
-            var existing = GameObject.Find("Scaled");
-            if (existing == null)
-            {
-                existing = new GameObject("Scaled");
-                existing.layer = ScaledLayer;
-            }
-
-            scaledRoot = existing.transform;
-            return scaledRoot;
         }
 
 #if UNITY_EDITOR
@@ -165,6 +126,23 @@ namespace Decel
             }
         }
 #endif
+
+        // private void ApplyKinematicTorque(Vector3 worldTorque)
+        // {
+        //     if (body == null || rb == null) { return; }
+
+        //     Vector3 inertia = rb.inertiaTensor;
+        //     Quaternion inertiaWorldRotation = rb.rotation * rb.inertiaTensorRotation;
+        //     Vector3 localTorque = Quaternion.Inverse(inertiaWorldRotation) * worldTorque;
+        //     Vector3 localAngularAcceleration = new Vector3(
+        //         localTorque.x / Mathf.Max(1e-4f, inertia.x),
+        //         localTorque.y / Mathf.Max(1e-4f, inertia.y),
+        //         localTorque.z / Mathf.Max(1e-4f, inertia.z));
+        //     Vector3 worldAngularAcceleration = inertiaWorldRotation * localAngularAcceleration;
+        //     if (!IsFiniteVector(worldAngularAcceleration)) { return; }
+
+        //     body.bodyData.angularVelocity += worldAngularAcceleration * Time.fixedDeltaTime;
+        // }
 
         public void AddForce(Vector3 force)
         {

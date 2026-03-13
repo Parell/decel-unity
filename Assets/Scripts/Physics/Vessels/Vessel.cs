@@ -1,45 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Decel
 {
     public class Vessel : MonoBehaviour
     {
-        public enum VesselStates { None, Idle, Engage, Retreat, Ram }
-        public enum AiManeuver { Idle, OffsetIntercept, Shadow, RetreatToEngage, CloseUnderSaturation }
-        public enum AiRole { Anchor, Flanker, Support }
+        public enum VesselStates { None, Idle, Engage, Retreat, Ram, Intercept, Standoff, RetreatToEngage, PassThroughHold, ObjectiveReturn }
         private enum WeaponKind { Unknown, Kinetic, Missile }
-
-        private class FleetState
-        {
-            public readonly List<Vessel> members = new List<Vessel>(8);
-            public readonly Dictionary<Body, int> assignmentCounts = new Dictionary<Body, int>(16);
-            public readonly Dictionary<int, Body> vesselAssignments = new Dictionary<int, Body>(16);
-            public readonly Dictionary<int, AiRole> vesselRoles = new Dictionary<int, AiRole>(16);
-            public Body primaryTarget;
-            public float primaryTargetScore;
-            public float lockedUntil;
-            public float lastReplanTime;
-        }
-
-        private static readonly Dictionary<int, FleetState> fleetStates = new Dictionary<int, FleetState>(8);
 
         public bool controlable = true;
         public bool control;
         public VesselStates state;
 
-        [SerializeField] private WeaponData[] weapons;
+        [FormerlySerializedAs("weapons")]
+        [SerializeField] private WeaponData[] weaponsData;
+        [SerializeField] private WeaponData[] railgunWeaponsData;
         [SerializeField] private float effectiveRange = 1000f;
         [SerializeField] private float closingSpeed = 10f;
-        [SerializeField] private float closingOffset = 100f;
         [SerializeField] private int missileEvadeThreshold = 1;
         [SerializeField] private int missileAmmoEvadeThreshold = 3;
         [SerializeField] private int enemiesTargetingThreshold = 2;
         [SerializeField] private float evaluationInterval = 1f;
-        private float nextEvaluationTime;
 
         [Header("AI Maneuver Tuning")]
-        [SerializeField] private float desiredRangeMultiplier = 1.2f;
         [SerializeField] private float commitRangeMultiplier = 0.9f;
         [SerializeField] private float retreatRangeMultiplier = 1.4f;
         [SerializeField] private float farEngageMultiplier = 1.8f;
@@ -51,14 +35,33 @@ namespace Decel
         [SerializeField] private float saturationWindowMin = 0.8f;
         [SerializeField] private float saturationWindowMax = 1.6f;
 
-        [Header("Fleet Coordination")]
-        [SerializeField] private float fleetReplanInterval = 0.5f;
-        [SerializeField] private float fleetTargetLockTime = 2.0f;
-        [SerializeField] private float fleetSwitchMargin = 0.15f;
-        [SerializeField] private float anchorRatio = 0.5f;
-        [SerializeField] private float flankerRatio = 0.3f;
+        [Header("Predictive Area Control")]
+        [SerializeField] private float slowCraftCohesionRadius = 8000f;
+        [SerializeField] private float shortHorizonSec = 4f;
+        [SerializeField] private float longHorizonSec = 14f;
 
-        [Header("Kill Probability Scoring")]
+        [Header("Escort Cohesion")]
+        [SerializeField] private float escortBandMin = 1200f;
+        [SerializeField] private float escortBandMax = 9000f;
+        [SerializeField] private float escortWeight = 0.8f;
+        [SerializeField] private float commitSeparationFactor = 1.2f;
+
+        [Header("Local Cooperation")]
+        [SerializeField] private float engageCommitFraction = 0.45f;
+        [SerializeField] private float engageStaggerPeriod = 1.2f;
+        [SerializeField] private float engageStaggerWindow = 0.28f;
+        [SerializeField] private float pdcAssistRange = 1800f;
+        [SerializeField] private float pdcFireDelayThreshold = 0.2f;
+
+        [Header("Pass-By Hold")]
+        [SerializeField] private float lowAccelThreshold = 16f;
+        [SerializeField] private float highClosureThreshold = 120f;
+        [SerializeField] private float passTurnCostThreshold = 1.35f;
+        [SerializeField] private float passHoldMinTime = 2.5f;
+        [SerializeField] private float passHoldMaxTime = 6f;
+        [SerializeField] private float passReacquireDot = -0.2f;
+
+        [Header("Scoring")]
         [SerializeField] private float scoreTimeWeight = 0.30f;
         [SerializeField] private float scoreClosureWeight = 0.20f;
         [SerializeField] private float scoreVulnerabilityWeight = 0.20f;
@@ -67,6 +70,9 @@ namespace Decel
         [SerializeField] private float scoreOverkillPenalty = 0.15f;
         [SerializeField] private float scoreDistancePenalty = 0.10f;
         [SerializeField] private float targetValueWeight = 0.35f;
+        [SerializeField] private float scoreCraftPerformanceWeight = 0.18f;
+        [SerializeField] private float scorePdcOverlapWeight = 0.14f;
+        [SerializeField] private float scoreObjectivePenaltyWeight = 0.20f;
 
         [Header("Missile Doctrine")]
         [SerializeField] private float missileMinShotScore = 0.62f;
@@ -75,57 +81,134 @@ namespace Decel
         [SerializeField] private float missileStaggerStep = 0.15f;
         [SerializeField] private bool missileUseSatWindowOnly = true;
 
-        [SerializeField] private AiManeuver maneuver = AiManeuver.Idle;
-        [SerializeField] private AiRole fleetRole = AiRole.Support;
+        [Header("Dynamic Envelope (Debug)")]
+        [SerializeField] private float minUsableRange = 500f;
+        [SerializeField] private float preferredRange = 1000f;
+        [SerializeField] private float maxUsableRange = 2000f;
+
+        [SerializeField] private VesselStates maneuver = VesselStates.Idle;
+        [SerializeField] private Body targetBody;
+        [HideInInspector] public Body body;
+
+        private Mover mover;
+        private Transform cameraTransform;
+        private LocalCamera localCamera;
+        private float nextEvaluationTime;
         private float maneuverHoldUntil;
         private float offsetSign = 1f;
         private float nextOffsetFlipTime;
         private float missilePhaseOffset;
+        private float engagePhaseOffset;
         private float nextMissileBurstTime;
-        private bool fleetRegistered;
+        private float passHoldUntil;
+        private bool passHoldActive;
         private bool targetBodyCountedAsMissile;
 
         private float tapSpeed = 0.5f;
-        private bool retrograde;
+        public bool retrograde;
         private float lastTapTime;
         private bool isHolding;
         private float holdTimer;
         private float holdTime = 0.5f;
-
-        [SerializeField] private Body targetBody;
-        [HideInInspector] public Body body;
-        private Mover mover;
-        private Transform cameraTransform;
         private readonly List<Body> friendlies = new List<Body>(10);
         private readonly List<Body> enemies = new List<Body>(10);
-        private readonly List<Body> fleetEnemyBuffer = new List<Body>(16);
-        private readonly List<Vessel> fleetMemberBuffer = new List<Vessel>(8);
+        private readonly List<float> enabledWeaponRanges = new List<float>(16);
 
         private void Awake()
         {
             EnsureReferences();
-            CacheWeaponKinds();
-            missilePhaseOffset = Mathf.Abs(GetInstanceID() % 5) * missileStaggerStep;
+            UpdateWeaponEnvelope();
+            missilePhaseOffset = Mathf.Abs(GetInstanceID() % 7) * missileStaggerStep;
+            engagePhaseOffset = Mathf.Abs(GetInstanceID() % 11) * 0.07f;
             nextMissileBurstTime = Time.time + missilePhaseOffset;
         }
 
         private void OnEnable()
         {
             EnsureReferences();
-            CacheWeaponKinds();
-            RegisterFleetMember();
+            UpdateWeaponEnvelope();
         }
 
-        private void OnDisable()
+        private void OnDisable() { CleanupTargetAssignments(); }
+        private void OnDestroy() { CleanupTargetAssignments(); }
+
+        // public void ConfigureObjectiveAnchor(Transform anchor, float radius, float hardRadius)
+        // {
+        //     objectiveAnchor = anchor;
+        //     objectiveRadius = Mathf.Max(1f, radius);
+        //     objectiveHardRadius = Mathf.Max(objectiveRadius, hardRadius);
+        // }
+
+        public void SetWeaponDisabled(int index, bool disabled)
         {
-            CleanupTargetAssignments();
-            UnregisterFleetMember();
+            if (index < 0) { return; }
+            int standardCount = weaponsData != null ? weaponsData.Length : 0;
+            WeaponData weapon = null;
+            if (index < standardCount)
+            {
+                weapon = weaponsData[index];
+            }
+            else
+            {
+                int railgunIndex = index - standardCount;
+                if (railgunWeaponsData == null || railgunIndex < 0 || railgunIndex >= railgunWeaponsData.Length) { return; }
+                weapon = railgunWeaponsData[railgunIndex];
+            }
+            if (weapon == null) { return; }
+            weapon.disabled = disabled;
+            if (disabled) { SetWeaponTarget(weapon, null); }
+            UpdateWeaponEnvelope();
         }
 
-        private void OnDestroy()
+        public void SetWeaponDisabled(Gun gun, bool disabled)
         {
-            CleanupTargetAssignments();
-            UnregisterFleetMember();
+            if (gun == null) { return; }
+            if (weaponsData != null)
+            {
+                for (int i = 0; i < weaponsData.Length; i++)
+                {
+                    var weapon = weaponsData[i];
+                    if (weapon == null || weapon.gun != gun) { continue; }
+                    weapon.disabled = disabled;
+                    if (disabled) { SetWeaponTarget(weapon, null); }
+                }
+            }
+            if (railgunWeaponsData != null)
+            {
+                for (int i = 0; i < railgunWeaponsData.Length; i++)
+                {
+                    var weapon = railgunWeaponsData[i];
+                    if (weapon == null || weapon.gun != gun) { continue; }
+                    weapon.disabled = disabled;
+                    if (disabled) { SetWeaponTarget(weapon, null); }
+                }
+            }
+            UpdateWeaponEnvelope();
+        }
+
+        public void SetAllWeaponsDisabled(bool disabled)
+        {
+            if (weaponsData != null)
+            {
+                for (int i = 0; i < weaponsData.Length; i++)
+                {
+                    var weapon = weaponsData[i];
+                    if (weapon == null) { continue; }
+                    weapon.disabled = disabled;
+                    if (disabled) { SetWeaponTarget(weapon, null); }
+                }
+            }
+            if (railgunWeaponsData != null)
+            {
+                for (int i = 0; i < railgunWeaponsData.Length; i++)
+                {
+                    var weapon = railgunWeaponsData[i];
+                    if (weapon == null) { continue; }
+                    weapon.disabled = disabled;
+                    if (disabled) { SetWeaponTarget(weapon, null); }
+                }
+            }
+            UpdateWeaponEnvelope();
         }
 
         private void Update()
@@ -137,59 +220,43 @@ namespace Decel
             {
                 nextEvaluationTime = Time.time + evaluationInterval + (Random.value * 0.1f);
                 GatherContacts();
-
-                if (body && body.type == BodyType.Missile)
-                {
-                    MissileScoreEvaluation();
-                }
-
-                if (body && body.type == BodyType.Vessel && !control)
-                {
-                    EvaluateVesselTargetAndFleetPlan();
-                }
-
+                UpdateWeaponEnvelope();
+                if (body && body.type == BodyType.Missile) { MissileScoreEvaluation(); }
+                else if (body && body.type == BodyType.Vessel && !control) { EvaluateLocalVesselTarget(); }
                 WeaponScoreEvaluation();
             }
 
             UpdateWeaponAimingAndAutofire();
-
-            if (control)
-            {
-                MovementInputs();
-                return;
-            }
-
+            if (control) { MovementInputs(); return; }
             if (!body || !mover) { return; }
 
             if (body.type == BodyType.Missile)
             {
                 if (!IsValidEnemyTarget(targetBody))
                 {
-                    state = VesselStates.Idle;
-                    mover.mainEngine = 0;
-                    mover.translation = Vector3.zero;
+                    GatherContacts();
                     MissileScoreEvaluation();
-                    return;
+                    if (!IsValidEnemyTarget(targetBody))
+                    {
+                        state = VesselStates.Idle;
+                        mover.mainEngine = 0;
+                        mover.translation = Vector3.zero;
+                        return;
+                    }
                 }
-
                 state = VesselStates.Ram;
                 mover.Ram(targetBody);
                 return;
             }
 
             if (body.type != BodyType.Vessel) { return; }
-
-            if (!IsValidHullTarget(targetBody))
-            {
-                AssignPrimaryTarget(null, false);
-            }
+            if (!IsValidHullTarget(targetBody)) { AssignPrimaryTarget(null, false); }
 
             if (!targetBody)
             {
-                maneuver = AiManeuver.Idle;
+                maneuver = VesselStates.Idle;
                 state = VesselStates.Idle;
-                mover.translation = Vector3.zero;
-                mover.mainEngine = 0;
+                ApplyIdleAreaHold();
                 TryFireMissileWeapons();
                 return;
             }
@@ -201,60 +268,113 @@ namespace Decel
 
         private void EnsureReferences()
         {
-            if (!cameraTransform && Camera.main) { cameraTransform = Camera.main.transform; }
+            if (!cameraTransform && Camera.main)
+            {
+                cameraTransform = Camera.main.transform;
+            }
+            if (!localCamera && cameraTransform && cameraTransform.parent) { localCamera = cameraTransform.parent.GetComponent<LocalCamera>(); }
             if (!body) { body = GetComponent<Body>(); }
             if (!mover) { mover = GetComponent<Mover>(); }
         }
 
         private void GatherContacts()
         {
-            friendlies.Clear();
-            enemies.Clear();
+            friendlies.Clear(); enemies.Clear();
             if (!body || body.rb == null) { return; }
-
             float rangeSqr = PhysicsManager.physicsRange * PhysicsManager.physicsRange;
-
             foreach (var candidate in PhysicsManager.bodies)
             {
-                if (!candidate || candidate == body) { continue; }
-                if (candidate.faction == 0) { continue; }
+                if (!candidate || candidate == body || candidate.faction == 0) { continue; }
                 if (candidate.type == BodyType.Celestial || candidate.type == BodyType.Bullet || candidate.type == BodyType.Temporary) { continue; }
-
-                var relative = candidate.rb.position - body.rb.position;
-                if (relative.sqrMagnitude > rangeSqr) { continue; }
-
-                if (candidate.faction == body.faction) { friendlies.Add(candidate); }
-                else { enemies.Add(candidate); }
+                var rel = candidate.rb.position - body.rb.position;
+                if (rel.sqrMagnitude > rangeSqr) { continue; }
+                if (candidate.faction == body.faction) { friendlies.Add(candidate); } else { enemies.Add(candidate); }
             }
+        }
+
+        private void UpdateWeaponEnvelope()
+        {
+            enabledWeaponRanges.Clear();
+            bool hasMissile = false;
+            bool hasKinetic = false;
+            if (weaponsData != null)
+            {
+                for (int i = 0; i < weaponsData.Length; i++)
+                {
+                    var weapon = weaponsData[i];
+                    if (!IsWeaponUsable(weapon)) { continue; }
+                    enabledWeaponRanges.Add(GetWeaponRange(weapon));
+                    if (GetWeaponKind(weapon) == WeaponKind.Missile) { hasMissile = true; } else { hasKinetic = true; }
+                }
+            }
+            if (railgunWeaponsData != null)
+            {
+                for (int i = 0; i < railgunWeaponsData.Length; i++)
+                {
+                    var weapon = railgunWeaponsData[i];
+                    if (!IsWeaponUsable(weapon)) { continue; }
+                    enabledWeaponRanges.Add(GetWeaponRange(weapon));
+                    if (GetWeaponKind(weapon) == WeaponKind.Missile) { hasMissile = true; } else { hasKinetic = true; }
+                }
+            }
+            if (enabledWeaponRanges.Count == 0)
+            {
+                minUsableRange = Mathf.Max(50f, effectiveRange * 0.5f);
+                preferredRange = Mathf.Max(100f, effectiveRange);
+                maxUsableRange = Mathf.Max(preferredRange, effectiveRange * 1.6f);
+            }
+            else
+            {
+                enabledWeaponRanges.Sort();
+                minUsableRange = enabledWeaponRanges[0];
+                maxUsableRange = enabledWeaponRanges[enabledWeaponRanges.Count - 1];
+                preferredRange = enabledWeaponRanges[enabledWeaponRanges.Count / 2];
+                if (hasMissile && !hasKinetic) { preferredRange *= 1.25f; }
+                if (!hasMissile && maxUsableRange < Mathf.Max(100f, effectiveRange * 0.75f)) { preferredRange *= 0.85f; }
+            }
+            preferredRange = Mathf.Clamp(preferredRange, minUsableRange, maxUsableRange * 1.25f);
+        }
+
+        private void EvaluateLocalVesselTarget()
+        {
+            if (!body || body.type != BodyType.Vessel || body.faction == 0) { return; }
+            Body best = null;
+            float bestScore = float.NegativeInfinity;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                var e = enemies[i];
+                if (!IsValidHullTarget(e)) { continue; }
+                float s = ComputeTargetUtility(e, null);
+                if (s > bestScore) { bestScore = s; best = e; }
+            }
+            if (best && bestScore > 0.05f) { AssignPrimaryTarget(best, false); }
+            else { AssignPrimaryTarget(null, false); }
         }
 
         private void UpdateWeaponAimingAndAutofire()
         {
-            if (weapons == null || body == null) { return; }
-
-            for (int i = 0; i < weapons.Length; i++)
+            if (body == null) { return; }
+            if (weaponsData == null) { return; }
+            for (int i = 0; i < weaponsData.Length; i++)
             {
-                var weapon = weapons[i];
-                if (weapon == null || weapon.gun == null || !weapon.target) { continue; }
-                if (!IsValidEnemyTarget(weapon.target)) { SetWeaponTarget(weapon, null); continue; }
+                var weapon = weaponsData[i];
+                if (!IsWeaponUsable(weapon) || !weapon.target) { continue; }
+                if (!IsValidEnemyTarget(weapon.target) || !IsTargetWithinWeaponEnvelope(weapon, weapon.target, 1.1f)) { SetWeaponTarget(weapon, null); continue; }
 
                 var gun = weapon.gun;
-                var target = weapon.target;
-                var gunPosition = gun.transform.position;
-                var relativePosition = target.rb.position - gunPosition;
-                var relativeVelocity = target.rb.velocity - body.rb.GetPointVelocity(gunPosition);
-                relativePosition += relativeVelocity * Time.fixedDeltaTime;
-
-                float timeToCollision = relativePosition.sqrMagnitude / (relativeVelocity.sqrMagnitude + (gun.muzzleVelocity * gun.muzzleVelocity) + 1e-6f);
-                Vector3 aimPoint = relativePosition + (relativeVelocity * timeToCollision);
+                Vector3 gunPos = gun.transform.position;
+                Vector3 shooterVel = body.rb.GetPointVelocity(gunPos);
+                Vector3 shooterAccel = body ? (Vector3)body.bodyData.acceleration : Vector3.zero;
+                float maxLeadTime = GetWeaponRange(weapon) / Mathf.Max(1f, gun.muzzleVelocity);
+                if (!TryComputeInterceptAimPoint(gunPos, shooterVel, shooterAccel, weapon.target, gun.muzzleVelocity, maxLeadTime, out var aim, out _, out _))
+                {
+                    aim = weapon.target.rb.position;
+                }
 
                 if (weapon.turret)
                 {
-                    weapon.turret.aimPosition = aimPoint;
-                    if (weapon.turret.isAimed && GetWeaponKind(weapon) != WeaponKind.Missile)
-                    {
-                        gun.FireSingleShot();
-                    }
+                    weapon.turret.aimPosition = aim;
+                    if (weapon.turret.isAimed && GetWeaponKind(weapon) != WeaponKind.Missile) { gun.FireSingleShot(); }
                 }
                 else if (GetWeaponKind(weapon) != WeaponKind.Missile)
                 {
@@ -263,346 +383,16 @@ namespace Decel
             }
         }
 
-        private void EvaluateVesselTargetAndFleetPlan()
-        {
-            if (!body || body.type != BodyType.Vessel || body.faction == 0) { return; }
-
-            var fleet = GetFleetState(body.faction, true);
-            if (fleet == null) { return; }
-
-            PruneFleetMembers(fleet);
-            if (!fleet.members.Contains(this)) { fleet.members.Add(this); }
-
-            bool hasHullEnemy = false;
-            for (int i = 0; i < enemies.Count; i++)
-            {
-                if (enemies[i] && enemies[i].type == BodyType.Vessel)
-                {
-                    hasHullEnemy = true;
-                    break;
-                }
-            }
-
-            if (!hasHullEnemy)
-            {
-                fleet.vesselAssignments.Remove(GetInstanceID());
-                fleet.vesselRoles.Remove(GetInstanceID());
-                AssignPrimaryTarget(null, false);
-                fleetRole = AiRole.Support;
-                return;
-            }
-
-            if (IsFleetLeader(fleet) && Time.time >= fleet.lastReplanTime + fleetReplanInterval)
-            {
-                ReplanFleet(fleet);
-            }
-
-            int id = GetInstanceID();
-            if (fleet.vesselRoles.TryGetValue(id, out var plannedRole))
-            {
-                fleetRole = plannedRole;
-            }
-            else
-            {
-                fleetRole = AiRole.Support;
-            }
-
-            Body assignedTarget = null;
-            if (fleet.vesselAssignments.TryGetValue(id, out var plannedTarget))
-            {
-                assignedTarget = plannedTarget;
-            }
-
-            if (!IsValidHullTarget(assignedTarget))
-            {
-                assignedTarget = SelectBestHullTarget(enemies, fleet);
-            }
-
-            AssignPrimaryTarget(assignedTarget, false);
-        }
-
-        private void ReplanFleet(FleetState fleet)
-        {
-            fleet.lastReplanTime = Time.time;
-            PruneFleetMembers(fleet);
-            BuildEnemyVesselListForFaction(body.faction, fleetEnemyBuffer);
-
-            if (fleetEnemyBuffer.Count == 0 || fleet.members.Count == 0)
-            {
-                ClearFleetPlan(fleet);
-                return;
-            }
-
-            Body bestCandidate = null;
-            float bestCandidateScore = float.NegativeInfinity;
-            float currentPrimaryScore = float.NegativeInfinity;
-
-            for (int i = 0; i < fleetEnemyBuffer.Count; i++)
-            {
-                var enemy = fleetEnemyBuffer[i];
-                float aggregateScore = 0f;
-
-                for (int m = 0; m < fleet.members.Count; m++)
-                {
-                    var member = fleet.members[m];
-                    if (!member) { continue; }
-                    aggregateScore += Mathf.Max(0f, member.ComputeTargetUtility(enemy, null, 0));
-                }
-
-                if (enemy == fleet.primaryTarget)
-                {
-                    currentPrimaryScore = aggregateScore;
-                }
-
-                if (aggregateScore > bestCandidateScore)
-                {
-                    bestCandidateScore = aggregateScore;
-                    bestCandidate = enemy;
-                }
-            }
-
-            bool primaryValid = IsValidHullTargetForFaction(fleet.primaryTarget, body.faction);
-            bool locked = Time.time < fleet.lockedUntil;
-            bool switchAllowed = !locked;
-
-            if (!primaryValid)
-            {
-                fleet.primaryTarget = bestCandidate;
-                fleet.primaryTargetScore = bestCandidateScore;
-                fleet.lockedUntil = Time.time + fleetTargetLockTime;
-            }
-            else
-            {
-                float threshold = fleet.primaryTargetScore + fleetSwitchMargin;
-                bool challengerBetter = bestCandidate && bestCandidate != fleet.primaryTarget && bestCandidateScore > threshold;
-
-                if (switchAllowed && challengerBetter)
-                {
-                    fleet.primaryTarget = bestCandidate;
-                    fleet.primaryTargetScore = bestCandidateScore;
-                    fleet.lockedUntil = Time.time + fleetTargetLockTime;
-                }
-                else
-                {
-                    if (currentPrimaryScore > float.NegativeInfinity)
-                    {
-                        fleet.primaryTargetScore = currentPrimaryScore;
-                    }
-                }
-            }
-
-            fleet.assignmentCounts.Clear();
-            fleet.vesselAssignments.Clear();
-            fleet.vesselRoles.Clear();
-
-            fleetMemberBuffer.Clear();
-            for (int i = 0; i < fleet.members.Count; i++)
-            {
-                var member = fleet.members[i];
-                if (!member) { continue; }
-                fleetMemberBuffer.Add(member);
-            }
-
-            fleetMemberBuffer.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
-
-            int count = fleetMemberBuffer.Count;
-            int anchorCount = Mathf.Clamp(Mathf.RoundToInt(count * Mathf.Clamp01(anchorRatio)), 1, count);
-            int flankerCount = Mathf.Clamp(Mathf.RoundToInt(count * Mathf.Clamp01(flankerRatio)), 0, count - anchorCount);
-
-            for (int i = 0; i < count; i++)
-            {
-                var member = fleetMemberBuffer[i];
-                if (!member) { continue; }
-
-                AiRole role;
-                if (i < anchorCount) { role = AiRole.Anchor; }
-                else if (i < anchorCount + flankerCount) { role = AiRole.Flanker; }
-                else { role = AiRole.Support; }
-
-                int memberId = member.GetInstanceID();
-                fleet.vesselRoles[memberId] = role;
-
-                Body assigned = ChooseTargetForMember(member, role, fleet.primaryTarget, fleetEnemyBuffer, fleet.assignmentCounts);
-                fleet.vesselAssignments[memberId] = assigned;
-
-                if (assigned)
-                {
-                    if (!fleet.assignmentCounts.TryGetValue(assigned, out var assignments))
-                    {
-                        assignments = 0;
-                    }
-                    fleet.assignmentCounts[assigned] = assignments + 1;
-                }
-            }
-        }
-        private Body ChooseTargetForMember(Vessel member, AiRole role, Body primary, List<Body> candidates, Dictionary<Body, int> assignments)
-        {
-            if (!member || candidates.Count == 0) { return primary; }
-
-            Body bestTarget = primary;
-            float bestScore = float.NegativeInfinity;
-
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                var candidate = candidates[i];
-                if (!candidate) { continue; }
-
-                if (!assignments.TryGetValue(candidate, out var assignmentCount))
-                {
-                    assignmentCount = 0;
-                }
-
-                float score = member.ComputeTargetUtility(candidate, null, assignmentCount);
-                if (candidate == primary)
-                {
-                    if (role == AiRole.Anchor) { score += 0.25f; }
-                    else if (role == AiRole.Support) { score += 0.15f; }
-                    else { score += 0.08f; }
-                }
-                else
-                {
-                    if (role == AiRole.Anchor) { score -= 0.2f; }
-                }
-
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestTarget = candidate;
-                }
-            }
-
-            return bestTarget;
-        }
-
-        private void BuildEnemyVesselListForFaction(int faction, List<Body> buffer)
-        {
-            buffer.Clear();
-            if (!body || body.rb == null) { return; }
-
-            float rangeSqr = PhysicsManager.physicsRange * PhysicsManager.physicsRange;
-
-            foreach (var candidate in PhysicsManager.bodies)
-            {
-                if (!candidate || candidate == body) { continue; }
-                if (candidate.type != BodyType.Vessel) { continue; }
-                if (candidate.faction == 0 || candidate.faction == faction) { continue; }
-
-                var rel = candidate.rb.position - body.rb.position;
-                if (rel.sqrMagnitude > rangeSqr) { continue; }
-
-                buffer.Add(candidate);
-            }
-        }
-
-        private bool IsFleetLeader(FleetState fleet)
-        {
-            Vessel leader = null;
-            int bestId = int.MaxValue;
-            for (int i = 0; i < fleet.members.Count; i++)
-            {
-                var member = fleet.members[i];
-                if (!IsFleetMemberValid(member, body.faction)) { continue; }
-                int id = member.GetInstanceID();
-                if (id < bestId)
-                {
-                    bestId = id;
-                    leader = member;
-                }
-            }
-
-            return leader == this;
-        }
-
-        private void ClearFleetPlan(FleetState fleet)
-        {
-            fleet.primaryTarget = null;
-            fleet.primaryTargetScore = 0f;
-            fleet.assignmentCounts.Clear();
-            fleet.vesselAssignments.Clear();
-            fleet.vesselRoles.Clear();
-        }
-
-        private void PruneFleetMembers(FleetState fleet)
-        {
-            for (int i = fleet.members.Count - 1; i >= 0; i--)
-            {
-                var member = fleet.members[i];
-                if (IsFleetMemberValid(member, body.faction)) { continue; }
-
-                if (member)
-                {
-                    int id = member.GetInstanceID();
-                    fleet.vesselAssignments.Remove(id);
-                    fleet.vesselRoles.Remove(id);
-                }
-
-                fleet.members.RemoveAt(i);
-            }
-        }
-
-        private bool IsFleetMemberValid(Vessel member, int faction)
-        {
-            if (!member || !member.body) { return false; }
-            if (!member.controlable) { return false; }
-            if (member.control) { return false; }
-            if (member.body.type != BodyType.Vessel) { return false; }
-            if (member.body.faction != faction) { return false; }
-            return true;
-        }
-
-        private void RegisterFleetMember()
-        {
-            if (fleetRegistered) { return; }
-            if (!body || body.type != BodyType.Vessel) { return; }
-            if (body.faction == 0 || control) { return; }
-
-            var state = GetFleetState(body.faction, true);
-            if (state == null) { return; }
-            if (!state.members.Contains(this)) { state.members.Add(this); }
-            fleetRegistered = true;
-        }
-
-        private void UnregisterFleetMember()
-        {
-            if (!fleetRegistered || !body || body.faction == 0) { return; }
-
-            if (fleetStates.TryGetValue(body.faction, out var state))
-            {
-                state.members.Remove(this);
-                int id = GetInstanceID();
-                state.vesselAssignments.Remove(id);
-                state.vesselRoles.Remove(id);
-
-                if (state.members.Count == 0)
-                {
-                    fleetStates.Remove(body.faction);
-                }
-            }
-
-            fleetRegistered = false;
-        }
-
-        private FleetState GetFleetState(int faction, bool create)
-        {
-            if (faction == 0) { return null; }
-
-            if (!fleetStates.TryGetValue(faction, out var state) && create)
-            {
-                state = new FleetState();
-                fleetStates[faction] = state;
-            }
-
-            return state;
-        }
-
         private void CleanupTargetAssignments()
         {
             AssignPrimaryTarget(null, false);
-
-            if (weapons == null) { return; }
-            for (int i = 0; i < weapons.Length; i++)
+            if (weaponsData != null)
             {
-                SetWeaponTarget(weapons[i], null);
+                for (int i = 0; i < weaponsData.Length; i++) { SetWeaponTarget(weaponsData[i], null); }
+            }
+            if (railgunWeaponsData != null)
+            {
+                for (int i = 0; i < railgunWeaponsData.Length; i++) { SetWeaponTarget(railgunWeaponsData[i], null); }
             }
         }
 
@@ -610,119 +400,47 @@ namespace Decel
         {
             bool shouldCount = countAsMissile && newTarget;
             if (targetBody == newTarget && targetBodyCountedAsMissile == shouldCount) { return; }
-
-            if (targetBody && targetBodyCountedAsMissile)
-            {
-                targetBody.missilesTargetingCount = Mathf.Max(0, targetBody.missilesTargetingCount - 1);
-            }
-
+            if (targetBody && targetBodyCountedAsMissile) { targetBody.missilesTargetingCount = Mathf.Max(0, targetBody.missilesTargetingCount - 1); }
             targetBody = newTarget;
             targetBodyCountedAsMissile = shouldCount;
-
-            if (targetBody && targetBodyCountedAsMissile)
-            {
-                targetBody.missilesTargetingCount++;
-            }
+            if (targetBody && targetBodyCountedAsMissile) { targetBody.missilesTargetingCount++; }
         }
 
         private void SetWeaponTarget(WeaponData weapon, Body newTarget)
         {
-            if (weapon == null) { return; }
-            if (weapon.target == newTarget) { return; }
-
-            if (weapon.target)
-            {
-                weapon.target.targetingCount = Mathf.Max(0, weapon.target.targetingCount - 1);
-            }
-
+            if (weapon == null || weapon.target == newTarget) { return; }
+            if (weapon.target) { weapon.target.targetingCount = Mathf.Max(0, weapon.target.targetingCount - 1); }
             weapon.target = newTarget;
-
-            if (weapon.target)
-            {
-                weapon.target.targetingCount++;
-            }
+            if (weapon.target) { weapon.target.targetingCount++; }
         }
 
-        private bool IsValidEnemyTarget(Body candidate)
+        private bool IsValidEnemyTarget(Body c)
         {
-            if (!candidate || !body || !body.rb || !candidate.rb) { return false; }
-            if (candidate == body) { return false; }
-            if (candidate.faction == 0 || candidate.faction == body.faction) { return false; }
-            if (candidate.type == BodyType.Celestial || candidate.type == BodyType.Bullet || candidate.type == BodyType.Temporary) { return false; }
-
-            var rel = candidate.rb.position - body.rb.position;
-            if (rel.sqrMagnitude > PhysicsManager.physicsRange * PhysicsManager.physicsRange) { return false; }
-
-            return true;
+            if (!c || !body || !body.rb || !c.rb || c == body) { return false; }
+            if (c.faction == 0 || c.faction == body.faction) { return false; }
+            if (c.type == BodyType.Celestial || c.type == BodyType.Bullet || c.type == BodyType.Temporary) { return false; }
+            var rel = c.rb.position - body.rb.position;
+            return rel.sqrMagnitude <= PhysicsManager.physicsRange * PhysicsManager.physicsRange;
         }
 
-        private bool IsValidHullTarget(Body candidate)
-        {
-            return IsValidEnemyTarget(candidate) && candidate.type == BodyType.Vessel;
-        }
+        private bool IsValidHullTarget(Body c) { return IsValidEnemyTarget(c) && c.type == BodyType.Vessel; }
 
-        private bool IsValidHullTargetForFaction(Body candidate, int friendlyFaction)
-        {
-            if (!candidate || !candidate.rb) { return false; }
-            if (candidate.type != BodyType.Vessel) { return false; }
-            if (candidate.faction == 0 || candidate.faction == friendlyFaction) { return false; }
-            return true;
-        }
-
-        private Body SelectBestHullTarget(List<Body> candidates, FleetState fleet)
-        {
-            Body bestTarget = null;
-            float bestScore = float.NegativeInfinity;
-
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                var enemy = candidates[i];
-                if (!IsValidHullTarget(enemy)) { continue; }
-
-                int assignmentCount = 0;
-                if (fleet != null)
-                {
-                    fleet.assignmentCounts.TryGetValue(enemy, out assignmentCount);
-                }
-
-                float score = ComputeTargetUtility(enemy, null, assignmentCount);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestTarget = enemy;
-                }
-            }
-
-            return bestTarget;
-        }
-
-        private float ComputeTargetUtility(Body enemy, WeaponData weaponContext, int assignmentCount)
+        private float ComputeTargetUtility(Body enemy, WeaponData ctx)
         {
             if (!IsValidEnemyTarget(enemy)) { return float.NegativeInfinity; }
-
-            float killProbability = ComputeKillProbabilityScore(enemy, weaponContext, assignmentCount);
-            float targetValue = EstimateTargetValue(enemy);
-            float selfRiskPenalty = Mathf.Clamp01((body.targetingCount + (body.missilesTargetingCount * 1.5f)) / 6f) * 0.25f;
-
-            return (killProbability * (1f + (targetValueWeight * targetValue))) - selfRiskPenalty;
-        }
-
-        private float ComputeKillProbabilityScore(Body enemy, WeaponData weaponContext, int assignmentCount)
-        {
-            Vector3 relativePosition = enemy.rb.position - body.rb.position;
-            Vector3 relativeVelocity = enemy.rb.velocity - body.rb.velocity;
-
-            float distance = relativePosition.magnitude;
-            float rangeNorm = distance / Mathf.Max(1f, effectiveRange);
+            Vector3 relPos = enemy.rb.position - body.rb.position;
+            Vector3 relVel = enemy.rb.velocity - body.rb.velocity;
+            float distance = relPos.magnitude;
+            float usableRange = ctx != null ? GetWeaponRange(ctx) : Mathf.Max(100f, preferredRange);
+            float rangeNorm = distance / Mathf.Max(1f, usableRange);
 
             float timeToEngage;
             float horizon;
-
-            if (weaponContext != null && weaponContext.gun != null)
+            if (ctx != null && ctx.gun != null)
             {
-                float muzzle = Mathf.Max(1f, weaponContext.gun.muzzleVelocity);
+                float muzzle = Mathf.Max(1f, ctx.gun.muzzleVelocity);
                 timeToEngage = distance / muzzle;
-                horizon = Mathf.Max(1f, PhysicsManager.physicsRange / muzzle);
+                horizon = Mathf.Max(1f, usableRange / muzzle);
             }
             else
             {
@@ -732,608 +450,705 @@ namespace Decel
             }
 
             float timeScore = 1f - Mathf.Clamp01(timeToEngage / horizon);
-
             float closure = 0.5f;
-            if (relativeVelocity.sqrMagnitude > 1e-6f && relativePosition.sqrMagnitude > 1e-6f)
+            if (relVel.sqrMagnitude > 1e-6f && relPos.sqrMagnitude > 1e-6f)
             {
-                float closeDot = -Vector3.Dot(relativeVelocity.normalized, relativePosition.normalized);
+                float closeDot = -Vector3.Dot(relVel.normalized, relPos.normalized);
                 closure = Mathf.Clamp01((closeDot + 1f) * 0.5f);
             }
 
-            float vulnerability = GetVulnerabilityScore(enemy);
+            float vulnerability = 0.5f;
+            if (enemy.TryGetComponent<Damageable>(out var enemyDamageable) && enemyDamageable.MaxHealth > 0)
+            {
+                vulnerability = 1f - Mathf.Clamp01(enemyDamageable.Health / (float)enemyDamageable.MaxHealth);
+            }
             float exposure = Mathf.Clamp01((enemy.targetingCount * 0.25f) + (enemy.missilesTargetingCount * 0.35f));
             float threat = EstimateThreatValue(enemy);
-
-            float overkill = Mathf.Clamp01(assignmentCount / 3f);
+            float overkill = Mathf.Clamp01(enemy.targetingCount / 3f);
             float distancePenalty = Mathf.Clamp01(Mathf.Max(0f, rangeNorm - 1f));
 
-            float weighted =
-                (scoreTimeWeight * timeScore) +
-                (scoreClosureWeight * closure) +
-                (scoreVulnerabilityWeight * vulnerability) +
-                (scoreExposureWeight * exposure) +
-                (scoreThreatWeight * threat);
-
+            float weighted = (scoreTimeWeight * timeScore) + (scoreClosureWeight * closure) + (scoreVulnerabilityWeight * vulnerability) + (scoreExposureWeight * exposure) + (scoreThreatWeight * threat);
             float norm = Mathf.Max(1e-3f, scoreTimeWeight + scoreClosureWeight + scoreVulnerabilityWeight + scoreExposureWeight + scoreThreatWeight);
-            float score = weighted / norm;
+            float kill = weighted / norm;
+            kill -= scoreOverkillPenalty * overkill;
+            kill -= scoreDistancePenalty * distancePenalty;
+            if (ctx != null && GetWeaponKind(ctx) == WeaponKind.Missile && enemy.type == BodyType.Missile) { kill *= 0.2f; }
+            if (ctx != null && !IsTargetWithinWeaponEnvelope(ctx, enemy, 1.1f)) { kill *= 0.15f; }
+            kill = Mathf.Clamp01(kill);
 
-            score -= scoreOverkillPenalty * overkill;
-            score -= scoreDistancePenalty * distancePenalty;
+            float targetValueHealth = 0.5f;
+            if (enemy.TryGetComponent<Damageable>(out var targetDamageable) && targetDamageable.MaxHealth > 0) { targetValueHealth = Mathf.Clamp01(targetDamageable.MaxHealth / 200f); }
+            float targetValueMass = Mathf.Clamp01((float)(enemy.bodyData.mass / 500f));
+            float targetValue = Mathf.Clamp01((targetValueHealth * 0.5f) + (EstimateThreatValue(enemy) * 0.35f) + (targetValueMass * 0.15f));
 
-            if (weaponContext != null && GetWeaponKind(weaponContext) == WeaponKind.Missile && enemy.type == BodyType.Missile)
+            float accel = mover ? Mathf.Clamp01(mover.maxAcceleration / 40f) : 0.5f;
+            float hp = 1f;
+            if (TryGetComponent<Damageable>(out var selfDamageable) && selfDamageable.MaxHealth > 0) { hp = Mathf.Clamp01(selfDamageable.Health / (float)selfDamageable.MaxHealth); }
+            float ammo;
+            if (ctx != null && ctx.gun != null)
             {
-                score *= 0.2f;
+                if (!ctx.gun.useAmmo) { ammo = 1f; }
+                else { ammo = Mathf.Clamp01(ctx.gun.ammoCount / Mathf.Max(1f, ctx.gun.maxAmmo)); }
+            }
+            else if ((weaponsData == null || weaponsData.Length == 0) && (railgunWeaponsData == null || railgunWeaponsData.Length == 0))
+            {
+                ammo = 1f;
+            }
+            else
+            {
+                float ammoScore = 0f;
+                int ammoCount = 0;
+                if (weaponsData != null)
+                {
+                    for (int i = 0; i < weaponsData.Length; i++)
+                    {
+                        var weapon = weaponsData[i];
+                        if (!IsWeaponUsable(weapon)) { continue; }
+                        ammoScore += !weapon.gun.useAmmo ? 1f : Mathf.Clamp01(weapon.gun.ammoCount / Mathf.Max(1f, weapon.gun.maxAmmo));
+                        ammoCount++;
+                    }
+                }
+                if (railgunWeaponsData != null)
+                {
+                    for (int i = 0; i < railgunWeaponsData.Length; i++)
+                    {
+                        var weapon = railgunWeaponsData[i];
+                        if (!IsWeaponUsable(weapon)) { continue; }
+                        ammoScore += !weapon.gun.useAmmo ? 1f : Mathf.Clamp01(weapon.gun.ammoCount / Mathf.Max(1f, weapon.gun.maxAmmo));
+                        ammoCount++;
+                    }
+                }
+                ammo = ammoCount == 0 ? 0.4f : ammoScore / ammoCount;
+            }
+            float perf = Mathf.Clamp01((accel * 0.45f) + (hp * 0.35f) + (ammo * 0.20f));
+
+            float pdc = 0f;
+            if (ctx != null && IsPdcWeapon(ctx))
+            {
+                int pdcNearby = 0;
+                for (int i = 0; i < friendlies.Count; i++)
+                {
+                    var ally = friendlies[i];
+                    if (!ally || !ally.rb || !ally.TryGetComponent<Vessel>(out var vessel)) { continue; }
+                    bool hasEnabledPdcWeapon = false;
+                    if (vessel.weaponsData != null)
+                    {
+                        for (int j = 0; j < vessel.weaponsData.Length; j++)
+                        {
+                            var allyWeapon = vessel.weaponsData[j];
+                            if (vessel.IsPdcWeapon(allyWeapon) && vessel.IsWeaponUsable(allyWeapon))
+                            {
+                                hasEnabledPdcWeapon = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (Vector3.Distance(ally.rb.position, body.rb.position) <= pdcAssistRange && hasEnabledPdcWeapon) { pdcNearby++; }
+                }
+                float overlap = Mathf.Clamp01(pdcNearby / 3f);
+                float threatBonus = (enemy && enemy.type == BodyType.Missile && IsUrgentMissileThreat(enemy)) ? 0.35f : 0f;
+                pdc = Mathf.Clamp01(overlap + threatBonus);
             }
 
-            return Mathf.Clamp01(score);
-        }
-
-        private float GetVulnerabilityScore(Body enemy)
-        {
-            if (enemy.TryGetComponent<Damageable>(out var damageable) && damageable.MaxHealth > 0)
-            {
-                float healthRatio = Mathf.Clamp01(damageable.Health / (float)damageable.MaxHealth);
-                return 1f - healthRatio;
-            }
-
-            return 0.5f;
+            float objectivePenalty = 0f;
+            float selfRisk = Mathf.Clamp01((body.targetingCount + (body.missilesTargetingCount * 1.5f)) / 6f) * 0.25f;
+            return (kill * (1f + (targetValueWeight * targetValue))) + (scoreCraftPerformanceWeight * perf) + (scorePdcOverlapWeight * pdc) - (scoreObjectivePenaltyWeight * objectivePenalty) - selfRisk;
         }
 
         private float EstimateThreatValue(Body enemy)
         {
-            if (enemy.type == BodyType.Missile)
-            {
-                return 0.55f;
-            }
-
-            if (!enemy.TryGetComponent<Vessel>(out var enemyVessel))
-            {
-                return 0.2f;
-            }
-
-            enemyVessel.CacheWeaponKinds();
-
+            if (enemy.type == BodyType.Missile) { return 0.55f; }
+            if (!enemy.TryGetComponent<Vessel>(out var ev)) { return 0.2f; }
             int gunCount = 0;
             int missileCount = 0;
-            if (enemyVessel.weapons != null)
+            if (ev.weaponsData != null)
             {
-                for (int i = 0; i < enemyVessel.weapons.Length; i++)
+                for (int i = 0; i < ev.weaponsData.Length; i++)
                 {
-                    var weapon = enemyVessel.weapons[i];
-                    if (weapon == null || !weapon.gun) { continue; }
+                    var weapon = ev.weaponsData[i];
+                    if (weapon == null || weapon.gun == null || weapon.disabled) { continue; }
                     gunCount++;
-                    if (enemyVessel.GetWeaponKind(weapon) == WeaponKind.Missile) { missileCount++; }
+                    if (ev.GetWeaponKind(weapon) == WeaponKind.Missile) { missileCount++; }
                 }
             }
-
-            float threat = (gunCount * 0.15f) + (missileCount * 0.25f);
-            return Mathf.Clamp01(threat);
-        }
-
-        private float EstimateTargetValue(Body enemy)
-        {
-            float healthValue = 0.5f;
-            if (enemy.TryGetComponent<Damageable>(out var damageable) && damageable.MaxHealth > 0)
+            if (ev.railgunWeaponsData != null)
             {
-                healthValue = Mathf.Clamp01(damageable.MaxHealth / 200f);
-            }
-
-            float massValue = Mathf.Clamp01((float)(enemy.bodyData.mass / 500f));
-            float threatValue = EstimateThreatValue(enemy);
-
-            return Mathf.Clamp01((healthValue * 0.5f) + (threatValue * 0.35f) + (massValue * 0.15f));
-        }
-
-        private void CacheWeaponKinds()
-        {
-            if (weapons == null) { return; }
-
-            for (int i = 0; i < weapons.Length; i++)
-            {
-                var weapon = weapons[i];
-                if (weapon == null || !weapon.gun)
+                for (int i = 0; i < ev.railgunWeaponsData.Length; i++)
                 {
-                    if (weapon != null) { weapon.kind = WeaponKind.Kinetic; }
-                    continue;
+                    var weapon = ev.railgunWeaponsData[i];
+                    if (weapon == null || weapon.gun == null || weapon.disabled) { continue; }
+                    gunCount++;
+                    if (ev.GetWeaponKind(weapon) == WeaponKind.Missile) { missileCount++; }
                 }
+            }
+            return Mathf.Clamp01((gunCount * 0.15f) + (missileCount * 0.25f));
+        }
 
-                if (weapon.kind == WeaponKind.Unknown)
+        private bool IsWeaponUsable(WeaponData weapon) { return weapon != null && !weapon.disabled && weapon.gun != null; }
+
+        private bool TryComputeInterceptAimPoint(Vector3 shooterPosition, Vector3 shooterVelocity, Vector3 shooterAcceleration, Body target, float projectileSpeed, float maxTime, out Vector3 aimPoint, out Vector3 aimDirection, out float interceptTime)
+        {
+            aimPoint = shooterPosition + transform.forward * 100f;
+            aimDirection = transform.forward;
+            interceptTime = 0f;
+            if (!target || !target.rb || projectileSpeed <= 0f) { return false; }
+
+            Vector3 targetPosition = target.rb.position;
+            Vector3 relPos = targetPosition - shooterPosition;
+            Vector3 relVel = target.rb.velocity - shooterVelocity;
+            Vector3 relAccel = (target ? (Vector3)target.bodyData.acceleration : Vector3.zero) - shooterAcceleration;
+
+            float timeCap = Mathf.Clamp(maxTime, 0.1f, 10f);
+            if (!PhysicsManager.TrySolveProjectileInterceptTime(relPos, relVel, relAccel, projectileSpeed, timeCap, out interceptTime))
+            {
+                return false;
+            }
+
+            Vector3 predictedOffset = PhysicsManager.PredictPosition(relPos, relVel, relAccel, interceptTime * 1f);
+            Debug.DrawLine(shooterPosition, shooterPosition + predictedOffset, Color.green);
+            if (predictedOffset.sqrMagnitude < 1e-8f) { return false; }
+
+            aimDirection = predictedOffset.normalized;
+            Vector3 directDirection = relPos.sqrMagnitude > 1e-8f ? relPos.normalized : transform.forward;
+            if (Vector3.Dot(aimDirection, directDirection) < 0f)
+            {
+                aimDirection = directDirection;
+                predictedOffset = relPos;
+                interceptTime = 0f;
+            }
+
+            aimPoint = shooterPosition + predictedOffset;
+            return true;
+        }
+
+        private bool IsPdcWeapon(WeaponData w)
+        {
+            if (!IsWeaponUsable(w) || GetWeaponKind(w) == WeaponKind.Missile || w.turret == null) { return false; }
+            float delay = Mathf.Max(0.01f, w.gun.fireDelay);
+            float fireRateWeight = Mathf.Clamp01((pdcFireDelayThreshold - delay) / Mathf.Max(0.01f, pdcFireDelayThreshold));
+            if (delay <= pdcFireDelayThreshold) { fireRateWeight = Mathf.Max(fireRateWeight, 0.4f); }
+            return fireRateWeight > 0.1f;
+        }
+
+        private WeaponKind GetWeaponKind(WeaponData w)
+        {
+            if (w == null || w.gun == null) { return WeaponKind.Kinetic; }
+            if (w.kind == WeaponKind.Unknown)
+            {
+                if (!w.gun || !w.gun.bulletPrefab) { w.kind = WeaponKind.Kinetic; }
+                else
                 {
-                    weapon.kind = ClassifyWeaponKind(weapon.gun);
+                    Body pb = w.gun.bulletPrefab.GetComponent<Body>();
+                    w.kind = (pb && pb.type == BodyType.Missile) ? WeaponKind.Missile : WeaponKind.Kinetic;
                 }
             }
+            return w.kind;
         }
 
-        private WeaponKind GetWeaponKind(WeaponData weapon)
+        private float GetWeaponRange(WeaponData w)
         {
-            if (weapon == null || !weapon.gun) { return WeaponKind.Kinetic; }
-            if (weapon.kind == WeaponKind.Unknown)
-            {
-                weapon.kind = ClassifyWeaponKind(weapon.gun);
-            }
-
-            return weapon.kind;
+            if (!IsWeaponUsable(w)) { return Mathf.Max(100f, effectiveRange); }
+            float muzzle = Mathf.Max(1f, w.gun.muzzleVelocity);
+            float ttl = (w.gun.bulletPrefab != null) ? Mathf.Max(0f, w.gun.bulletPrefab.MaxFlightTime) : 0f;
+            return ttl > 0f ? Mathf.Max(50f, ttl * muzzle) : Mathf.Max(100f, effectiveRange);
         }
 
-        private WeaponKind ClassifyWeaponKind(Gun gun)
+        private bool IsTargetWithinWeaponEnvelope(WeaponData weapon, Body target, float rangeScale = 1f)
         {
-            if (!gun || !gun.bulletPrefab) { return WeaponKind.Kinetic; }
+            if (!body || !body.rb || !target || !target.rb) { return false; }
+            float range = weapon != null ? GetWeaponRange(weapon) : Mathf.Max(100f, preferredRange);
+            float scaled = Mathf.Max(10f, range * Mathf.Max(0.1f, rangeScale));
+            return (target.rb.position - body.rb.position).sqrMagnitude <= scaled * scaled;
+        }
 
-            Body projectileBody = gun.bulletPrefab.GetComponent<Body>();
-            if (projectileBody && projectileBody.type == BodyType.Missile)
+        private void MissileScoreEvaluation()
+        {
+            if (enemies.Count == 0) { AssignPrimaryTarget(null, false); return; }
+            Body best = null;
+            float bestScore = float.NegativeInfinity;
+            for (int i = 0; i < enemies.Count; i++)
             {
-                return WeaponKind.Missile;
+                var e = enemies[i];
+                if (!e || e.type != BodyType.Vessel || !IsValidEnemyTarget(e)) { continue; }
+                float s = ComputeTargetUtility(e, null);
+                if (s > bestScore) { bestScore = s; best = e; }
             }
+            if (best) { AssignPrimaryTarget(best, true); }
+            else { AssignPrimaryTarget(null, false); }
+        }
 
-            return WeaponKind.Kinetic;
+        private bool IsUrgentMissileThreat(Body missile)
+        {
+            if (!missile || missile.type != BodyType.Missile || !missile.rb || !body || !body.rb) { return false; }
+            if (Vector3.Distance(missile.rb.position, body.rb.position) <= pdcAssistRange) { return true; }
+            for (int i = 0; i < friendlies.Count; i++)
+            {
+                var ally = friendlies[i];
+                if (!ally || !ally.rb) { continue; }
+                if (Vector3.Distance(missile.rb.position, ally.rb.position) <= pdcAssistRange) { return true; }
+            }
+            return false;
+        }
+
+        private void WeaponScoreEvaluation()
+        {
+            if ((weaponsData == null || weaponsData.Length == 0) || enemies.Count == 0 || !body) { return; }
+            for (int w = 0; w < weaponsData.Length; w++)
+            {
+                var weapon = weaponsData[w];
+                if (!IsWeaponUsable(weapon)) { if (weapon != null) { SetWeaponTarget(weapon, null); } continue; }
+
+                Body bestTarget = null;
+                float bestScore = float.NegativeInfinity;
+                bool isPdc = IsPdcWeapon(weapon);
+
+                if (isPdc)
+                {
+                    for (int i = 0; i < enemies.Count; i++)
+                    {
+                        var e = enemies[i];
+                        if (!IsValidEnemyTarget(e) || e.type != BodyType.Missile || !IsUrgentMissileThreat(e) || !IsTargetWithinWeaponEnvelope(weapon, e, 1.2f)) { continue; }
+                        float s = ComputeTargetUtility(e, weapon) + 0.25f;
+                        if (s > bestScore) { bestScore = s; bestTarget = e; }
+                    }
+                }
+
+                if (!bestTarget)
+                {
+                    for (int i = 0; i < enemies.Count; i++)
+                    {
+                        var e = enemies[i];
+                        if (!IsValidEnemyTarget(e) || !IsTargetWithinWeaponEnvelope(weapon, e, 1.25f)) { continue; }
+                        if (GetWeaponKind(weapon) == WeaponKind.Missile && e.type == BodyType.Missile) { continue; }
+                        float s = ComputeTargetUtility(e, weapon);
+                        if (isPdc && e.type == BodyType.Missile && IsUrgentMissileThreat(e)) { s += 0.15f; }
+                        if (s > bestScore) { bestScore = s; bestTarget = e; }
+                    }
+                }
+
+                float minScore = GetWeaponKind(weapon) == WeaponKind.Missile ? missileMinShotScore * 0.75f : 0.2f;
+                if (bestTarget && bestScore >= minScore) { SetWeaponTarget(weapon, bestTarget); } else { SetWeaponTarget(weapon, null); }
+            }
         }
 
         private void TryFireMissileWeapons()
         {
-            if (control || !body || body.type != BodyType.Vessel) { return; }
-            if (weapons == null || weapons.Length == 0) { return; }
-            if (Time.time < nextMissileBurstTime) { return; }
+            if (control || !body || body.type != BodyType.Vessel || weaponsData == null || Time.time < nextMissileBurstTime) { return; }
+            int burst = Mathf.Max(1, missileBurstSize);
+            int fired = 0;
+            for (int i = 0; i < weaponsData.Length; i++)
+            {
+                var w = weaponsData[i];
+                if (!IsWeaponUsable(w) || !w.target || GetWeaponKind(w) != WeaponKind.Missile) { continue; }
+                if (!IsValidEnemyTarget(w.target) || !IsTargetWithinWeaponEnvelope(w, w.target, 1.1f) || !w.gun.hasAmmo) { continue; }
+                if (w.turret && !w.turret.isAimed) { continue; }
+                if (missileUseSatWindowOnly)
+                {
+                    float d = Vector3.Distance(w.target.rb.position, body.rb.position);
+                    float r = GetWeaponRange(w);
+                    if (d < r * saturationWindowMin || d > r * saturationWindowMax) { continue; }
+                }
+                if (ComputeTargetUtility(w.target, w) < missileMinShotScore) { continue; }
+                if (w.gun.FireSingleShot()) { fired++; if (fired >= burst) { break; } }
+            }
+            if (fired > 0) { nextMissileBurstTime = Time.time + missileBurstCooldown + missilePhaseOffset; }
+        }
+
+        private void TryFireManualMissileBurst()
+        {
+            if (!control || !body || body.type != BodyType.Vessel || Time.time < nextMissileBurstTime) { return; }
 
             int burst = Mathf.Max(1, missileBurstSize);
             int fired = 0;
 
-            for (int i = 0; i < weapons.Length; i++)
+            void TryFireFromLoadout(WeaponData[] loadout)
             {
-                var weapon = weapons[i];
-                if (weapon == null || !weapon.gun || !weapon.target) { continue; }
-                if (GetWeaponKind(weapon) != WeaponKind.Missile) { continue; }
-                if (!IsValidEnemyTarget(weapon.target)) { SetWeaponTarget(weapon, null); continue; }
-                if (!weapon.gun.hasAmmo) { continue; }
-                if (weapon.turret && !weapon.turret.isAimed) { continue; }
-
-                if (missileUseSatWindowOnly && !IsTargetInSaturationWindow(weapon.target)) { continue; }
-
-                float shotScore = ComputeTargetUtility(weapon.target, weapon, 0);
-                if (shotScore < missileMinShotScore) { continue; }
-
-                if (weapon.gun.FireSingleShot())
+                if (loadout == null || fired >= burst) { return; }
+                for (int i = 0; i < loadout.Length; i++)
                 {
-                    fired++;
-                    if (fired >= burst) { break; }
+                    if (fired >= burst) { return; }
+                    var weapon = loadout[i];
+                    if (!IsWeaponUsable(weapon) || GetWeaponKind(weapon) != WeaponKind.Missile || !weapon.gun.hasAmmo) { continue; }
+                    if (weapon.gun.FireSingleShot()) { fired++; }
                 }
             }
 
-            if (fired > 0)
-            {
-                nextMissileBurstTime = Time.time + missileBurstCooldown + missilePhaseOffset;
-            }
+            TryFireFromLoadout(weaponsData);
+            TryFireFromLoadout(railgunWeaponsData);
+
+            if (fired > 0) { nextMissileBurstTime = Time.time + missileBurstCooldown + missilePhaseOffset; }
         }
 
-        private bool IsTargetInSaturationWindow(Body candidate)
-        {
-            if (!candidate || !body || !body.rb) { return false; }
-
-            float distance = Vector3.Distance(candidate.rb.position, body.rb.position);
-            float minRange = effectiveRange * saturationWindowMin;
-            float maxRange = effectiveRange * saturationWindowMax;
-
-            return distance >= minRange && distance <= maxRange;
-        }
         private void UpdateAIManeuver()
         {
+            if (!targetBody || !body || !body.rb) { maneuver = VesselStates.Idle; return; }
             if (Time.time >= nextOffsetFlipTime)
             {
                 nextOffsetFlipTime = Time.time + 3f + (Random.value * 3f);
                 if (Random.value > 0.6f) { offsetSign *= -1f; }
             }
 
-            Vector3 r = targetBody.rb.position - body.rb.position;
-            float range = r.magnitude;
+            float range = Vector3.Distance(targetBody.rb.position, body.rb.position);
+            bool missileThreat = body.missilesTargetingCount >= missileEvadeThreshold;
+            bool manyEnemiesTargeting = body.targetingCount >= enemiesTargetingThreshold;
+            bool canSwitch = Time.time >= maneuverHoldUntil;
 
-            float desiredMult = desiredRangeMultiplier;
-            float commitMult = commitRangeMultiplier;
-            float retreatMult = retreatRangeMultiplier;
-            float farMult = farEngageMultiplier;
-
-            if (fleetRole == AiRole.Anchor)
+            if (passHoldActive)
             {
-                desiredMult *= 0.9f;
-                commitMult *= 1.1f;
-                retreatMult *= 0.95f;
-                farMult *= 0.9f;
+                bool shouldExitPassThroughHold = true;
+                if (targetBody && body && body.rb && targetBody.rb)
+                {
+                    Vector3 relPos = targetBody.rb.position - body.rb.position;
+                    Vector3 relVel = targetBody.rb.velocity - body.rb.velocity;
+                    if (relVel.sqrMagnitude < 1e-6f) { shouldExitPassThroughHold = false; }
+                    else if (Vector3.Dot(relPos.normalized, relVel.normalized) <= passReacquireDot) { shouldExitPassThroughHold = true; }
+                    else { shouldExitPassThroughHold = relPos.magnitude > maxUsableRange * 1.8f; }
+                }
+                if (shouldExitPassThroughHold || Time.time >= passHoldUntil) { passHoldActive = false; }
+                else { maneuver = VesselStates.PassThroughHold; return; }
             }
-            else if (fleetRole == AiRole.Flanker)
+
+            bool shouldEnterPassThroughHold = false;
+            if (targetBody && body && body.rb && targetBody.rb && mover)
             {
-                desiredMult *= 1.05f;
-                commitMult *= 0.95f;
-                retreatMult *= 1.1f;
-                farMult *= 1.15f;
+                Vector3 relPos = targetBody.rb.position - body.rb.position;
+                if (relPos.sqrMagnitude >= 1f)
+                {
+                    Vector3 relVel = targetBody.rb.velocity - body.rb.velocity;
+                    bool receding = Vector3.Dot(relPos, relVel) > 0f;
+                    float closure = -Vector3.Dot(relPos.normalized, relVel);
+                    if (receding && closure >= highClosureThreshold)
+                    {
+                        float accel = Mathf.Max(1f, mover.maxAcceleration);
+                        if (accel <= lowAccelThreshold || closure >= highClosureThreshold * 1.6f)
+                        {
+                            Vector3 velDir = body.rb.velocity.sqrMagnitude > 1f ? body.rb.velocity.normalized : transform.forward;
+                            float turnAngle = Vector3.Angle(velDir, -relPos.normalized);
+                            float turnCost = (turnAngle / 120f) + (closure / (accel * 8f));
+                            if (turnCost > passTurnCostThreshold)
+                            {
+                                passHoldUntil = Time.time + Mathf.Clamp(turnCost, passHoldMinTime, passHoldMaxTime);
+                                shouldEnterPassThroughHold = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (shouldEnterPassThroughHold)
+            {
+                passHoldActive = true;
+                maneuver = VesselStates.PassThroughHold;
+                maneuverHoldUntil = Time.time + maneuverMinHoldTime;
+                return;
+            }
+
+            float commitRange = Mathf.Max(100f, preferredRange * commitRangeMultiplier);
+            float retreatRange = Mathf.Max(commitRange + 50f, preferredRange * retreatRangeMultiplier);
+            float farRange = Mathf.Max(retreatRange + 50f, preferredRange * farEngageMultiplier);
+
+            if (missileThreat || (manyEnemiesTargeting && range < preferredRange))
+            {
+                if (maneuver != VesselStates.RetreatToEngage && canSwitch) { maneuver = VesselStates.RetreatToEngage; maneuverHoldUntil = Time.time + maneuverMinHoldTime; }
+                return;
+            }
+
+            float targetAccel = targetBody.bodyData.acceleration != Vector3d.zero ? (float)targetBody.bodyData.acceleration.magnitude : 0f;
+            float selfAccel = Mathf.Max(mover.maxAcceleration, 1e-3f);
+            float accelAdv = Mathf.Clamp((selfAccel - targetAccel) / selfAccel, -1f, 1f);
+
+            bool slowCraftSeparationRiskHigh = false;
+            if (body && body.rb && targetBody && targetBody.rb && TryGetSlowestFriendly(out var slowCraft) && slowCraft.rb)
+            {
+                float allowed = escortBandMax * Mathf.Max(1f, commitSeparationFactor);
+                Vector3 toTarget = targetBody.rb.position - body.rb.position;
+                if (toTarget.sqrMagnitude >= 1e-6f)
+                {
+                    float commitSpeed = Mathf.Max(body.rb.velocity.magnitude, Mathf.Max(20f, mover ? mover.maxAcceleration * 3f : 20f));
+                    Vector3 commitVelocity = Vector3.Lerp(body.rb.velocity, toTarget.normalized * commitSpeed, 0.55f);
+                    Vector3 selfFuture = body.rb.position + (commitVelocity * Mathf.Max(0f, longHorizonSec));
+                    Vector3 slowFuture = slowCraft.rb.position + (slowCraft.rb.velocity * Mathf.Max(0.1f, longHorizonSec));
+                    slowCraftSeparationRiskHigh = Vector3.Distance(selfFuture, slowFuture) > allowed;
+                }
+            }
+
+            bool commitAllowed;
+            if (slowCraftSeparationRiskHigh)
+            {
+                commitAllowed = false;
             }
             else
             {
-                desiredMult *= 1.2f;
-                commitMult *= 0.85f;
-                retreatMult *= 1.2f;
-                farMult *= 1.1f;
+                int nearby = 0;
+                int committers = 0;
+                float accelSum = mover ? mover.maxAcceleration : 1f;
+                int accelCount = 1;
+
+                for (int i = 0; i < friendlies.Count; i++)
+                {
+                    var allyBody = friendlies[i];
+                    if (!allyBody || !allyBody.TryGetComponent<Vessel>(out var ally) || !ally.mover || ally.control) { continue; }
+                    if (Vector3.Distance(allyBody.rb.position, body.rb.position) > pdcAssistRange * 2f) { continue; }
+                    nearby++;
+                    accelSum += ally.mover.maxAcceleration;
+                    accelCount++;
+                    if (ally.targetBody == targetBody && (ally.maneuver == VesselStates.Intercept || ally.maneuver == VesselStates.PassThroughHold)) { committers++; }
+                }
+
+                float avgAccel = accelSum / Mathf.Max(1, accelCount);
+                float accelRatio = (mover ? mover.maxAcceleration : 1f) / Mathf.Max(1f, avgAccel);
+                int maxCommit = Mathf.Clamp(Mathf.RoundToInt((nearby + 1) * engageCommitFraction), 1, 4);
+                if (accelRatio < 0.85f) { maxCommit = Mathf.Max(1, maxCommit - 1); }
+                if (range > preferredRange) { maxCommit = Mathf.Clamp(maxCommit + 1, 1, 5); }
+                if (committers < maxCommit && accelAdv >= -0.25f)
+                {
+                    commitAllowed = true;
+                }
+                else
+                {
+                    float phase = Mathf.Repeat(Time.time + engagePhaseOffset, Mathf.Max(0.2f, engageStaggerPeriod));
+                    commitAllowed = accelRatio > 1.1f && phase <= engageStaggerWindow;
+                }
             }
 
-            float desiredRange = effectiveRange * desiredMult;
-            float commitRange = effectiveRange * commitMult;
-            float retreatRange = effectiveRange * retreatMult;
-            float farEngageRange = effectiveRange * farMult;
-
-            bool missileThreat = body.missilesTargetingCount >= missileEvadeThreshold;
-            bool manyEnemiesTargeting = body.targetingCount >= enemiesTargetingThreshold;
-
-            float targetAccelMag = 0f;
-            if (targetBody.bodyData.acceleration != Vector3d.zero) { targetAccelMag = (float)targetBody.bodyData.acceleration.magnitude; }
-            float selfAccelProxy = Mathf.Max(mover.maxAcceleration, 1e-3f);
-            float accelAdvantage = (selfAccelProxy - targetAccelMag) / selfAccelProxy;
-
-            float commitScore =
-                (0.9f * accelAdvantage) +
-                (0.6f * Mathf.Clamp01((range - desiredRange) / Mathf.Max(desiredRange, 1f))) -
-                (0.9f * (missileThreat ? 1f : 0f)) -
-                (0.4f * (manyEnemiesTargeting ? 1f : 0f));
-
-            bool canSwitch = Time.time >= maneuverHoldUntil;
-
-            if (missileThreat)
+            if (range >= farRange)
             {
-                if (maneuver != AiManeuver.RetreatToEngage && canSwitch)
-                {
-                    maneuver = AiManeuver.RetreatToEngage;
-                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
-                }
+                if (!canSwitch) { return; }
+                maneuver = VesselStates.Intercept;
+                maneuverHoldUntil = Time.time + maneuverMinHoldTime;
                 return;
             }
 
             if (range <= commitRange)
             {
                 if (!canSwitch) { return; }
-
-                if (manyEnemiesTargeting || fleetRole == AiRole.Support)
-                {
-                    maneuver = AiManeuver.RetreatToEngage;
-                }
-                else
-                {
-                    maneuver = AiManeuver.CloseUnderSaturation;
-                }
-
+                maneuver = VesselStates.Intercept;
                 maneuverHoldUntil = Time.time + maneuverMinHoldTime;
                 return;
             }
 
-            if (maneuver == AiManeuver.RetreatToEngage)
+            if (range >= retreatRange && commitAllowed && accelAdv >= commitScoreThreshold)
             {
-                if (range >= retreatRange && commitScore >= commitScoreThreshold && canSwitch)
-                {
-                    maneuver = AiManeuver.OffsetIntercept;
-                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
-                }
-                return;
-            }
-
-            if (range >= farEngageRange)
-            {
-                if (maneuver != AiManeuver.OffsetIntercept && canSwitch)
-                {
-                    maneuver = AiManeuver.OffsetIntercept;
-                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
-                }
-                return;
-            }
-
-            float satMin = effectiveRange * saturationWindowMin;
-            float satMax = effectiveRange * saturationWindowMax;
-            if (range >= satMin && range <= satMax && (manyEnemiesTargeting || fleetRole == AiRole.Anchor))
-            {
-                if (maneuver != AiManeuver.CloseUnderSaturation && canSwitch)
-                {
-                    maneuver = AiManeuver.CloseUnderSaturation;
-                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
-                }
-            }
-            else
-            {
-                if (maneuver != AiManeuver.Shadow && canSwitch)
-                {
-                    maneuver = AiManeuver.Shadow;
-                    maneuverHoldUntil = Time.time + maneuverMinHoldTime;
-                }
+                if (maneuver != VesselStates.Intercept && canSwitch) { maneuver = VesselStates.Intercept; maneuverHoldUntil = Time.time + maneuverMinHoldTime; }
             }
         }
 
         private void ApplyAIManeuver()
         {
+            if (!targetBody || !body || !body.rb) { return; }
             Vector3 r = targetBody.rb.position - body.rb.position;
             float range = r.magnitude;
             Vector3 line = range > 1e-3f ? (r / range) : transform.forward;
-
-            float offsetScale = 1f;
-            if (fleetRole == AiRole.Anchor) { offsetScale = 0.75f; }
-            else if (fleetRole == AiRole.Flanker) { offsetScale = 1.5f; }
-            else { offsetScale = 1.1f; }
-
-            float offsetMag = Mathf.Clamp(range * offsetFractionOfRange * offsetScale, offsetMin, offsetMax);
+            float offsetMag = Mathf.Clamp(range * offsetFractionOfRange, offsetMin, offsetMax);
             Vector3 lateral = Vector3.Cross(line, transform.up).normalized * (offsetMag * offsetSign);
 
             switch (maneuver)
             {
-                case AiManeuver.OffsetIntercept:
-                    state = VesselStates.Engage;
-                    mover.Engage(targetBody, lateral);
+                case VesselStates.Engage:
+                case VesselStates.Intercept:
+                case VesselStates.Standoff:
+                    state = VesselStates.Intercept;
+                    ApplyIntercept(line, lateral);
                     break;
-
-                case AiManeuver.CloseUnderSaturation:
-                    state = VesselStates.Engage;
-                    Vector3 closeOffset = lateral * (fleetRole == AiRole.Anchor ? 0.2f : 0.35f);
-                    mover.Engage(targetBody, closeOffset);
-                    break;
-
-                case AiManeuver.RetreatToEngage:
-                    state = VesselStates.Retreat;
+                case VesselStates.Retreat:
+                case VesselStates.RetreatToEngage:
+                    state = VesselStates.RetreatToEngage;
                     ApplyRetreatToEngage(line);
                     break;
-
-                case AiManeuver.Shadow:
-                    state = VesselStates.Idle;
-                    mover.targetRotation = Quaternion.LookRotation(line, transform.up);
-                    mover.translation = Vector3.zero;
-                    mover.mainEngine = 0;
+                case VesselStates.PassThroughHold:
+                    state = VesselStates.Intercept;
+                    ApplyPassThroughHold();
                     break;
-
-                default:
-                    state = VesselStates.Idle;
-                    mover.translation = Vector3.zero;
-                    mover.mainEngine = 0;
+                case VesselStates.ObjectiveReturn:
+                    state = VesselStates.RetreatToEngage;
+                    ApplyIdleAreaHold();
                     break;
+                default: state = VesselStates.Idle; ApplyIdleAreaHold(); break;
             }
         }
 
-        private void ApplyRetreatToEngage(Vector3 lineToTarget)
+        private void ApplyIntercept(Vector3 line, Vector3 lateral)
         {
-            Vector3 dangerDirection = Vector3.zero;
-            int count = 0;
+            if (!targetBody || !targetBody.rb) { ApplyIdleAreaHold(); return; }
+            float speed = Mathf.Max(body.rb.velocity.magnitude, Mathf.Max(35f, mover.maxAcceleration * 3.5f));
+            float leadTime = Mathf.Clamp(Vector3.Distance(targetBody.rb.position, body.rb.position) / Mathf.Max(1f, speed), 0.1f, longHorizonSec);
+            Vector3 desiredPoint = targetBody.rb.position + (targetBody.rb.velocity * leadTime) + lateral;
+            Vector3 safeDir = desiredPoint - body.rb.position;
+            safeDir = safeDir.sqrMagnitude > 1e-6f ? safeDir.normalized : line;
+            Vector3 baseVelocity = (safeDir * speed) + (targetBody.rb.velocity * 0.25f);
+            Vector3 desiredVelocity = ComposeTacticalVelocity(baseVelocity);
+            mover.SteerTowardVelocity(desiredVelocity, safeDir, 0.95f);
+        }
 
-            foreach (var candidate in PhysicsManager.bodies)
+        private void ApplyRetreatToEngage(Vector3 line)
+        {
+            Vector3 dir = (-line + (ComputeThreatAvoidanceVector() * 0.6f));
+            if (dir.sqrMagnitude < 1e-6f) { dir = -line; }
+            dir.Normalize();
+            float speed = Mathf.Max(body.rb.velocity.magnitude, Mathf.Max(30f, mover.maxAcceleration * 3f));
+            Vector3 baseVelocity = dir * speed;
+            Vector3 desiredVelocity = ComposeTacticalVelocity(baseVelocity);
+            mover.SteerTowardVelocity(desiredVelocity, dir, 0.95f);
+        }
+
+        private void ApplyPassThroughHold()
+        {
+            Vector3 v = body.rb.velocity;
+            if (v.sqrMagnitude < 1f) { v = transform.forward * Mathf.Max(20f, mover.maxAcceleration * 2f); }
+            Vector3 baseVelocity = v + (ComputeThreatAvoidanceVector() * Mathf.Max(15f, mover.maxAcceleration * 1.5f));
+            Vector3 desired = ComposeTacticalVelocity(baseVelocity);
+            mover.SteerTowardVelocity(desired, v.normalized, 0.2f);
+        }
+
+        private void ApplyIdleAreaHold()
+        {
+            if (!body || !body.rb || !mover) { return; }
+            Vector3 current = body.rb.velocity;
+            if (current.sqrMagnitude < 25f) { current = transform.forward * Mathf.Max(10f, mover.maxAcceleration * 1.25f); }
+            Vector3 desired = ComposeTacticalVelocity(current);
+            Vector3 face = targetBody && targetBody.rb
+                ? (targetBody.rb.position - body.rb.position).normalized
+                : (desired.sqrMagnitude > 1e-6f ? desired.normalized : transform.forward);
+            mover.SteerTowardVelocity(desired, face, 0.2f);
+        }
+
+        private Vector3 ComposeTacticalVelocity(Vector3 baseVelocity)
+        {
+            if (!body || !body.rb) { return baseVelocity; }
+            Vector3 composed = baseVelocity;
+            if (TryGetSlowestFriendly(out var slowCraft) && slowCraft.rb)
             {
-                if (!candidate || !candidate.rb || candidate == body) { continue; }
-                if (candidate.type == BodyType.Bullet || candidate.type == BodyType.Temporary) { continue; }
+                float maxBand = escortBandMax;
+                float minBand = escortBandMin;
+                Vector3 toSlow = slowCraft.rb.position - body.rb.position;
+                float distance = toSlow.magnitude;
+                Vector3 selfFuture = body.rb.position + (body.rb.velocity * Mathf.Max(0f, longHorizonSec));
+                Vector3 slowFuture = slowCraft.rb.position + (slowCraft.rb.velocity * Mathf.Max(0.1f, longHorizonSec));
+                float futureSeparation = Vector3.Distance(selfFuture, slowFuture);
 
-                Vector3 rel = candidate.rb.worldCenterOfMass - body.rb.worldCenterOfMass;
+                Vector3 correction = Vector3.zero;
+                if (futureSeparation > maxBand && toSlow.sqrMagnitude > 1e-6f)
+                {
+                    float overflow = Mathf.Max(0f, futureSeparation - maxBand);
+                    correction += toSlow.normalized * (overflow / Mathf.Max(1f, longHorizonSec));
+                    correction += (slowCraft.rb.velocity - body.rb.velocity) * 0.35f;
+                }
+                else if (distance < minBand && toSlow.sqrMagnitude > 1e-6f)
+                {
+                    float crowd = Mathf.Max(0f, minBand - distance);
+                    correction -= toSlow.normalized * (crowd / Mathf.Max(1f, shortHorizonSec));
+                }
 
-                float weight = 1f;
-                if (candidate.type == BodyType.Vessel) { weight = 1f; }
-                if (candidate.type == BodyType.Missile) { weight = 0.5f; }
-                if (candidate.type == BodyType.Celestial) { weight = 1f; }
-                if (candidate.faction == body.faction) { weight *= -1f; }
+                composed += correction * escortWeight;
+            }
 
-                weight /= Mathf.Max(rel.magnitude, 1f);
-                dangerDirection += rel * weight;
+            float maxAllowedSpeed = Mathf.Max(80f, Mathf.Max(body.rb.velocity.magnitude * 1.6f, mover ? mover.maxAcceleration * 8f : 80f));
+            float mag = composed.magnitude;
+            if (mag > maxAllowedSpeed && mag > 1e-3f) { composed = composed * (maxAllowedSpeed / mag); }
+            return composed;
+        }
+
+        private bool TryGetSlowestFriendly(out Body slowCraft)
+        {
+            slowCraft = null;
+            if (!body || !body.rb) { return false; }
+
+            float bestAccel = float.PositiveInfinity;
+            float bestDistance = float.PositiveInfinity;
+            float maxDist = Mathf.Max(250f, slowCraftCohesionRadius);
+            for (int i = 0; i < friendlies.Count; i++)
+            {
+                var allyBody = friendlies[i];
+                if (!allyBody || !allyBody.rb || !allyBody.TryGetComponent<Vessel>(out var ally) || !ally.mover || ally.control) { continue; }
+                float distance = Vector3.Distance(allyBody.rb.position, body.rb.position);
+                if (distance > maxDist) { continue; }
+                float accel = Mathf.Max(0.01f, ally.mover.maxAcceleration);
+                bool betterAccel = accel < (bestAccel - 0.01f);
+                bool tieBreakNearest = Mathf.Abs(accel - bestAccel) <= 0.01f && distance < bestDistance;
+                if (!betterAccel && !tieBreakNearest) { continue; }
+                bestAccel = accel;
+                bestDistance = distance;
+                slowCraft = allyBody;
+            }
+
+            return slowCraft != null;
+        }
+
+        private Vector3 ComputeThreatAvoidanceVector()
+        {
+            if (!body || !body.rb) { return Vector3.zero; }
+            Vector3 danger = Vector3.zero;
+            int count = 0;
+            foreach (var c in PhysicsManager.bodies)
+            {
+                if (!c || !c.rb || c == body || c.type == BodyType.Bullet || c.type == BodyType.Temporary || c.type == BodyType.Celestial) { continue; }
+                Vector3 rel = c.rb.worldCenterOfMass - body.rb.worldCenterOfMass;
+                float relMag = Mathf.Max(rel.magnitude, 1f);
+                float w = 0f;
+                if (c.type == BodyType.Missile) { w = 1.5f; }
+                else if (c.type == BodyType.Vessel) { w = 1f; }
+                if (w <= 0f) { continue; }
+                if (c.faction == body.faction) { w *= -0.6f; }
+                danger += rel.normalized * (w / relMag);
                 count++;
             }
-
-            if (count > 0)
-            {
-                dangerDirection /= count;
-                dangerDirection.Normalize();
-            }
-            else
-            {
-                dangerDirection = -lineToTarget;
-            }
-
-            Vector3 retreatDir = (-lineToTarget + (-dangerDirection)).normalized;
-            mover.targetRotation = Quaternion.LookRotation(retreatDir, transform.up);
-
-            float angle = Quaternion.Angle(mover.targetRotation, body.rb.rotation);
-            if (angle < 12f)
-            {
-                mover.translation = Vector3.forward;
-                mover.mainEngine = (body.targetingCount >= enemiesTargetingThreshold) ? 2 : 1;
-            }
-            else
-            {
-                mover.translation = Vector3.zero;
-                mover.mainEngine = 0;
-            }
-        }
-
-        private void MissileScoreEvaluation()
-        {
-            if (enemies.Count == 0) { return; }
-
-            Body bestTarget = null;
-            float bestScore = float.NegativeInfinity;
-
-            for (int i = 0; i < enemies.Count; i++)
-            {
-                var enemy = enemies[i];
-                if (!enemy || enemy.type != BodyType.Vessel) { continue; }
-                if (!IsValidEnemyTarget(enemy)) { continue; }
-
-                float score = ComputeTargetUtility(enemy, null, enemy.missilesTargetingCount);
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestTarget = enemy;
-                }
-            }
-
-            if (bestTarget && bestScore > 0.35f)
-            {
-                AssignPrimaryTarget(bestTarget, true);
-            }
-            else
-            {
-                AssignPrimaryTarget(null, false);
-            }
-        }
-
-        private void WeaponScoreEvaluation()
-        {
-            if (weapons == null || weapons.Length == 0 || enemies.Count == 0 || !body) { return; }
-
-            var fleet = GetFleetState(body.faction, false);
-
-            for (int w = 0; w < weapons.Length; w++)
-            {
-                var weapon = weapons[w];
-                if (weapon == null || !weapon.gun) { continue; }
-
-                int bestIndex = -1;
-                float bestScore = float.NegativeInfinity;
-
-                for (int i = 0; i < enemies.Count; i++)
-                {
-                    var enemy = enemies[i];
-                    if (!IsValidEnemyTarget(enemy)) { continue; }
-
-                    int assignmentCount = 0;
-                    if (fleet != null)
-                    {
-                        fleet.assignmentCounts.TryGetValue(enemy, out assignmentCount);
-                    }
-
-                    float score = ComputeTargetUtility(enemy, weapon, assignmentCount);
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        bestIndex = i;
-                    }
-                }
-
-                float minScore = GetWeaponKind(weapon) == WeaponKind.Missile ? missileMinShotScore * 0.75f : 0.25f;
-                if (bestIndex >= 0 && bestScore >= minScore)
-                {
-                    SetWeaponTarget(weapon, enemies[bestIndex]);
-                }
-                else
-                {
-                    SetWeaponTarget(weapon, null);
-                }
-            }
+            return count == 0 ? Vector3.zero : (-danger / count).normalized;
         }
 
         private void MovementInputs()
         {
-            if (!mover || !cameraTransform) { return; }
-
+            if (!mover) { return; }
             if (Input.GetKey(KeyCode.Mouse1))
             {
-                if (retrograde)
-                {
-                    mover.targetRotation = Quaternion.LookRotation(cameraTransform.TransformDirection(Vector3.back), cameraTransform.up);
-                }
+                Quaternion mouseLookRotation = transform.rotation;
+                Transform steeringTransform = null;
+                if (localCamera) { steeringTransform = localCamera.transform; }
+                else if (cameraTransform) { steeringTransform = cameraTransform; }
                 else
                 {
-                    mover.targetRotation = cameraTransform.rotation;
+                    EnsureReferences();
+                    if (localCamera) { steeringTransform = localCamera.transform; }
+                    else if (cameraTransform) { steeringTransform = cameraTransform; }
                 }
-
-                if (PhysicsManager.timeScaleIndex != 1)
+                if (steeringTransform)
                 {
-                    PhysicsManager.timeScaleIndex = 1;
-                    PhysicsManager.timeScale = PhysicsManager.timeScales[1];
-                }
-            }
-
-            if (Input.GetKeyDown(KeyCode.LeftShift))
-            {
-                if (!isHolding)
-                {
-                    if (mover.mainEngine == 1) { mover.mainEngine = 0; }
-                    else { mover.mainEngine = 1; }
-                }
-            }
-
-            if (Input.GetKey(KeyCode.LeftShift))
-            {
-                holdTimer += Time.deltaTime;
-                if (holdTimer >= holdTime && !isHolding)
-                {
-                    isHolding = true;
-                    mover.mainEngine = 2;
-                }
-            }
-
-            if (Input.GetKeyUp(KeyCode.LeftShift))
-            {
-                if (isHolding)
-                {
-                    holdTimer = 0f;
-                    isHolding = false;
-                    mover.mainEngine = 0;
-                }
-            }
-
-            bool wKey = Input.GetKey(KeyCode.W);
-            bool sKey = Input.GetKey(KeyCode.S);
-
-            if (wKey)
-            {
-                mover.translation.z = 1;
-                if (Input.GetKeyDown(KeyCode.W))
-                {
-                    if ((Time.time - lastTapTime) < tapSpeed)
+                    Vector3 forward = retrograde ? -steeringTransform.forward : steeringTransform.forward;
+                    if (forward.sqrMagnitude >= 1e-8f)
                     {
-                        retrograde = false;
+                        mouseLookRotation = Quaternion.LookRotation(forward, steeringTransform.up);
+                        mover.targetRotation = mouseLookRotation;
+                        if (PhysicsManager.timeScaleIndex != 1) { PhysicsManager.timeScaleIndex = 1; PhysicsManager.timeScale = PhysicsManager.timeScales[1]; }
                     }
-                    lastTapTime = Time.time;
                 }
             }
-            if (sKey)
-            {
-                mover.translation.z = -1;
-                if (Input.GetKeyDown(KeyCode.S))
-                {
-                    if ((Time.time - lastTapTime) < tapSpeed)
-                    {
-                        retrograde = true;
-                    }
-                    lastTapTime = Time.time;
-                }
-            }
-            if ((!wKey && !sKey) || (wKey && sKey))
-            {
-                mover.translation.z = 0;
-            }
 
-            bool dKey = Input.GetKey(KeyCode.D);
-            bool aKey = Input.GetKey(KeyCode.A);
+            if (Input.GetKeyDown(KeyCode.Space)) { TryFireManualMissileBurst(); }
 
-            if (dKey)
-            {
-                mover.translation.x = 1;
-            }
-            if (aKey)
-            {
-                mover.translation.x = -1;
-            }
-            if ((!dKey && !aKey) || (dKey && aKey))
-            {
-                mover.translation.x = 0;
-            }
+            if (Input.GetKeyDown(KeyCode.LeftShift) && !isHolding) { mover.mainEngine = (mover.mainEngine == 1) ? 0 : 1; }
+            if (Input.GetKey(KeyCode.LeftShift)) { holdTimer += Time.deltaTime; if (holdTimer >= holdTime && !isHolding) { isHolding = true; mover.mainEngine = 2; } }
+            if (Input.GetKeyUp(KeyCode.LeftShift) && isHolding) { holdTimer = 0f; isHolding = false; mover.mainEngine = 0; }
 
-            bool rKey = Input.GetKey(KeyCode.R);
-            bool fKey = Input.GetKey(KeyCode.F);
+            bool w = Input.GetKey(KeyCode.W);
+            bool s = Input.GetKey(KeyCode.S);
+            if (w) { mover.translation.z = 1; if (Input.GetKeyDown(KeyCode.W)) { if ((Time.time - lastTapTime) < tapSpeed) { retrograde = false; } lastTapTime = Time.time; } }
+            if (s) { mover.translation.z = -1; if (Input.GetKeyDown(KeyCode.S)) { if ((Time.time - lastTapTime) < tapSpeed) { retrograde = true; } lastTapTime = Time.time; } }
+            if ((!w && !s) || (w && s)) { mover.translation.z = 0; }
 
-            if (rKey)
-            {
-                mover.translation.y = 1;
-            }
-            if (fKey)
-            {
-                mover.translation.y = -1;
-            }
-            if ((!rKey && !fKey) || (rKey && fKey))
-            {
-                mover.translation.y = 0;
-            }
+            bool d = Input.GetKey(KeyCode.D);
+            bool a = Input.GetKey(KeyCode.A);
+            mover.translation.x = d == a ? 0 : (d ? 1 : -1);
+
+            bool r = Input.GetKey(KeyCode.R);
+            bool f = Input.GetKey(KeyCode.F);
+            mover.translation.y = r == f ? 0 : (r ? 1 : -1);
         }
 
         [System.Serializable]
         private class WeaponData
         {
-            public Body target;
-            public Gun gun;
-            public Turret turret;
+            public Body target = null;
+            public Gun gun = null;
+            public Turret turret = null;
+            public bool disabled;
             [System.NonSerialized] public WeaponKind kind = WeaponKind.Unknown;
         }
     }

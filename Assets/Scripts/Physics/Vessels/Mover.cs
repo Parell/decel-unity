@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Decel
@@ -7,27 +8,26 @@ namespace Decel
         public Vector3 translation;
         public int mainEngine;
         public Quaternion targetRotation;
-
         public float maxAcceleration;
         public Vector3 force;
         public Vector3 torque;
-
-        [SerializeField] private ThrusterEffect[] thrusters = new ThrusterEffect[0];
         [SerializeField] private float tolerance = 1e-2f;
         [SerializeField] private int maxIterations = 12;
         [SerializeField] private Vector3 maxPositiveTorque;
         [SerializeField] private Vector3 maxNegativeTorque;
+        [SerializeField] private Vector3 maxPositiveTranslationForce;
+        [SerializeField] private Vector3 maxNegativeTranslationForce;
         [SerializeField] private float frequency = 1;
         [SerializeField] private float damping = 1;
-        //[SerializeField] private float thrusterOcclusionDistance = 1000;
 
+        private ThrusterEffect[] thrusters = new ThrusterEffect[0];
+        private List<ThrusterEffect> mainThrusters = new List<ThrusterEffect>(0);
         private Body body;
         private Rigidbody rb;
-        private Transform cameraTransform;
+        private float totalMainThrust;
 
         private void Start()
         {
-            cameraTransform = Camera.main.transform;
             body = GetComponent<Body>();
             rb = body.rb;
             targetRotation = transform.rotation;
@@ -36,19 +36,40 @@ namespace Decel
 
             maxPositiveTorque = Vector3.zero;
             maxNegativeTorque = Vector3.zero;
+            maxPositiveTranslationForce = Vector3.zero;
+            maxNegativeTranslationForce = Vector3.zero;
             for (int i = 0; i < thrusters.Length; i++)
             {
                 var t = thrusters[i];
+                if (t.mainEngine) { mainThrusters.Add(t); continue; }
+
                 t.position = transform.InverseTransformPoint(t.transform.position) - rb.centerOfMass;
                 t.direction = transform.InverseTransformDirection(-t.transform.forward).normalized;
 
                 Vector3 force = t.direction.normalized * t.maxThrust;
                 Vector3 torque = Vector3.Cross(t.position, force);
 
-                if (torque.x >= 0f) maxPositiveTorque.x += torque.x; else maxNegativeTorque.x += -torque.x;
-                if (torque.y >= 0f) maxPositiveTorque.y += torque.y; else maxNegativeTorque.y += -torque.y;
-                if (torque.z >= 0f) maxPositiveTorque.z += torque.z; else maxNegativeTorque.z += -torque.z;
+                AccumulateAxisLimits(ref maxPositiveTranslationForce, ref maxNegativeTranslationForce, force);
+                AccumulateAxisLimits(ref maxPositiveTorque, ref maxNegativeTorque, torque);
             }
+
+            float mainThrust = 0f;
+            for (int i = 0; i < mainThrusters.Count; i++)
+            {
+                var thruster = mainThrusters[i];
+                if (thruster == null) { continue; }
+                mainThrust += Mathf.Max(0f, thruster.maxThrust);
+            }
+
+            totalMainThrust = mainThrust;
+            float mass = rb ? Mathf.Max(0.01f, rb.mass) : 0.01f;
+            maxAcceleration = totalMainThrust / mass;
+        }
+
+        private void OnEnable()
+        {
+            hasTargetVelocitySample = false;
+            targetVelocitySampleBody = null;
         }
 
         private void FixedUpdate()
@@ -60,19 +81,13 @@ namespace Decel
             torque = RotationController(frequency, damping, maxPositiveTorque, maxNegativeTorque);
             force = PositionController();
 
-
-            // if ((cameraTransform.position - rb.position).sqrMagnitude < (thrusterOcclusionDistance * thrusterOcclusionDistance))
-            // {
             AllocateGreedy(transform.InverseTransformDirection(force), transform.InverseTransformDirection(torque), body.bodyData.size, maxIterations, tolerance);
-            // }
 
-            if (mainEngine == 1)
+            foreach (var t in mainThrusters)
             {
-                force = transform.forward * 2500;
-            }
-            else if (mainEngine == 2)
-            {
-                force = transform.forward * 5000;
+                if (mainEngine == 1) { t.throttle = 0.5f; }
+                else if (mainEngine == 2) { t.throttle = 1f; }
+                force += transform.forward * t.throttle * t.maxThrust;
             }
 
             rb.AddTorque(torque);
@@ -145,81 +160,112 @@ namespace Decel
 
         private Vector3 PositionController()
         {
-            return transform.TransformVector(translation) * 1000;
+            if (rb == null) { return Vector3.zero; }
 
-            // float maxForce = 50f;
-            // float minForce = 1f;
-            // float vCoast = 100f;
-            // float zeta2 = 1f;
-            // float wn2 = 2f;
-            // float kp2 = wn2 * wn2;
-            // float kd2 = 2f * zeta2 * wn2;
+            Vector3 desiredForceLocal = new Vector3(
+                GetSignedAxisForce(translation.x, maxPositiveTranslationForce.x, maxNegativeTranslationForce.x),
+                GetSignedAxisForce(translation.y, maxPositiveTranslationForce.y, maxNegativeTranslationForce.y),
+                GetSignedAxisForce(translation.z, maxPositiveTranslationForce.z, maxNegativeTranslationForce.z));
+            Vector3 desiredForce = transform.TransformVector(desiredForceLocal);
 
-            // //body.rb.position - targetPosition
-            // Vector2 deltaPos = translation;
-            // Vector2 v = body.rb.velocity;
+            return IsFiniteVector(desiredForce) ? desiredForce : Vector3.zero;
+        }
 
-            // float m = body.rb.mass;
-            // float maxAccel = maxForce / m;
-            // float idealBrakePositionDistance = v.sqrMagnitude / (2f * maxAccel);
+        private static bool IsFiniteVector(Vector3 value)
+        {
+            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
+                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
+                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
+        }
 
-            // if (deltaPos.magnitude <= idealBrakePositionDistance) { wantedForce = -v.normalized * maxForce; }
-            // else if (deltaPos.magnitude > idealBrakePositionDistance && v.magnitude < vCoast)
-            // {
-            //     Vector2 aCmd = kp2 * deltaPos - kd2 * v;
-            //     wantedForce = Vector2.ClampMagnitude(m * aCmd, maxForce);
-            // }
-            // else { wantedForce = Vector2.zero; }
+        private static float GetSignedAxisForce(float input, float positiveLimit, float negativeLimit)
+        {
+            if (input > 0f) { return input * Mathf.Max(0f, positiveLimit); }
+            if (input < 0f) { return input * Mathf.Max(0f, negativeLimit); }
+            return 0f;
+        }
 
-            // if (wantedForce.magnitude < minForce) { wantedForce = Vector2.zero; }
+        private static void AccumulateAxisLimits(ref Vector3 positive, ref Vector3 negative, Vector3 value)
+        {
+            if (value.x >= 0f) { positive.x += value.x; } else { negative.x += -value.x; }
+            if (value.y >= 0f) { positive.y += value.y; } else { negative.y += -value.y; }
+            if (value.z >= 0f) { positive.z += value.z; } else { negative.z += -value.z; }
         }
 
         private Vector3 targetPreviousVelocity;
+        private Body targetVelocitySampleBody;
+        private bool hasTargetVelocitySample;
+
+        private Vector3 EstimateTargetAcceleration(Body targetBody, Vector3 targetVelocity)
+        {
+            if (!hasTargetVelocitySample || targetVelocitySampleBody != targetBody)
+            {
+                targetVelocitySampleBody = targetBody;
+                targetPreviousVelocity = targetVelocity;
+                hasTargetVelocitySample = true;
+                return Vector3.zero;
+            }
+
+            float dt = Mathf.Max(Time.fixedDeltaTime, 0.01f);
+            Vector3 acceleration = (targetVelocity - targetPreviousVelocity) / dt;
+            targetPreviousVelocity = targetVelocity;
+            return IsFiniteVector(acceleration) ? acceleration : Vector3.zero;
+        }
+
         public void Ram(Body targetBody)
         {
+            if (targetBody == null || targetBody.rb == null || body == null || rb == null)
+            {
+                translation = Vector3.zero;
+                mainEngine = 0;
+                return;
+            }
+
             var relativePosition = targetBody.rb.position - body.rb.position;
-            var relativeVelocity = targetBody.rb.velocity - body.rb.velocity;
-            var targetAcceleration = (targetBody.rb.velocity - targetPreviousVelocity) / Time.fixedDeltaTime;
-            targetPreviousVelocity = targetBody.rb.velocity;
+            var selfVelocity = rb.velocity;
+            var targetVelocity = targetBody.rb.velocity;
+            var relativeVelocity = targetVelocity - selfVelocity;
+            var targetAcceleration = EstimateTargetAcceleration(targetBody, targetVelocity);
 
             var relativeAcceleration = targetAcceleration - (transform.forward * maxAcceleration);
 
             var timeToHit = PhysicsManager.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, 30f);
-            var interceptDirection = PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, timeToHit).normalized;
+            if (float.IsNaN(timeToHit) || float.IsInfinity(timeToHit)) { timeToHit = 0f; }
 
-            var direction = relativePosition.normalized;
+            var direction = relativePosition.sqrMagnitude > 1e-6f ? relativePosition.normalized : transform.forward;
+            var interceptVector = PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, timeToHit);
+            var interceptDirection = interceptVector.sqrMagnitude > 1e-6f ? interceptVector.normalized : direction;
+            if (!IsFiniteVector(interceptDirection)) { interceptDirection = direction; }
+            //interceptDirection = Vector3.Slerp(direction, interceptDirection, 0.75f).normalized;
+
             if (Vector3.Dot(interceptDirection, direction) < 0)
             {
                 interceptDirection = direction;
             }
 
-            Vector3 accelCmdWorld = (interceptDirection * rb.velocity.magnitude - rb.velocity) / Mathf.Max(0.5f, 0.01f);
+            float desiredSpeed = Mathf.Max(25f, selfVelocity.magnitude);
+            Vector3 accelCmdWorld = (interceptDirection * desiredSpeed - selfVelocity) / Mathf.Max(Time.fixedDeltaTime, 0.02f);
             Vector3 forward = transform.forward;
             Vector3 lateralAccelCmdLocal = transform.InverseTransformDirection(accelCmdWorld - Vector3.Dot(accelCmdWorld, forward) * forward);
+            float accelNorm = Mathf.Max(1f, maxAcceleration);
 
             translation = Vector3.zero;
-            translation.x = Mathf.Clamp(lateralAccelCmdLocal.x / maxAcceleration, -1f, 1f);
-            translation.y = Mathf.Clamp(lateralAccelCmdLocal.y / maxAcceleration, -1f, 1f);
+            translation.x = Mathf.Clamp(lateralAccelCmdLocal.x / accelNorm, -1f, 1f);
+            translation.y = Mathf.Clamp(lateralAccelCmdLocal.y / accelNorm, -1f, 1f);
 
-            float alignVel = Vector3.Dot(rb.velocity.normalized, interceptDirection);
-            if (alignVel > 0.995f && relativeVelocity.magnitude > 10)
-            {
-                translation.x = 0f;
-                translation.y = 0f;
-            }
-
-            mainEngine = 1;
+            mainEngine = 2;
             translation.z = 1;
 
-            targetRotation = Quaternion.LookRotation(interceptDirection, transform.up);
+            targetRotation = Quaternion.LookRotation(interceptDirection);
         }
 
         public void Engage(Body targetBody, Vector3 offset)
         {
             var relativePosition = targetBody.rb.position + offset - body.rb.position;
-            var relativeVelocity = targetBody.rb.velocity - body.rb.velocity;
-            var targetAcceleration = (targetBody.rb.velocity - targetPreviousVelocity) / Time.fixedDeltaTime;
-            targetPreviousVelocity = targetBody.rb.velocity;
+            var selfVelocity = rb.velocity;
+            var targetVelocity = targetBody.rb.velocity;
+            var relativeVelocity = targetVelocity - selfVelocity;
+            var targetAcceleration = EstimateTargetAcceleration(targetBody, targetVelocity);
 
             var relativeAcceleration = targetAcceleration - (transform.forward * maxAcceleration);
 
@@ -232,24 +278,57 @@ namespace Decel
                 interceptDirection = direction;
             }
 
-            Vector3 accelCmdWorld = (interceptDirection * rb.velocity.magnitude - rb.velocity) / Mathf.Max(0.5f, 0.01f);
+            Vector3 accelCmdWorld = (interceptDirection * selfVelocity.magnitude - selfVelocity) / Mathf.Max(0.5f, 0.01f);
             Vector3 forward = transform.forward;
             Vector3 lateralAccelCmdLocal = transform.InverseTransformDirection(accelCmdWorld - Vector3.Dot(accelCmdWorld, forward) * forward);
+            float accelNorm = Mathf.Max(1f, maxAcceleration);
 
             translation = Vector3.zero;
-            translation.x = Mathf.Clamp(lateralAccelCmdLocal.x / maxAcceleration, -1f, 1f);
-            translation.y = Mathf.Clamp(lateralAccelCmdLocal.y / maxAcceleration, -1f, 1f);
+            translation.x = Mathf.Clamp(lateralAccelCmdLocal.x / accelNorm, -1f, 1f);
+            translation.y = Mathf.Clamp(lateralAccelCmdLocal.y / accelNorm, -1f, 1f);
 
             mainEngine = 2;
             translation.z = 1;
             targetRotation = Quaternion.LookRotation(interceptDirection, transform.up);
 
-            float alignVel = Vector3.Dot(rb.velocity.normalized, interceptDirection);
+            float alignVel = Vector3.Dot(selfVelocity.normalized, interceptDirection);
             if (alignVel > 0.6f && relativeVelocity.magnitude > 100)
             {
                 translation.x *= 0.1f;
                 translation.y *= 0.1f;
                 translation.z = 0f;
+                mainEngine = 0;
+            }
+        }
+
+        public void SteerTowardVelocity(Vector3 desiredVelocity, Vector3 desiredFacing, float throttleBias)
+        {
+            if (rb == null) { return; }
+
+            Vector3 facing = desiredFacing.sqrMagnitude > 1e-6f
+                ? desiredFacing.normalized
+                : (desiredVelocity.sqrMagnitude > 1e-6f ? desiredVelocity.normalized : transform.forward);
+
+            targetRotation = Quaternion.LookRotation(facing, transform.up);
+
+            Vector3 dv = desiredVelocity - rb.velocity;
+            Vector3 accelCmdWorld = dv / Mathf.Max(Time.fixedDeltaTime, 0.02f);
+
+            Vector3 forward = transform.forward;
+            Vector3 lateralAccelCmdLocal = transform.InverseTransformDirection(accelCmdWorld - Vector3.Dot(accelCmdWorld, forward) * forward);
+
+            float accelNorm = Mathf.Max(1f, maxAcceleration);
+            translation = Vector3.zero;
+            translation.x = Mathf.Clamp(lateralAccelCmdLocal.x / accelNorm, -1f, 1f);
+            translation.y = Mathf.Clamp(lateralAccelCmdLocal.y / accelNorm, -1f, 1f);
+            translation.z = Mathf.Clamp(Vector3.Dot(accelCmdWorld, forward) / accelNorm, -1f, 1f);
+
+            if (translation.z > 0.1f)
+            {
+                mainEngine = (translation.z > 0.6f || throttleBias > 0.75f) ? 2 : 1;
+            }
+            else
+            {
                 mainEngine = 0;
             }
         }

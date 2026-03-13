@@ -171,7 +171,8 @@ MonoBehaviour:
   controlable: 1
   control: 1
   state: 0
-  weapons:
+  weaponsData: []
+  railgunWeaponsData:
   - target: {fileID: 0}
     gun: {fileID: 3410045914410622577}
     turret: {fileID: 1345764869982598025}

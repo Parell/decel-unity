@@ -27,6 +27,7 @@ namespace Decel
         public float uMax = 1;
         public Vector3 position;
         public Vector3 direction;
+        public bool mainEngine;
         private Light lightSource;
         private AudioSource audioSource;
 

@@ -1,22 +1,34 @@
+using System;
 using System.Collections.Generic;
-using System.Collections.Concurrent;
 using UnityEngine;
 
 namespace Decel
 {
     public static class PoolManager
     {
-        public static Dictionary<GameObject, Pool> poolByPrefab = new Dictionary<GameObject, Pool>();
-        public static Dictionary<GameObject, Pool> poolByGameObject = new Dictionary<GameObject, Pool>();
+        private const int DefaultInitialSize = 5;
+
+        private static readonly Dictionary<PoolKey, Pool> poolsByKey = new Dictionary<PoolKey, Pool>();
+        private static readonly Dictionary<GameObject, Pool> poolByGameObject = new Dictionary<GameObject, Pool>();
+        private static readonly Dictionary<GameObject, IPoolable[]> poolableCallbacksByGameObject = new Dictionary<GameObject, IPoolable[]>();
 
         public static GameObject Allocate(GameObject parent, GameObject prefab, Vector3 position, Quaternion rotation, bool persistent = false)
         {
-            if (!poolByPrefab.ContainsKey(prefab))
+            if (!prefab)
             {
-                poolByPrefab.Add(prefab, new Pool(parent, prefab, 5, persistent));
+                Debug.LogError("PoolManager.Allocate called with null prefab.");
+                return null;
             }
 
-            return poolByPrefab[prefab].Allocate(position, rotation);
+            var key = new PoolKey(prefab, parent, persistent);
+
+            if (!poolsByKey.TryGetValue(key, out var pool))
+            {
+                pool = new Pool(parent, prefab, DefaultInitialSize, persistent);
+                poolsByKey.Add(key, pool);
+            }
+
+            return pool.Allocate(position, rotation);
         }
 
         public static GameObject Allocate(GameObject parent, GameObject prefab)
@@ -26,110 +38,288 @@ namespace Decel
 
         public static void Deallocate(GameObject obj)
         {
-            if (!poolByGameObject.ContainsKey(obj))
+            if (ReferenceEquals(obj, null))
             {
-                Object.Destroy(obj);
                 return;
             }
-            poolByGameObject[obj].Deallocate(obj);
+
+            if (!poolByGameObject.TryGetValue(obj, out var pool))
+            {
+                UnregisterTrackedObject(obj);
+                if (obj)
+                {
+                    UnityEngine.Object.Destroy(obj);
+                }
+                return;
+            }
+
+            pool.Deallocate(obj);
         }
 
         public static void ClearAllPools()
         {
-            List<GameObject> keysToRemove = new List<GameObject>();
+            List<PoolKey> keysToRemove = new List<PoolKey>();
 
-            foreach (var pair in poolByPrefab)
+            foreach (var pair in poolsByKey)
             {
                 Pool pool = pair.Value;
 
-                if (!pool.isPersistent)
+                if (pool.IsPersistent)
                 {
-                    foreach (var gameObject in pool.enabledGameObjects)
-                    {
-                        Object.Destroy(gameObject);
-                    }
-
-                    while (pool.disabledGameObjects.TryDequeue(out var gameObject))
-                    {
-                        Object.Destroy(gameObject);
-                    }
-
-                    pool.enabledGameObjects.Clear();
-                    pool.disabledGameObjects = new ConcurrentQueue<GameObject>();
-                    keysToRemove.Add(pair.Key);
+                    continue;
                 }
+
+                pool.ClearAndDestroy();
+                keysToRemove.Add(pair.Key);
             }
 
             foreach (var key in keysToRemove)
             {
-                poolByPrefab.Remove(key);
-                poolByGameObject.Remove(key);
+                poolsByKey.Remove(key);
             }
         }
 
-        public class Pool
+        private static bool IsAlive(GameObject gameObject)
         {
-            public int initalSize;
-            public GameObject parent;
-            public GameObject pooledPrefab;
-            public List<GameObject> enabledGameObjects = new List<GameObject>();
-            public ConcurrentQueue<GameObject> disabledGameObjects = new ConcurrentQueue<GameObject>();
-            public bool isPersistent;
+            return gameObject;
+        }
 
-            public Pool(GameObject poolParent, GameObject pooledPrefab, int initalSize, bool persistent = false)
+        private static void RegisterTrackedObject(GameObject gameObject, Pool pool)
+        {
+            if (!IsAlive(gameObject))
+            {
+                return;
+            }
+
+            poolByGameObject[gameObject] = pool;
+            poolableCallbacksByGameObject[gameObject] = CachePoolables(gameObject);
+        }
+
+        private static void UnregisterTrackedObject(GameObject gameObject)
+        {
+            if (ReferenceEquals(gameObject, null))
+            {
+                return;
+            }
+
+            poolByGameObject.Remove(gameObject);
+            poolableCallbacksByGameObject.Remove(gameObject);
+        }
+
+        private static IPoolable[] CachePoolables(GameObject gameObject)
+        {
+            var behaviours = gameObject.GetComponents<MonoBehaviour>();
+            var callbacks = new List<IPoolable>(behaviours.Length);
+
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                var behaviour = behaviours[i];
+                if (behaviour is IPoolable poolable)
+                {
+                    callbacks.Add(poolable);
+                }
+            }
+
+            return callbacks.ToArray();
+        }
+
+        private static void InvokeOnAllocate(GameObject gameObject)
+        {
+            if (!poolableCallbacksByGameObject.TryGetValue(gameObject, out var callbacks))
+            {
+                return;
+            }
+
+            for (int i = 0; i < callbacks.Length; i++)
+            {
+                callbacks[i]?.OnAllocate();
+            }
+        }
+
+        private static void InvokeOnDeallocate(GameObject gameObject)
+        {
+            if (!poolableCallbacksByGameObject.TryGetValue(gameObject, out var callbacks))
+            {
+                return;
+            }
+
+            for (int i = 0; i < callbacks.Length; i++)
+            {
+                callbacks[i]?.OnDeallocate();
+            }
+        }
+
+        private struct PoolKey : IEquatable<PoolKey>
+        {
+            private readonly int prefabId;
+            private readonly int parentId;
+            private readonly bool persistent;
+
+            public PoolKey(GameObject prefab, GameObject parent, bool persistent)
+            {
+                prefabId = prefab ? prefab.GetInstanceID() : 0;
+                parentId = parent ? parent.GetInstanceID() : 0;
+                this.persistent = persistent;
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is PoolKey other && Equals(other);
+            }
+
+            public bool Equals(PoolKey other)
+            {
+                return prefabId == other.prefabId
+                    && parentId == other.parentId
+                    && persistent == other.persistent;
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int hash = 17;
+                    hash = (hash * 31) + prefabId;
+                    hash = (hash * 31) + parentId;
+                    hash = (hash * 31) + (persistent ? 1 : 0);
+                    return hash;
+                }
+            }
+        }
+
+        private class Pool
+        {
+            private readonly int initialSize;
+            private readonly GameObject pooledPrefab;
+            private readonly Queue<GameObject> disabledGameObjects = new Queue<GameObject>();
+            private readonly HashSet<GameObject> enabledGameObjects = new HashSet<GameObject>();
+            private readonly GameObject parent;
+            private readonly bool ownsParent;
+
+            public bool IsPersistent { get; }
+
+            public Pool(GameObject poolParent, GameObject pooledPrefab, int initialSize, bool persistent = false)
             {
                 this.pooledPrefab = pooledPrefab;
-                this.initalSize = initalSize;
-                isPersistent = persistent;
+                this.initialSize = initialSize;
+                IsPersistent = persistent;
 
-                if (!poolParent) { parent = new GameObject(this.pooledPrefab.name); }
-                else { parent = poolParent; }
-
-                for (int i = 0; i <= this.initalSize; i++)
+                if (poolParent)
                 {
-                    var gameObject = Object.Instantiate(this.pooledPrefab);
-                    disabledGameObjects.Enqueue(gameObject);
-                    poolByGameObject.Add(gameObject, this);
-                    gameObject.transform.SetParent(parent.transform);
+                    parent = poolParent;
+                    ownsParent = false;
+                }
+                else
+                {
+                    parent = new GameObject($"{this.pooledPrefab.name}_Pool");
+                    ownsParent = true;
+                }
+
+                for (int i = 0; i < this.initialSize; i++)
+                {
+                    var gameObject = InstantiatePooledObject();
                     gameObject.SetActive(false);
+                    disabledGameObjects.Enqueue(gameObject);
                 }
             }
 
             public void Deallocate(GameObject gameObject)
             {
-                gameObject.SendMessage("OnDeallocate", SendMessageOptions.DontRequireReceiver);
+                if (!IsAlive(gameObject))
+                {
+                    UnregisterTrackedObject(gameObject);
+                    return;
+                }
+
+                if (!enabledGameObjects.Remove(gameObject))
+                {
+                    return;
+                }
+
+                InvokeOnDeallocate(gameObject);
                 gameObject.SetActive(false);
-                enabledGameObjects.Remove(gameObject);
                 disabledGameObjects.Enqueue(gameObject);
             }
 
             public GameObject Allocate(Vector3 position, Quaternion rotation)
             {
-                GameObject gameObject;
+                GameObject gameObject = null;
 
-                if (!disabledGameObjects.TryDequeue(out gameObject)) { gameObject = ExtendPool(); }
+                while (disabledGameObjects.Count > 0 && !IsAlive(gameObject))
+                {
+                    gameObject = disabledGameObjects.Dequeue();
+                    if (!IsAlive(gameObject))
+                    {
+                        UnregisterTrackedObject(gameObject);
+                    }
+                }
+
+                if (!IsAlive(gameObject))
+                {
+                    gameObject = ExtendPool();
+                }
 
                 gameObject.transform.SetPositionAndRotation(position, rotation);
                 gameObject.SetActive(true);
                 enabledGameObjects.Add(gameObject);
-                gameObject.SendMessage("OnAllocate", SendMessageOptions.DontRequireReceiver);
+                InvokeOnAllocate(gameObject);
                 return gameObject;
+            }
+
+            public void ClearAndDestroy()
+            {
+                var activeSnapshot = new List<GameObject>(enabledGameObjects);
+                enabledGameObjects.Clear();
+
+                for (int i = 0; i < activeSnapshot.Count; i++)
+                {
+                    DestroyTrackedObject(activeSnapshot[i]);
+                }
+
+                while (disabledGameObjects.Count > 0)
+                {
+                    DestroyTrackedObject(disabledGameObjects.Dequeue());
+                }
+
+                if (ownsParent && IsAlive(parent))
+                {
+                    UnityEngine.Object.Destroy(parent);
+                }
             }
 
             private GameObject ExtendPool()
             {
-                GameObject gameObject = Object.Instantiate(pooledPrefab);
-                enabledGameObjects.Add(gameObject);
-                poolByGameObject.Add(gameObject, this);
-                gameObject.transform.SetParent(parent.transform);
+                return InstantiatePooledObject();
+            }
+
+            private GameObject InstantiatePooledObject()
+            {
+                GameObject gameObject = UnityEngine.Object.Instantiate(pooledPrefab);
+                gameObject.transform.SetParent(parent ? parent.transform : null);
+                RegisterTrackedObject(gameObject, this);
                 return gameObject;
+            }
+
+            private static void DestroyTrackedObject(GameObject gameObject)
+            {
+                if (ReferenceEquals(gameObject, null))
+                {
+                    return;
+                }
+
+                UnregisterTrackedObject(gameObject);
+
+                if (gameObject)
+                {
+                    UnityEngine.Object.Destroy(gameObject);
+                }
             }
         }
 
         public interface IPoolable
         {
-            public abstract void OnAllocate();
-            public abstract void OnDeallocate();
+            void OnAllocate();
+            void OnDeallocate();
         }
     }
 }

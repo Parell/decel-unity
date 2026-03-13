@@ -400,22 +400,6 @@ namespace Decel
                 }
             }
 
-            if (mainLight != null)
-            {
-                if (!warnedMainLightNoShadows && mainLight.shadows == LightShadows.None)
-                {
-                    warnedMainLightNoShadows = true;
-                    Debug.LogWarning("ShadowCasterManager: Main light shadows are disabled. Scaled Unity shadows will not render.");
-                }
-
-                int scaledMask = 1 << scaledLayer;
-                if (!warnedMainLightLayer && (mainLight.cullingMask & scaledMask) == 0)
-                {
-                    warnedMainLightLayer = true;
-                    Debug.LogWarning($"ShadowCasterManager: Main light culling mask excludes scaled layer {scaledLayer}.");
-                }
-            }
-
             if (!warnedNoScaledCamera)
             {
                 bool hasScaledCamera = false;

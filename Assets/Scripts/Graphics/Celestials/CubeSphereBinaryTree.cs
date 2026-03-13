@@ -16,7 +16,7 @@ namespace Decel
         [SerializeField] private float morphSpeed = 2f;
         [SerializeField] private bool updateCollider;
 
-        private double[] thresholdsSquared;
+        [SerializeField] private double[] thresholdsSquared;
         private List<Triangle> faces, trianglesToSplit = new List<Triangle>(), trianglesToMerge = new List<Triangle>();
         private NativeArray<int> triangles;
         private NativeArray<Vector3> vertices, normals;
@@ -53,6 +53,7 @@ namespace Decel
             CreateMesh();
         }
 
+        [ContextMenu("Create Thresholds")]
         private void CreateThresholds()
         {
             thresholdsSquared = new double[maxDepth];

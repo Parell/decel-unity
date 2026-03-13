@@ -36,7 +36,6 @@ namespace Decel
         [SerializeField] private int layerScaled = 3;
 
         private Body body;
-        private Transform scaledRoot;
 
         private GameObject staticProxyObject;
         private MeshRenderer staticProxyRenderer;
@@ -68,14 +67,14 @@ namespace Decel
 
         private void Awake()
         {
-            ResolveReferences(allowMutation: true);
+            ResolveReferences();
         }
 
         private void OnEnable()
         {
             if (!Application.isPlaying) { return; }
 
-            ResolveReferences(allowMutation: true);
+            ResolveReferences();
             MarkHierarchyDirty();
         }
 
@@ -94,7 +93,7 @@ namespace Decel
         {
             if (!Application.isPlaying) { return; }
 
-            ResolveReferences(allowMutation: true);
+            ResolveReferences();
             if (!autoEnabled || body == null)
             {
                 if (hasBuiltAnyProxy) { ClearAllProxies(); }
@@ -125,8 +124,8 @@ namespace Decel
             if (output == null) { throw new ArgumentNullException(nameof(output)); }
 
             output.Clear();
-            anchorPosition = scaledRoot != null
-                ? scaledRoot.position
+            anchorPosition = body != null && body.scaledTransform != null
+                ? body.scaledTransform.position
                 : transform.position * Constant.INVERSE_SCALE;
             radius = MinShadowRadius;
 
@@ -159,26 +158,17 @@ namespace Decel
             return true;
         }
 
-        private void ResolveReferences(bool allowMutation)
+        private void ResolveReferences()
         {
             if (body == null)
             {
                 body = GetComponent<Body>();
             }
-
-            if (body == null) { return; }
-
-            if (allowMutation)
-            {
-                body.EnsureScaledTransformExists();
-            }
-
-            scaledRoot = body.scaledTransform;
         }
 
         private void RebuildProxySet()
         {
-            if (scaledRoot == null)
+            if (body == null || body.scaledTransform == null)
             {
                 hierarchyDirty = true;
                 return;
@@ -227,7 +217,12 @@ namespace Decel
                 byte flags = GetSourceFlags(renderer.transform);
                 if ((flags & SourceFlagIgnored) != 0) { continue; }
                 if (renderer.gameObject.layer == layerScaled) { continue; }
-                if (scaledRoot != null && (renderer.transform == scaledRoot || renderer.transform.IsChildOf(scaledRoot))) { continue; }
+                if (body != null
+                    && body.scaledTransform != null
+                    && (renderer.transform == body.scaledTransform || renderer.transform.IsChildOf(body.scaledTransform)))
+                {
+                    continue;
+                }
 
                 var filter = renderer.GetComponent<MeshFilter>();
                 if (filter == null || filter.sharedMesh == null) { continue; }
@@ -387,6 +382,8 @@ namespace Decel
 
         private void BuildDynamicProxies()
         {
+            if (body == null || body.scaledTransform == null) { return; }
+
             DestroyGeneratedChildrenByPrefix(DynamicProxyPrefix);
             ClearDynamicProxies();
 
@@ -399,7 +396,7 @@ namespace Decel
                 proxyObject.layer = layerScaled;
 
                 var proxyTransform = proxyObject.transform;
-                proxyTransform.SetParent(scaledRoot, false);
+                proxyTransform.SetParent(body.scaledTransform, false);
 
                 var proxyFilter = proxyObject.AddComponent<MeshFilter>();
                 var proxyRenderer = proxyObject.AddComponent<MeshRenderer>();
@@ -430,14 +427,14 @@ namespace Decel
         {
             if (dynamicProxies.Count == 0) { return; }
 
-            if (scaledRoot == null)
+            if (body == null || body.scaledTransform == null)
             {
                 hierarchyDirty = true;
                 return;
             }
 
-            Vector3 rootLossyScale = scaledRoot.lossyScale;
-            Quaternion inverseRootRotation = Quaternion.Inverse(scaledRoot.rotation);
+            Vector3 rootLossyScale = body.scaledTransform.lossyScale;
+            Quaternion inverseRootRotation = Quaternion.Inverse(body.scaledTransform.rotation);
 
             for (int i = 0; i < dynamicProxies.Count; i++)
             {
@@ -472,7 +469,7 @@ namespace Decel
                 }
 
                 Vector3 scaledWorldPosition = proxy.sourceTransform.position * Constant.INVERSE_SCALE;
-                proxy.proxyTransform.localPosition = scaledRoot.InverseTransformPoint(scaledWorldPosition);
+                proxy.proxyTransform.localPosition = body.scaledTransform.InverseTransformPoint(scaledWorldPosition);
                 proxy.proxyTransform.localRotation = inverseRootRotation * proxy.sourceTransform.rotation;
                 proxy.proxyTransform.localScale = GetScaledLocalScale(proxy.sourceTransform, rootLossyScale);
 
@@ -493,12 +490,14 @@ namespace Decel
 
         private void EnsureStaticProxyObject()
         {
+            if (body == null || body.scaledTransform == null) { return; }
+
             if (staticProxyObject != null && staticProxyRenderer != null && staticProxyFilter != null) { return; }
 
             Transform existing = null;
-            for (int i = scaledRoot.childCount - 1; i >= 0; i--)
+            for (int i = body.scaledTransform.childCount - 1; i >= 0; i--)
             {
-                var child = scaledRoot.GetChild(i);
+                var child = body.scaledTransform.GetChild(i);
                 if (child == null) { continue; }
                 if (child.name != StaticProxyPrefix) { continue; }
 
@@ -516,7 +515,7 @@ namespace Decel
             staticProxyObject.layer = layerScaled;
 
             var staticTransform = staticProxyObject.transform;
-            staticTransform.SetParent(scaledRoot, false);
+            staticTransform.SetParent(body.scaledTransform, false);
             staticTransform.localPosition = Vector3.zero;
             staticTransform.localRotation = Quaternion.identity;
             staticTransform.localScale = Vector3.one;
@@ -681,11 +680,11 @@ namespace Decel
 
         private void DestroyGeneratedChildrenByPrefix(string prefix)
         {
-            if (scaledRoot == null || string.IsNullOrEmpty(prefix)) { return; }
+            if (body == null || body.scaledTransform == null || string.IsNullOrEmpty(prefix)) { return; }
 
-            for (int i = scaledRoot.childCount - 1; i >= 0; i--)
+            for (int i = body.scaledTransform.childCount - 1; i >= 0; i--)
             {
-                var child = scaledRoot.GetChild(i);
+                var child = body.scaledTransform.GetChild(i);
                 if (child == null) { continue; }
                 if (!child.name.StartsWith(prefix, StringComparison.Ordinal)) { continue; }
 

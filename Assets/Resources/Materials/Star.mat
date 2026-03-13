@@ -13,7 +13,7 @@ Material:
     _SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A _SPECULARHIGHLIGHTS_OFF
   m_LightmapFlags: 0
   m_EnableInstancingVariants: 0
-  m_DoubleSidedGI: 0
+  m_DoubleSidedGI: 1
   m_CustomRenderQueue: -1
   stringTagMap: {}
   disabledShaderPasses: []
@@ -84,7 +84,7 @@ Material:
     - _UVSec: 0
     - _ZWrite: 1
     m_Colors:
-    - _Color: {r: 0.83921576, g: 0.15686275, b: 0.23137257, a: 1}
+    - _Color: {r: 0.735849, g: 0.10065861, b: 0.16636774, a: 1}
     - _EmissionColor: {r: 0.64397573, g: 0.13172232, b: 0.15001707, a: 1}
     - _Tint: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 0.5019608}
   m_BuildTextureStacks: []

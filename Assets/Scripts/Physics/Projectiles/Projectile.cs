@@ -28,6 +28,7 @@ namespace Decel
         private HashSet<Rigidbody> ignoredRigidbodies = new HashSet<Rigidbody>();
         private HashSet<Collider> ignoredColliders = new HashSet<Collider>();
         private static RaycastHit[] raycastHits = new RaycastHit[32];
+        public float MaxFlightTime => timeToLive;
         public float secondsSinceFired { get; private set; }
         public bool isFired { get; private set; }
 
@@ -58,14 +59,23 @@ namespace Decel
         public void Fire(Vector3 position, Quaternion rotation, Vector3 inheritedVelocity, float muzzleVelocity, float deviation)
         {
             body.bodyData.position = (Vector3d)position;
+            body.rb.position = position;
 
             Vector3 deviationAngle = Vector3.zero;
             deviationAngle.x = Random.Range(-deviation, deviation);
             deviationAngle.y = Random.Range(-deviation, deviation);
             Quaternion deviationRotation = Quaternion.Euler(deviationAngle);
+            Quaternion launchRotation = rotation * deviationRotation;
+            Vector3 launchForward = launchRotation * Vector3.forward;
 
-            body.rb.rotation = rotation * deviationRotation;
-            body.bodyData.velocity = (Vector3d)((transform.forward * muzzleVelocity) + inheritedVelocity);
+            body.rb.rotation = launchRotation;
+            transform.rotation = launchRotation;
+
+            Vector3 launchVelocity = (launchForward * muzzleVelocity) + inheritedVelocity;
+            body.bodyData.velocity = (Vector3d)launchVelocity;
+            body.rb.velocity = launchVelocity;
+            body.bodyData.angularVelocity = Vector3.zero;
+            body.rb.angularVelocity = Vector3.zero;
 
             isFired = true;
         }

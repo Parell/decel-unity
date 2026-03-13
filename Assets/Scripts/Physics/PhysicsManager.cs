@@ -9,7 +9,6 @@ namespace Decel
         public static PhysicsManager Instance;
         [SerializeField] private Body _mainBody;
         [SerializeField] private float _deltaTime;
-        [SerializeField] private float deltaTimeMultiplier;
         [SerializeField] private double _currentTime;
         [SerializeField] private float _timeScale;
         [SerializeField] private float _physicsRange;
@@ -165,16 +164,23 @@ namespace Decel
 
         private void Simulate(float fixedDeltaTime)
         {
+            CollisionResolver mainCollisionResolver = null;
+            if (_mainBody != null)
+            {
+                _mainBody.TryGetComponent(out mainCollisionResolver);
+            }
+
             for (int i = 0; i < tightTimeScale; i++)
             {
                 _currentTime += fixedDeltaTime;
+                bool mainBodyColliding = mainCollisionResolver != null && mainCollisionResolver.IsMainBodyColliding;
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
                     _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position);
                 }
 
-                var offsetAcceleration = _mainBody.bodyData.acceleration;
+                var offsetAcceleration = mainBodyColliding ? Vector3d.zero : _mainBody.bodyData.acceleration;
 
                 for (int k = 0; k < _bodies.Count; k++)
                 {
@@ -227,9 +233,6 @@ namespace Decel
                 if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
             }
-
-            //acceleration += (0.5f * _bodyData[index].atmosphereicDesity * (_bodyData[index].airSpeed * _bodyData[index].airSpeed) 
-            //* _bodyData[index].dragCoefficent * _bodyData[index].crossSectionalArea) / _bodyData[index].mass
 
             //acceleration += (0.5f * _bodyData[index].atmosphereicDesity * (_bodyData[index].airSpeed * _bodyData[index].airSpeed) * _bodyData[index].liftCoefficent 
             //* _bodyData[index].wingCrossSectionalArea) / _bodyData[index].mass
@@ -373,21 +376,7 @@ namespace Decel
             body.bodyData.index = _bodies.IndexOf(body);
         }
 
-        public float RaycastDistance(Vector3 currentPosition, Body otherBody)
-        {
-            if (otherBody == null) { return Mathf.Infinity; }
-            Ray ray = new Ray(currentPosition, MathExtentions.FastNorimalize(otherBody.rb.position - currentPosition));
-            RaycastHit hit;
-
-            if (Physics.Raycast(ray, out hit, Mathf.Infinity))
-            {
-                return hit.distance;
-            }
-
-            return Mathf.Infinity;
-        }
-
-        public void SavePhysicsState()
+        public void Save()
         {
             timeScale = 0;
 
@@ -469,6 +458,137 @@ namespace Decel
                     return Mathf.Clamp(Mathf.Max(((9f * A * D) - (B * C)) / 2 / ((B * B) - (3f * A * C)), ((4f * A * B * C) - (9f * A * A * D) - (B * B * B)) / A / ((B * B) - (3f * A * C))), 0f, maxTime);
                 }
             }
+        }
+
+        public static bool TrySolveProjectileInterceptTime(Vector3 relPos, Vector3 relVel, Vector3 relAccel, float projectileSpeed, float maxTime, out float interceptTime)
+        {
+            interceptTime = 0f;
+            if (projectileSpeed <= 0f || maxTime < 0.01f) { return false; }
+
+            bool IsFiniteFloat(float value) { return !float.IsNaN(value) && !float.IsInfinity(value); }
+            bool IsFiniteVector(Vector3 value) { return IsFiniteFloat(value.x) && IsFiniteFloat(value.y) && IsFiniteFloat(value.z); }
+
+            if (!IsFiniteVector(relPos) || !IsFiniteVector(relVel) || !IsFiniteVector(relAccel) || !IsFiniteFloat(projectileSpeed) || !IsFiniteFloat(maxTime))
+            {
+                return false;
+            }
+
+            float timeCap = Mathf.Max(0.01f, maxTime);
+            float speedSqr = projectileSpeed * projectileSpeed;
+            const float eps = 1e-6f;
+
+            if (relAccel.sqrMagnitude < eps)
+            {
+                float a = Vector3.Dot(relVel, relVel) - speedSqr;
+                float b = 2f * Vector3.Dot(relPos, relVel);
+                float c = Vector3.Dot(relPos, relPos);
+
+                if (Mathf.Abs(a) < eps)
+                {
+                    if (Mathf.Abs(b) < eps) { return false; }
+                    float t = -c / b;
+                    if (t > 0f && t <= timeCap)
+                    {
+                        interceptTime = t;
+                        return true;
+                    }
+                    return false;
+                }
+
+                float discriminant = (b * b) - (4f * a * c);
+                if (discriminant < 0f) { return false; }
+
+                float sqrtDisc = Mathf.Sqrt(discriminant);
+                float invDenominator = 1f / (2f * a);
+                float t1 = (-b - sqrtDisc) * invDenominator;
+                float t2 = (-b + sqrtDisc) * invDenominator;
+                float best = float.PositiveInfinity;
+
+                if (t1 > 0f && t1 <= timeCap) { best = t1; }
+                if (t2 > 0f && t2 <= timeCap) { best = Mathf.Min(best, t2); }
+                if (!float.IsInfinity(best))
+                {
+                    interceptTime = best;
+                    return true;
+                }
+
+                return false;
+            }
+
+            float Evaluate(float t)
+            {
+                Vector3 r = relPos + (relVel * t) + (0.5f * relAccel * t * t);
+                return Vector3.Dot(r, r) - (speedSqr * t * t);
+            }
+
+            const int sampleSegments = 16;
+            const int refineIterations = 12;
+            float step = timeCap / sampleSegments;
+
+            float prevT = 0f;
+            float prevF = Evaluate(prevT);
+            if (!IsFiniteFloat(prevF)) { return false; }
+
+            bool foundBracket = false;
+            float lowT = 0f;
+            float highT = 0f;
+            float lowF = 0f;
+            float highF = 0f;
+
+            for (int i = 1; i <= sampleSegments; i++)
+            {
+                float t = step * i;
+                float f = Evaluate(t);
+                if (!IsFiniteFloat(f)) { return false; }
+
+                if (Mathf.Abs(f) < eps && t > 0f)
+                {
+                    interceptTime = t;
+                    return true;
+                }
+
+                if ((prevF < 0f && f > 0f) || (prevF > 0f && f < 0f))
+                {
+                    foundBracket = true;
+                    lowT = prevT;
+                    highT = t;
+                    lowF = prevF;
+                    highF = f;
+                    break;
+                }
+
+                prevT = t;
+                prevF = f;
+            }
+
+            if (!foundBracket) { return false; }
+
+            for (int i = 0; i < refineIterations; i++)
+            {
+                float midT = 0.5f * (lowT + highT);
+                float midF = Evaluate(midT);
+                if (!IsFiniteFloat(midF)) { return false; }
+
+                if (Mathf.Abs(midF) < eps)
+                {
+                    interceptTime = midT;
+                    return interceptTime > 0f && interceptTime <= timeCap;
+                }
+
+                if ((lowF < 0f && midF > 0f) || (lowF > 0f && midF < 0f))
+                {
+                    highT = midT;
+                    highF = midF;
+                }
+                else
+                {
+                    lowT = midT;
+                    lowF = midF;
+                }
+            }
+
+            interceptTime = 0.5f * (lowT + highT);
+            return interceptTime > 0f && interceptTime <= timeCap;
         }
 
         public static Vector3 PredictPosition(Vector3 position, Vector3 velocity, Vector3 acceleration, float time)
