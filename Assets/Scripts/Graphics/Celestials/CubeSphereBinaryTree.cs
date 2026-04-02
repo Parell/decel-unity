@@ -8,6 +8,7 @@ namespace Decel
 {
     public class CubeSphereBinaryTree : MonoBehaviour
     {
+        private const int RootFaceCount = 12;
         [SerializeField] private float radius = 1;
         [SerializeField] private int maxDepth = 20;
         [SerializeField] private int minDistance = 2;
@@ -22,15 +23,20 @@ namespace Decel
         private NativeArray<Vector3> vertices, normals;
         private int vertexCapacity, triangleCapacity, vertexCount, indexCount;
         private List<Vector3> vertexPool = new List<Vector3>();
-        private List<float> vertexHighHeights = new List<float>(), vertexLowHeights = new List<float>(), vertexMorphs = new List<float>();
+        private List<float> vertexHighHeights = new List<float>(), vertexLowHeights = new List<float>(), vertexMorphs = new List<float>(), vertexMorphTargets = new List<float>();
         private Dictionary<Vector3, int> allVertices = new Dictionary<Vector3, int>();
-        private HashSet<int> activeVertices = new HashSet<int>();
+        private HashSet<int> activeVertices = new HashSet<int>(), morphingVertices = new HashSet<int>();
+        private List<int> completedMorphs = new List<int>();
+        private HashSet<Triangle> pendingMerges = new HashSet<Triangle>();
+        private List<Triangle> completedMerges = new List<Triangle>();
         private Mesh mesh;
         private MeshCollider meshCollider;
         private Transform cameraTransform;
         private Vector3 previousCameraPosition;
         private FastNoiseLite noise;
+        private PlanetTerrainNoise terrainNoise;
         private Task meshUpdateTask;
+        private Vector3[] vertexScratch = new Vector3[0], normalScratch = new Vector3[0];
 
         private void Start()
         {
@@ -46,6 +52,7 @@ namespace Decel
             noise.SetFractalOctaves(3);
             noise.SetFractalGain(0.5f);
             noise.SetFrequency(0.05f);
+            terrainNoise = GetComponent<PlanetTerrainNoise>();
 
             CreateThresholds();
             CreateCubeSphere();
@@ -101,13 +108,11 @@ namespace Decel
         private void Update()
         {
             bool updateMesh = false;
+            if (UpdateVertexMorphs()) { updateMesh = true; }
+            if (FinalizeCompletedMerges()) { updateMesh = true; }
 
             if (meshUpdateTask != null && !meshUpdateTask.IsCompleted)
             {
-                foreach (int i in activeVertices)
-                {
-                    vertexMorphs[i] = Mathf.MoveTowards(vertexMorphs[i], 1f, morphSpeed * Time.deltaTime);
-                }
                 return;
             }
 
@@ -156,13 +161,13 @@ namespace Decel
                         updateMesh = true;
                     }
                 }
-                if (updateMesh == true && (meshUpdateTask == null || meshUpdateTask.IsCompleted)) { meshUpdateTask = UpdateMeshAsync(); }
-
                 previousCameraPosition = cameraTransform.position;
 
                 trianglesToSplit.Clear();
                 trianglesToMerge.Clear();
             }
+
+            if (updateMesh == true && (meshUpdateTask == null || meshUpdateTask.IsCompleted)) { meshUpdateTask = UpdateMeshAsync(); }
         }
 
         private async Task UpdateMeshAsync()
@@ -188,6 +193,7 @@ namespace Decel
         {
             vertexCount = vertexPool.Count;
             int indicesCount = faces.Count * 3;
+            EnsureScratchCapacity(vertexCount);
 
             if (vertexCapacity < vertexCount)
             {
@@ -207,11 +213,18 @@ namespace Decel
                 triangleCapacity = newCapacity;
             }
 
-            for (int i = 0; i < vertexCount; i++)
+            Parallel.For(0, vertexCount, i =>
             {
                 float height = Mathf.Lerp(vertexLowHeights[i], vertexHighHeights[i], vertexMorphs[i]);
-                vertices[i] = vertexPool[i] * height;
-                normals[i] = vertexPool[i];
+                Vector3 normal = vertexPool[i];
+                vertexScratch[i] = normal * height;
+                normalScratch[i] = normal;
+            });
+
+            for (int i = 0; i < vertexCount; i++)
+            {
+                vertices[i] = vertexScratch[i];
+                normals[i] = normalScratch[i];
             }
 
             indexCount = 0;
@@ -223,6 +236,14 @@ namespace Decel
                 triangles[indexCount++] = triangle.v2;
                 triangles[indexCount++] = triangle.v3;
             }
+        }
+
+        private void EnsureScratchCapacity(int minimumCapacity)
+        {
+            if (vertexScratch.Length >= minimumCapacity) { return; }
+            int newCapacity = Mathf.Max(minimumCapacity, vertexScratch.Length * 2, 1024);
+            vertexScratch = new Vector3[newCapacity];
+            normalScratch = new Vector3[newCapacity];
         }
 
         private void CreateMesh()
@@ -268,7 +289,9 @@ namespace Decel
             float low = float.IsNaN(lowHeight) ? high : lowHeight;
             vertexLowHeights.Add(low);
             vertexHighHeights.Add(high);
-            vertexMorphs.Add(float.IsNaN(lowHeight) ? 1f : 0f);
+            bool alreadyMorphed = float.IsNaN(lowHeight);
+            vertexMorphs.Add(alreadyMorphed ? 1f : 0f);
+            vertexMorphTargets.Add(alreadyMorphed ? 1f : 0f);
             return index;
         }
 
@@ -306,22 +329,29 @@ namespace Decel
 
         private void MergeFace(Triangle parent)
         {
-            if (parent.leftChild != null) { vertexMorphs[parent.leftChild.v3] = 0f; }
-
-            parent.leftChild.active = false;
-            parent.rightChild.active = false;
-            parent.active = true;
+            if (parent.leftChild == null || parent.rightChild == null) { return; }
+            int midpointIndex = parent.leftChild.v3;
+            vertexMorphTargets[midpointIndex] = 0f;
+            morphingVertices.Add(midpointIndex);
+            pendingMerges.Add(parent);
+            parent.active = false;
+            parent.leftChild.active = true;
+            parent.rightChild.active = true;
         }
 
         private void SplitFace(Triangle triangle)
         {
             if (triangle.depth >= thresholdsSquared.Length - 1) { return; }
+            pendingMerges.Remove(triangle);
 
             if (triangle.leftChild != null || triangle.rightChild != null)
             {
                 triangle.active = false;
                 triangle.leftChild.active = true;
                 triangle.rightChild.active = true;
+                int midpointIndex = triangle.leftChild.v3;
+                vertexMorphTargets[midpointIndex] = 1f;
+                morphingVertices.Add(midpointIndex);
                 return;
             }
 
@@ -331,6 +361,8 @@ namespace Decel
             float lowHeight;
             int midIndex = GetLongestEdgeMidpoint(triangle.v1, triangle.v2, triangle.v3, out midpoint, out edge, out lowHeight);
             if (midIndex == -1) { midIndex = CreateVertex(midpoint, lowHeight); }
+            vertexMorphTargets[midIndex] = 1f;
+            morphingVertices.Add(midIndex);
             int nextIndex = faces.Count;
             switch (edge)
             {
@@ -360,9 +392,131 @@ namespace Decel
             triangle.active = false;
         }
 
+        private bool UpdateVertexMorphs()
+        {
+            if (morphingVertices.Count == 0) { return false; }
+            bool updated = false;
+            completedMorphs.Clear();
+            foreach (int index in morphingVertices)
+            {
+                float target = vertexMorphTargets[index];
+                float next = Mathf.MoveTowards(vertexMorphs[index], target, morphSpeed * Time.deltaTime);
+                if (Mathf.Approximately(next, vertexMorphs[index])) { completedMorphs.Add(index); continue; }
+                vertexMorphs[index] = next;
+                updated = true;
+                if (Mathf.Approximately(next, target)) { completedMorphs.Add(index); }
+            }
+
+            for (int i = 0; i < completedMorphs.Count; i++)
+            {
+                morphingVertices.Remove(completedMorphs[i]);
+            }
+
+            return updated;
+        }
+
+        private bool FinalizeCompletedMerges()
+        {
+            if (pendingMerges.Count == 0) { return false; }
+
+            completedMerges.Clear();
+            foreach (Triangle parent in pendingMerges)
+            {
+                int midpointIndex = parent.leftChild.v3;
+                if (!Mathf.Approximately(vertexMorphs[midpointIndex], 0f)) { continue; }
+                parent.leftChild.active = false;
+                parent.rightChild.active = false;
+                parent.active = true;
+                completedMerges.Add(parent);
+            }
+
+            for (int i = 0; i < completedMerges.Count; i++)
+            {
+                pendingMerges.Remove(completedMerges[i]);
+            }
+
+            return completedMerges.Count > 0;
+        }
+
         private float Height(Vector3 vertex)
         {
+            if (terrainNoise != null)
+            {
+                return radius * terrainNoise.SampleHeightMultiplier(vertex);
+            }
             return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.05f);
+        }
+
+        public Mesh BuildLodMeshSnapshot(int lodDepth, bool useCurrentMorph = false)
+        {
+            if (faces == null || faces.Count == 0) { return null; }
+
+            int clampedDepth = Mathf.Clamp(lodDepth, 0, maxDepth - 1);
+            var selectedTriangles = new List<Triangle>(faces.Count);
+            int rootCount = Mathf.Min(RootFaceCount, faces.Count);
+            for (int i = 0; i < rootCount; i++)
+            {
+                CollectTrianglesForDepth(faces[i], clampedDepth, selectedTriangles);
+            }
+
+            var vertexMap = new Dictionary<int, int>(selectedTriangles.Count * 2);
+            var snapshotVertices = new List<Vector3>(selectedTriangles.Count * 2);
+            var snapshotNormals = new List<Vector3>(selectedTriangles.Count * 2);
+            var snapshotIndices = new List<int>(selectedTriangles.Count * 3);
+
+            for (int i = 0; i < selectedTriangles.Count; i++)
+            {
+                Triangle triangle = selectedTriangles[i];
+                AddSnapshotVertex(triangle.v1, useCurrentMorph, vertexMap, snapshotVertices, snapshotNormals, snapshotIndices);
+                AddSnapshotVertex(triangle.v2, useCurrentMorph, vertexMap, snapshotVertices, snapshotNormals, snapshotIndices);
+                AddSnapshotVertex(triangle.v3, useCurrentMorph, vertexMap, snapshotVertices, snapshotNormals, snapshotIndices);
+            }
+
+            var lodMesh = new Mesh
+            {
+                name = $"{name}_LOD_{clampedDepth}"
+            };
+            lodMesh.indexFormat = snapshotVertices.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            lodMesh.SetVertices(snapshotVertices);
+            lodMesh.SetNormals(snapshotNormals);
+            lodMesh.SetTriangles(snapshotIndices, 0, true);
+            lodMesh.RecalculateBounds();
+            return lodMesh;
+        }
+
+        private void CollectTrianglesForDepth(Triangle triangle, int targetDepth, List<Triangle> output)
+        {
+            if (triangle == null) { return; }
+            if (triangle.depth >= targetDepth || triangle.leftChild == null || triangle.rightChild == null)
+            {
+                output.Add(triangle);
+                return;
+            }
+
+            CollectTrianglesForDepth(triangle.leftChild, targetDepth, output);
+            CollectTrianglesForDepth(triangle.rightChild, targetDepth, output);
+        }
+
+        private void AddSnapshotVertex(
+            int sourceIndex,
+            bool useCurrentMorph,
+            Dictionary<int, int> map,
+            List<Vector3> outVertices,
+            List<Vector3> outNormals,
+            List<int> outIndices)
+        {
+            if (!map.TryGetValue(sourceIndex, out int newIndex))
+            {
+                float morph = useCurrentMorph ? vertexMorphs[sourceIndex] : 1f;
+                float height = Mathf.Lerp(vertexLowHeights[sourceIndex], vertexHighHeights[sourceIndex], morph);
+                Vector3 normal = vertexPool[sourceIndex];
+                newIndex = outVertices.Count;
+                outVertices.Add(normal * height);
+                outNormals.Add(normal);
+                map[sourceIndex] = newIndex;
+            }
+
+            outIndices.Add(newIndex);
         }
 
         private class Triangle
