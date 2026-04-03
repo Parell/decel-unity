@@ -405,11 +405,11 @@ namespace Decel
             }
         }
 
-        public static float ClosestTimeToCollision(Vector3 relitivePosition, Vector3 relitiveVelocity, Vector3 relitiveAcceleration, float maxTime)
+        public static float ClosestTimeToApproach(Vector3 relitivePosition, Vector3 relitiveVelocity, Vector3 relativeAcceleration, float maxTime)
         {
-            float A = Vector3.Dot(relitiveAcceleration, relitiveAcceleration) / 2f;
-            float B = Vector3.Dot(relitiveVelocity, relitiveAcceleration) * 3f / 2f;
-            float C = Vector3.Dot(relitiveVelocity, relitiveVelocity) + Vector3.Dot(relitivePosition, relitiveAcceleration);
+            float A = Vector3.Dot(relativeAcceleration, relativeAcceleration) / 2f;
+            float B = Vector3.Dot(relitiveVelocity, relativeAcceleration) * 3f / 2f;
+            float C = Vector3.Dot(relitiveVelocity, relitiveVelocity) + Vector3.Dot(relitivePosition, relativeAcceleration);
             float D = Vector3.Dot(relitivePosition, relitiveVelocity);
             if (A == 0) // Not actually a cubic. Relative acceleration is zero, so return the much simpler linear timeToCPA.
             {
@@ -439,7 +439,7 @@ namespace Decel
                 {
                     float G = G_abs * Mathf.Cos(G_ang + (2f * i * Mathf.PI / 3f));
                     float t = -1f / 3f / A * (B + G + (D0 * G / G_abs / G_abs));
-                    if (t > 0f && Mathf.Sign(Vector3.Dot(relitiveVelocity, relitiveVelocity) + Vector3.Dot(relitivePosition, relitiveAcceleration) + (3f * t * Vector3.Dot(relitiveVelocity, relitiveAcceleration)) + (3f / 2f * t * t * Vector3.Dot(relitiveAcceleration, relitiveAcceleration))) > 0)
+                    if (t > 0f && Mathf.Sign(Vector3.Dot(relitiveVelocity, relitiveVelocity) + Vector3.Dot(relitivePosition, relativeAcceleration) + (3f * t * Vector3.Dot(relitiveVelocity, relativeAcceleration)) + (3f / 2f * t * t * Vector3.Dot(relativeAcceleration, relativeAcceleration))) > 0)
                     { // It's a minimum and in the future.
                         if (time < 0f || t < time) // Update the closest time.
                             time = t;
@@ -460,7 +460,7 @@ namespace Decel
             }
         }
 
-        public static bool TrySolveProjectileInterceptTime(Vector3 relPos, Vector3 relVel, Vector3 relAccel, float projectileSpeed, float maxTime, out float interceptTime)
+        public static bool NumericalTimeToCollision(Vector3 relPos, Vector3 relVel, Vector3 relAccel, float projectileSpeed, float maxTime, out float interceptTime)
         {
             interceptTime = 0f;
             if (projectileSpeed <= 0f || maxTime < 0.01f) { return false; }

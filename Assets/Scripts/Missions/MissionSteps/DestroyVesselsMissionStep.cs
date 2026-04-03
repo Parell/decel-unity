@@ -13,6 +13,10 @@ namespace Decel
             for (int i = 0; i < vesselsToSpawn.Length; i++)
             {
                 vessels[i] = PoolManager.Allocate(null, vesselsToSpawn[i], transform.position, Random.rotation, false).GetComponent<Vessel>();
+                if (vessels[i] != null)
+                {
+                    vessels[i].control = false;
+                }
                 //vessels[i].body.bodyData.position = default;
                 //vessels[i].body.bodyData.velocity = default;
                 //PhysicsManager.Instance.AddBody(vessels[i].body);

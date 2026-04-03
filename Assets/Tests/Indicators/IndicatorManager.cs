@@ -264,7 +264,7 @@ namespace Decel
             Vector3 relativeVelocity = target.body.rb.velocity - PhysicsManager.mainBody.rb.velocity;
             Vector3 relativeAcceleration = (Vector3)(target.body.bodyData.acceleration - PhysicsManager.mainBody.bodyData.acceleration);
 
-            float closestTime = PhysicsManager.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, InterceptSolveMaxTime);
+            float closestTime = PhysicsManager.ClosestTimeToApproach(relativePosition, relativeVelocity, relativeAcceleration, InterceptSolveMaxTime);
             if (float.IsNaN(closestTime) || float.IsInfinity(closestTime) || closestTime <= 0f) { return false; }
 
             Vector3 predictedOffset = PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, closestTime);

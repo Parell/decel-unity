@@ -262,63 +262,21 @@ MonoBehaviour:
   control: 0
   state: 7
   weaponsData: []
-  railgunWeaponsData: []
-  effectiveRange: 1000
-  closingSpeed: 10
+  engagementRange: 1200
+  interceptSpeed: 1000
   missileEvadeThreshold: 1
-  missileAmmoEvadeThreshold: 3
   enemiesTargetingThreshold: 2
   evaluationInterval: 1
-  commitRangeMultiplier: 0.9
-  retreatRangeMultiplier: 1.4
-  farEngageMultiplier: 1.8
-  offsetFractionOfRange: 0.15
-  offsetMin: 50
-  offsetMax: 3000
-  maneuverMinHoldTime: 1.5
-  commitScoreThreshold: 0.25
-  saturationWindowMin: 0.8
-  saturationWindowMax: 1.6
-  slowCraftCohesionRadius: 8000
-  shortHorizonSec: 4
-  longHorizonSec: 14
-  escortBandMin: 1200
-  escortBandMax: 9000
-  escortWeight: 0.8
-  commitSeparationFactor: 1.2
-  engageCommitFraction: 0.45
-  engageStaggerPeriod: 1.2
-  engageStaggerWindow: 0.28
-  pdcAssistRange: 1800
-  pdcFireDelayThreshold: 0.2
-  lowAccelThreshold: 16
-  highClosureThreshold: 120
-  passTurnCostThreshold: 1.35
-  passHoldMinTime: 2.5
-  passHoldMaxTime: 6
-  passReacquireDot: -0.2
-  scoreTimeWeight: 0.3
-  scoreClosureWeight: 0.2
-  scoreVulnerabilityWeight: 0.2
-  scoreExposureWeight: 0.15
-  scoreThreatWeight: 0.1
-  scoreOverkillPenalty: 0.15
-  scoreDistancePenalty: 0.1
-  targetValueWeight: 0.35
-  scoreCraftPerformanceWeight: 0.18
-  scorePdcOverlapWeight: 0.14
-  scoreObjectivePenaltyWeight: 0.2
+  defenceAssistRange: 1800
+  engagementBandFraction: 0.15
+  retreatLoiterSpeedTarget: 40
+  retreatHoldTime: 2
   missileMinShotScore: 0.62
   missileBurstSize: 1
   missileBurstCooldown: 0.75
-  missileStaggerStep: 0.15
-  missileUseSatWindowOnly: 1
-  minUsableRange: 500
-  preferredRange: 1000
-  maxUsableRange: 2000
-  maneuver: 1
   targetBody: {fileID: 0}
   body: {fileID: 0}
+  craftThreatValue: 0
   retrograde: 0
 --- !u!114 &306077195178074318
 MonoBehaviour:
@@ -333,7 +291,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   translation: {x: 0, y: 0, z: 0}
-  mainEngine: 0
+  mainThrottle: 0
   targetRotation: {x: 0, y: 0, z: 0, w: 0}
   maxAcceleration: 0
   force: {x: 0, y: 0, z: 0}

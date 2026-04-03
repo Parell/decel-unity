@@ -28,39 +28,39 @@ namespace Decel
 
         private void Update()
         {
-            if (inEditor == false)
-            {
-                if (Input.GetKey(KeyCode.Tab))
-                {
-                    Debug.Log("Prediction in progress");
-                    plotTime += 100 * Time.deltaTime;
-                }
-                else if (Input.GetKeyUp(KeyCode.Tab))
-                {
-                    Debug.Log("Prediction stopped");
-                    predictionKeyReleased = true;
-                }
+            // if (inEditor == false)
+            // {
+            //     if (Input.GetKey(KeyCode.Tab))
+            //     {
+            //         Debug.Log("Prediction in progress");
+            //         plotTime += 100 * Time.deltaTime;
+            //     }
+            //     else if (Input.GetKeyUp(KeyCode.Tab))
+            //     {
+            //         Debug.Log("Prediction stopped");
+            //         predictionKeyReleased = true;
+            //     }
 
-                if (predictionKeyReleased && plotTime > 0)
-                {
-                    plotTime -= 10 * Time.deltaTime;
-                    UpdatePlot();
-                }
-                else if (predictionKeyReleased && plotTime < 0)
-                {
-                    predictionKeyReleased = false;
-                    plotTime = 0;
-                }
-            }
+            //     if (predictionKeyReleased && plotTime > 0)
+            //     {
+            //         plotTime -= 10 * Time.deltaTime;
+            //         UpdatePlot();
+            //     }
+            //     else if (predictionKeyReleased && plotTime < 0)
+            //     {
+            //         predictionKeyReleased = false;
+            //         plotTime = 0;
+            //     }
+            // }
 
-            if (plotTime <= 0 || stepSize == 0)
-            {
-                steps = 0;
-            }
-            else
-            {
-                steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
-            }
+            // if (plotTime <= 0 || stepSize == 0)
+            // {
+            //     steps = 0;
+            // }
+            // else
+            // {
+            //     steps = Mathf.RoundToInt(Mathf.Abs(plotTime / stepSize));
+            // }
         }
 
         private void CopyBodyData()

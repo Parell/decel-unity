@@ -188,7 +188,7 @@ namespace Decel
             targetPreviousVelocity = targetBody.rb.velocity;
             var relativeAcceleration = targetAcceleration - (transform.forward * maxAcceleration);
 
-            var timeToHit = PhysicsManager.ClosestTimeToCollision(relativePosition, relativeVelocity, relativeAcceleration, 30f);
+            var timeToHit = PhysicsManager.ClosestTimeToApproach(relativePosition, relativeVelocity, relativeAcceleration, 30f);
             var interceptDirection = MathExtentions.FastNorimalize(PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, timeToHit));
 
             var direction = transform.forward;

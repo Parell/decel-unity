@@ -24,11 +24,13 @@ namespace Decel
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.enabled = false;
 
-            renderTexture = new RenderTexture(1024, 1024, 0, RenderTextureFormat.ARGB32);
-            renderTexture.wrapMode = TextureWrapMode.Clamp;
-            renderTexture.filterMode = FilterMode.Point;
-            renderTexture.dimension = UnityEngine.Rendering.TextureDimension.Cube;
-            renderTexture.hideFlags = HideFlags.HideAndDontSave;
+            renderTexture = new RenderTexture(1024, 1024, 0, RenderTextureFormat.ARGB32)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+                dimension = UnityEngine.Rendering.TextureDimension.Cube,
+                hideFlags = HideFlags.HideAndDontSave
+            };
 
             material.SetTexture("_Tex", renderTexture);
 
