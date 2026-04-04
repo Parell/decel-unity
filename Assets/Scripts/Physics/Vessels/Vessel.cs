@@ -84,10 +84,10 @@ namespace Decel
                 GatherContacts();
                 if (body && body.type == BodyType.Missile) { MissileScoreEvaluation(); }
                 else if (body && body.type == BodyType.Vessel && !control) { EvaluateLocalVesselTarget(); }
-                WeaponScoreEvaluation();
+                EvaluateWeaponTargets();
             }
 
-            UpdateWeaponAimingAndAutofire();
+            UpdateWeaponSystems();
             if (control) { MovementInputs(); return; }
             if (!body || !mover) { return; }
 
@@ -156,14 +156,14 @@ namespace Decel
             else { AssignPrimaryTarget(null, false); }
         }
 
-        private void UpdateWeaponAimingAndAutofire()
+        private void UpdateWeaponSystems()
         {
             if (body == null) { return; }
             if (weaponsData == null) { return; }
             for (int i = 0; i < weaponsData.Length; i++)
             {
                 var weapon = weaponsData[i];
-                if (!IsWeaponUsable(weapon) || !weapon.target) { continue; }
+                if (weapon == null || weapon.disabled || weapon.gun == null || !weapon.target) { continue; }
                 if (!IsValidEnemyTarget(weapon.target) || !IsTargetWithinWeaponEnvelope(weapon, weapon.target, 1.1f)) { SetWeaponTarget(weapon, null); continue; }
 
                 var gun = weapon.gun;
@@ -199,12 +199,84 @@ namespace Decel
                 if (weapon.turret)
                 {
                     weapon.turret.aimPosition = aim;
-                    if (weapon.turret.isAimed && weapon.kind != WeaponKind.Missile) { gun.FireSingleShot(); }
+                    if (weapon.turret.isAimed && weapon.kind == WeaponKind.Kinetic) { gun.FireSingleShot(); }
                 }
-                else if (weapon.kind != WeaponKind.Missile)
+                else if (weapon.kind == WeaponKind.Kinetic)
                 {
                     gun.FireSingleShot();
                 }
+            }
+        }
+
+        private void MissileScoreEvaluation()
+        {
+            if (enemies.Count == 0) { AssignPrimaryTarget(null, false); return; }
+            Body best = null;
+            float bestScore = float.NegativeInfinity;
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                var e = enemies[i];
+                if (!e || e.type != BodyType.Vessel || !IsValidEnemyTarget(e)) { continue; }
+                float s = ComputeTargetUtility(e, null);
+                if (s > bestScore) { bestScore = s; best = e; }
+            }
+            if (best) { AssignPrimaryTarget(best, true); }
+            else { AssignPrimaryTarget(null, false); }
+        }
+
+        private void EvaluateWeaponTargets()
+        {
+            if ((weaponsData == null || weaponsData.Length == 0) || enemies.Count == 0 || !body) { return; }
+            for (int w = 0; w < weaponsData.Length; w++)
+            {
+                var weapon = weaponsData[w];
+                if (weapon == null || weapon.disabled || weapon.gun == null) { if (weapon != null) { SetWeaponTarget(weapon, null); } continue; }
+
+                Body bestTarget = null;
+                float bestScore = float.NegativeInfinity;
+                bool isKinetic = weapon.kind == WeaponKind.Kinetic;
+
+                if (isKinetic)
+                {
+                    for (int i = 0; i < enemies.Count; i++)
+                    {
+                        var e = enemies[i];
+                        if (!IsValidEnemyTarget(e) || e.type != BodyType.Missile || !IsTargetWithinWeaponEnvelope(weapon, e, 1.2f)) { continue; }
+                        float s = ComputeTargetUtility(e, weapon) + 0.25f;
+                        if (s > bestScore) { bestScore = s; bestTarget = e; }
+                    }
+                }
+
+                if (!bestTarget)
+                {
+                    for (int i = 0; i < enemies.Count; i++)
+                    {
+                        var e = enemies[i];
+                        if (!IsValidEnemyTarget(e) || !IsTargetWithinWeaponEnvelope(weapon, e, 1.25f)) { continue; }
+                        if (weapon.kind == WeaponKind.Missile && e.type == BodyType.Missile) { continue; }
+                        float s = ComputeTargetUtility(e, weapon);
+                        if (isKinetic && e.type == BodyType.Missile) { s += 0.15f; }
+                        if (s > bestScore) { bestScore = s; bestTarget = e; }
+                    }
+                }
+
+                float minScore = weapon.kind == WeaponKind.Missile ? missileMinShotScore * 0.75f : 0.2f;
+                if (bestTarget && bestScore >= minScore) { SetWeaponTarget(weapon, bestTarget); } else { SetWeaponTarget(weapon, null); }
+            }
+        }
+
+        private void TryFireMissileWeapons()
+        {
+            if (!body || body.type != BodyType.Vessel || weaponsData == null) { return; }
+            int fired = 0;
+            for (int i = 0; i < weaponsData.Length; i++)
+            {
+                var w = weaponsData[i];
+                if (w == null || w.disabled || w.gun == null || !w.target || w.kind != WeaponKind.Missile) { continue; }
+                if (!IsValidEnemyTarget(w.target) || !IsTargetWithinWeaponEnvelope(w, w.target, 1.1f) || !w.gun.hasAmmo) { continue; }
+                if (w.turret && !w.turret.isAimed) { continue; }
+                if (ComputeTargetUtility(w.target, w) < missileMinShotScore) { continue; }
+                if (w.gun.FireSingleShot()) { fired++; if (fired >= 1) { break; } }
             }
         }
 
@@ -315,7 +387,7 @@ namespace Decel
                     for (int i = 0; i < weaponsData.Length; i++)
                     {
                         var weapon = weaponsData[i];
-                        if (!IsWeaponUsable(weapon)) { continue; }
+                        if (weapon == null || weapon.disabled || weapon.gun == null) { continue; }
                         ammoScore += !weapon.gun.useAmmo ? 1f : Mathf.Clamp01(weapon.gun.ammoCount / Mathf.Max(1f, weapon.gun.maxAmmo));
                         ammoCount++;
                     }
@@ -325,7 +397,7 @@ namespace Decel
                     for (int i = 0; i < railgunWeaponsData.Length; i++)
                     {
                         var weapon = railgunWeaponsData[i];
-                        if (!IsWeaponUsable(weapon)) { continue; }
+                        if (weapon == null || weapon.disabled || weapon.gun == null) { continue; }
                         ammoScore += !weapon.gun.useAmmo ? 1f : Mathf.Clamp01(weapon.gun.ammoCount / Mathf.Max(1f, weapon.gun.maxAmmo));
                         ammoCount++;
                     }
@@ -335,7 +407,7 @@ namespace Decel
             float perf = Mathf.Clamp01((accel * 0.45f) + (hp * 0.35f) + (ammo * 0.20f));
 
             float weaponRoleBonus = 0f;
-            if (ctx != null && IsPdcWeapon(ctx) && enemy && enemy.type == BodyType.Missile)
+            if (ctx != null && ctx.kind == WeaponKind.Kinetic && enemy && enemy.type == BodyType.Missile)
             {
                 weaponRoleBonus = 0.05f;
             }
@@ -344,96 +416,12 @@ namespace Decel
             return (kill * (1f + (targetValueWeight * targetValue))) + (scoreCraftPerformanceWeight * perf) + weaponRoleBonus - selfRisk;
         }
 
-        private bool IsWeaponUsable(WeaponData weapon) { return weapon != null && !weapon.disabled && weapon.gun != null; }
-
-        private bool IsPdcWeapon(WeaponData w)
-        {
-            const float pdcDelayThreshold = 0.2f;
-            if (!IsWeaponUsable(w) || w.kind == WeaponKind.Missile || w.turret == null) { return false; }
-            float delay = Mathf.Max(0.01f, w.gun.fireDelay);
-            float fireRateWeight = Mathf.Clamp01((pdcDelayThreshold - delay) / Mathf.Max(0.01f, pdcDelayThreshold));
-            if (delay <= pdcDelayThreshold) { fireRateWeight = Mathf.Max(fireRateWeight, 0.4f); }
-            return fireRateWeight > 0.1f;
-        }
-
         private bool IsTargetWithinWeaponEnvelope(WeaponData weapon, Body target, float rangeScale = 1f)
         {
             if (!body || !body.rb || !target || !target.rb) { return false; }
             float range = weapon != null ? weapon.range : effectiveRange;
             float scaled = Mathf.Max(10f, range * Mathf.Max(0.1f, rangeScale));
             return (target.rb.position - body.rb.position).sqrMagnitude <= scaled * scaled;
-        }
-
-        private void MissileScoreEvaluation()
-        {
-            if (enemies.Count == 0) { AssignPrimaryTarget(null, false); return; }
-            Body best = null;
-            float bestScore = float.NegativeInfinity;
-            for (int i = 0; i < enemies.Count; i++)
-            {
-                var e = enemies[i];
-                if (!e || e.type != BodyType.Vessel || !IsValidEnemyTarget(e)) { continue; }
-                float s = ComputeTargetUtility(e, null);
-                if (s > bestScore) { bestScore = s; best = e; }
-            }
-            if (best) { AssignPrimaryTarget(best, true); }
-            else { AssignPrimaryTarget(null, false); }
-        }
-
-        private void WeaponScoreEvaluation()
-        {
-            if ((weaponsData == null || weaponsData.Length == 0) || enemies.Count == 0 || !body) { return; }
-            for (int w = 0; w < weaponsData.Length; w++)
-            {
-                var weapon = weaponsData[w];
-                if (!IsWeaponUsable(weapon)) { if (weapon != null) { SetWeaponTarget(weapon, null); } continue; }
-
-                Body bestTarget = null;
-                float bestScore = float.NegativeInfinity;
-                bool isPdc = IsPdcWeapon(weapon);
-
-                if (isPdc)
-                {
-                    for (int i = 0; i < enemies.Count; i++)
-                    {
-                        var e = enemies[i];
-                        if (!IsValidEnemyTarget(e) || e.type != BodyType.Missile || !IsTargetWithinWeaponEnvelope(weapon, e, 1.2f)) { continue; }
-                        float s = ComputeTargetUtility(e, weapon) + 0.25f;
-                        if (s > bestScore) { bestScore = s; bestTarget = e; }
-                    }
-                }
-
-                if (!bestTarget)
-                {
-                    for (int i = 0; i < enemies.Count; i++)
-                    {
-                        var e = enemies[i];
-                        if (!IsValidEnemyTarget(e) || !IsTargetWithinWeaponEnvelope(weapon, e, 1.25f)) { continue; }
-                        if (weapon.kind == WeaponKind.Missile && e.type == BodyType.Missile) { continue; }
-                        float s = ComputeTargetUtility(e, weapon);
-                        if (isPdc && e.type == BodyType.Missile) { s += 0.15f; }
-                        if (s > bestScore) { bestScore = s; bestTarget = e; }
-                    }
-                }
-
-                float minScore = weapon.kind == WeaponKind.Missile ? missileMinShotScore * 0.75f : 0.2f;
-                if (bestTarget && bestScore >= minScore) { SetWeaponTarget(weapon, bestTarget); } else { SetWeaponTarget(weapon, null); }
-            }
-        }
-
-        private void TryFireMissileWeapons()
-        {
-            if (!body || body.type != BodyType.Vessel || weaponsData == null) { return; }
-            int fired = 0;
-            for (int i = 0; i < weaponsData.Length; i++)
-            {
-                var w = weaponsData[i];
-                if (!IsWeaponUsable(w) || !w.target || w.kind != WeaponKind.Missile) { continue; }
-                if (!IsValidEnemyTarget(w.target) || !IsTargetWithinWeaponEnvelope(w, w.target, 1.1f) || !w.gun.hasAmmo) { continue; }
-                if (w.turret && !w.turret.isAimed) { continue; }
-                if (ComputeTargetUtility(w.target, w) < missileMinShotScore) { continue; }
-                if (w.gun.FireSingleShot()) { fired++; if (fired >= 1) { break; } }
-            }
         }
 
         private void UpdateAIManeuver()
