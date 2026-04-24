@@ -39,24 +39,13 @@ namespace Decel
         {
             var path = SavesManager.Path(index);
 
-            if (isEmpty)
+            if (MissionManager.Instance != null)
             {
-                if (MissionManager.Instance != null)
-                {
-                    MissionManager.Instance.SaveMissions();
-                }
-                FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SaveLoadScreen(false);
+                MissionManager.Instance.SaveMissions();
             }
-            else
-            {
-                if (MissionManager.Instance != null)
-                {
-                    MissionManager.Instance.SaveMissions();
-                }
-                FileManager.Save(path, SavesManager.Instance.saveData);
-                MenuManager.Instance.SaveLoadScreen(false);
-            }
+
+            FileManager.Save(path, SavesManager.Instance.saveData);
+            MenuManager.Instance.SaveLoadScreen(false);
         }
 
         public void Load()
@@ -67,17 +56,13 @@ namespace Decel
             {
                 SavesManager.Instance.saveData = FileManager.Load<SaveData>(path);
             }
-
-            if (isEmpty)
-            {
-                MenuManager.Instance.saveLoadScreen.SetActive(false);
-                MenuManager.Instance.Play(2);
-            }
             else
             {
-                MenuManager.Instance.saveLoadScreen.SetActive(false);
-                MenuManager.Instance.Play(2);
+                SavesManager.Instance.saveData = default;
             }
+
+            MenuManager.Instance.saveLoadScreen.SetActive(false);
+            MenuManager.Instance.Play(2);
         }
     }
 }

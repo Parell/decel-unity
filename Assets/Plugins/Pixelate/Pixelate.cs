@@ -1,6 +1,6 @@
-﻿using UnityEngine;
+using UnityEngine;
 
-//https://github.com/tasdidahmedtah/Unity_PostEffect/tree/master
+[DefaultExecutionOrder(100)]
 public class Pixelate : MonoBehaviour
 {
 	[Range(1, 1920)]
@@ -11,11 +11,19 @@ public class Pixelate : MonoBehaviour
 
 	private void OnRenderImage(RenderTexture src, RenderTexture dest)
 	{
+		if (material == null)
+		{
+			Graphics.Blit(src, dest);
+			return;
+		}
+
 		Graphics.Blit(src, dest, material);
 	}
 
 	private void Update()
 	{
+		if (material == null) { return; }
+
 		material.SetInt("_Horizontal", horizontal);
 		material.SetInt("_Vertical", vertical);
 	}

@@ -1,5 +1,12 @@
 {
     "saveName": "",
-    "playTime": 0,
-    "missionData": []
+    "playTime": 5,
+    "casualties": 0,
+    "spawnIndex": 0,
+    "missionData": [
+        {
+            "missionID": 0,
+            "missionState": 1
+        }
+    ]
 }

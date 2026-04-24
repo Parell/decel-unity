@@ -54,6 +54,13 @@ namespace Decel
             yield return Fade(loadingScreen, fadeDirection, fadeTime);
         }
 
+        public void HideImmediate()
+        {
+            if (!loadingScreen) { return; }
+            loadingScreen.alpha = 0;
+            loadingScreen.gameObject.SetActive(false);
+        }
+
         public static IEnumerator Fade(CanvasGroup fade, FadeDirection fadeDirection, float fadeTime)
         {
             fade.gameObject.SetActive(true);

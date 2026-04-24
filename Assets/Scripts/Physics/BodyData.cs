@@ -12,9 +12,13 @@ namespace Decel
         public Vector3d velocity;
         public Vector3d acceleration;
         public Vector3 angularVelocity;
+        public Keplerian keplerian = new Keplerian();
         public bool forceKinematic;
 
-        public BodyData() { }
+        public BodyData()
+        {
+            keplerian = new Keplerian();
+        }
 
         public BodyData(int index, double mass, Vector3d position, Vector3d velocity, Vector3 angularVelocity, bool forceKinematic)
         {
@@ -24,6 +28,7 @@ namespace Decel
             this.velocity = velocity;
             this.angularVelocity = angularVelocity;
             this.forceKinematic = forceKinematic;
+            keplerian = new Keplerian();
         }
     }
 
@@ -44,6 +49,7 @@ namespace Decel
 
         public void CartesianToKeplerian(BodyData body)
         {
+            if (parentBody == null) { return; }
             double mu = parentBody.bodyData.mass * Constant.G;
             Vector3d relVelocity = parentBody.bodyData.velocity - body.velocity;
             Vector3d relPosition = parentBody.bodyData.position - body.position;

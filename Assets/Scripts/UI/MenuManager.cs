@@ -31,6 +31,11 @@ namespace Decel
 
         private void Update()
         {
+            if (MissionManager.IsPlaying || deathScreen.activeSelf)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 PauseScreen(!pauseScreen.activeSelf);
@@ -98,8 +103,28 @@ namespace Decel
             }
         }
 
+        public void SetHudVisible(bool state)
+        {
+            hudScreen.SetActive(state);
+        }
+
+        public bool PauseVisible
+        {
+            get { return pauseScreen.activeSelf; }
+        }
+
+        public void SetPauseVisible(bool state)
+        {
+            pauseScreen.SetActive(state);
+        }
+
         public void PauseScreen(bool state)
         {
+            if (MissionManager.IsPlaying || deathScreen.activeSelf)
+            {
+                return;
+            }
+
             if (!configScreen.activeSelf && !saveLoadScreen.activeSelf && FadeManager.CurrentScene != 1)
             {
                 if (state)
@@ -130,11 +155,6 @@ namespace Decel
             StartCoroutine(DeathEnumerator());
         }
 
-        public void NewGame()
-        {
-            StartCoroutine(NewGameEnumerator());
-        }
-
         public void Play(int scene)
         {
             StartCoroutine(PlayEnumerator(scene));
@@ -152,19 +172,21 @@ namespace Decel
 
         private IEnumerator DeathEnumerator()
         {
+            pauseScreen.SetActive(false);
+
             yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
             deathScreen.SetActive(true);
             hudScreen.SetActive(false);
             yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 2);
 
-            bool PressAnyKey()
+            //CursorVisible(true);
+
+            while (Input.GetKey(KeyCode.Space))
             {
-                return Input.anyKey;
+                yield return null;
             }
 
-            CursorVisible(true);
-
-            yield return new WaitUntil(PressAnyKey);
+            yield return new WaitUntil(() => Input.GetKeyDown(KeyCode.Space));
             yield return ExitEnumerator();
             deathScreen.SetActive(false);
         }
@@ -209,33 +231,6 @@ namespace Decel
                 ToGameFocused(true);
                 yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime);
             }
-        }
-
-        private IEnumerator NewGameEnumerator()
-        {
-            buttonGroup.alpha = 1;
-            yield return FadeManager.Fade(buttonGroup, FadeDirection.Out, FadeManager.fadeTime);
-            yield return FadeManager.Instance.Fade(FadeDirection.In, FadeManager.fadeTime * 4);
-
-            titleScreen.SetActive(false);
-            //DialogueManager.Instance.dialogueContainer.root.SetActive(true);
-
-            SavesManager.Instance.saveData = new SaveData()
-            {
-                saveName = "",
-                playTime = 0,
-            };
-
-            CursorVisible(false);
-
-            yield return FadeManager.Instance.Fade(FadeDirection.Out, FadeManager.fadeTime * 4);
-
-            // Play cutscene
-            yield return new WaitForSeconds(2);
-
-            //yield return StartConversation();
-
-            yield return PlayEnumerator(2);
         }
 
         private IEnumerator PlayEnumerator(int scene)

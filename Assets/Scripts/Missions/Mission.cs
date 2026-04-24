@@ -7,18 +7,32 @@ namespace Decel
         public int missionID;
         [SerializeField] private bool showStartDistance;
         public float missionStartDistance;
+        public float missionUnloadDistance;
         public MissionState missionState;
         public Mission[] prerequisites;
         public MissionStep[] missionSteps;
         public int stepIndex;
 
 #if UNITY_EDITOR
+        private void OnValidate()
+        {
+            missionStartDistance = Mathf.Max(0f, missionStartDistance);
+            missionUnloadDistance = Mathf.Max(missionStartDistance, missionUnloadDistance);
+        }
+
         private void OnDrawGizmos()
         {
             if (showStartDistance)
             {
                 Gizmos.color = new Color(1, 1f, 1f, 0.5f);
                 Gizmos.DrawSphere(transform.position, missionStartDistance);
+
+                float unloadDistance = Mathf.Max(missionStartDistance, missionUnloadDistance);
+                if (unloadDistance > missionStartDistance)
+                {
+                    Gizmos.color = new Color(1f, 0.85f, 0.2f, 0.25f);
+                    Gizmos.DrawSphere(transform.position, unloadDistance);
+                }
             }
         }
 #endif

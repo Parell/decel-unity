@@ -74,8 +74,8 @@ namespace Decel
             Instance = this;
             FindAllBodies();
             Time.fixedDeltaTime = _deltaTime;
-            Instance.ResetPosition();
-            Instance.ResetVelocity();
+            //ResetPosition();
+            //ResetVelocity();
         }
 
         private void Update()
@@ -177,7 +177,9 @@ namespace Decel
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
-                    _bodyData[j].acceleration = Acceleration(j, _bodyData[j].position);
+                    var data = Acceleration(j, _bodyData[j].position);
+                    _bodyData[j].acceleration = data.acceleration;
+                    _bodyData[j].keplerian.parentBody = data.SOI;
                 }
 
                 var offsetAcceleration = mainBodyColliding ? Vector3d.zero : _mainBody.bodyData.acceleration;
@@ -186,13 +188,17 @@ namespace Decel
                 {
                     _bodyData[k].acceleration -= offsetAcceleration;
 
+                    if (_bodyData[k].keplerian.parentBody != null)
+                    {
+                        _bodyData[k].keplerian.CartesianToKeplerian(_bodyData[k]);
+                    }
+
                     if (_bodies[k].rb.isKinematic)
                     {
                         if (_bodyData[k].forceKinematic)
                         {
-                            var (position, velocity) = Integrate(k, _bodyData[k].acceleration, fixedDeltaTime);
-                            _bodyData[k].velocity += velocity;
-                            _bodyData[k].position += position;
+                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
+                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
                         }
                         else
                         {
@@ -200,6 +206,8 @@ namespace Decel
                             _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
                         }
 
+                        _bodyData[k].angularVelocity = Vector3.ClampMagnitude(_bodyData[k].angularVelocity, _bodies[k].rb.maxAngularVelocity);
+                        _bodies[k].rb.angularVelocity = _bodyData[k].angularVelocity;
                         _bodies[k].rb.rotation = IntegrateRotatation(_bodies[k].rb.rotation, _bodyData[k].angularVelocity, fixedDeltaTime);
                         _bodies[k].rb.MovePosition((Vector3)_bodyData[k].position);
                     }
@@ -222,9 +230,11 @@ namespace Decel
             Physics.Simulate(Time.fixedDeltaTime);
         }
 
-        public Vector3d Acceleration(int index, Vector3d position)
+        public (Vector3d acceleration, Body SOI) Acceleration(int index, Vector3d position)
         {
-            var acceleration = Vector3d.zero;
+            Body SOI = null;
+            float largest = float.NegativeInfinity;
+            Vector3d acceleration = Vector3d.zero;
             for (int i = 0; i < _bodies.Count; i++)
             {
                 if (i == index) { continue; }
@@ -232,42 +242,19 @@ namespace Decel
                 var r1 = _bodyData[i].position - position;
                 if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
+
+                float accelerationMagnitude = (float)acceleration.sqrMagnitude;
+                if (accelerationMagnitude > largest)
+                {
+                    largest = accelerationMagnitude;
+                    SOI = _bodies[i];
+                }
             }
 
             //acceleration += (0.5f * _bodyData[index].atmosphereicDesity * (_bodyData[index].airSpeed * _bodyData[index].airSpeed) * _bodyData[index].liftCoefficent 
             //* _bodyData[index].wingCrossSectionalArea) / _bodyData[index].mass
 
-            return acceleration;
-        }
-
-        public (Vector3d position, Vector3d velocity) Integrate(int index, Vector3d acceleration, float deltaTime)
-        {
-            Vector3d Velocity(Vector3d position, float deltaTime)
-            {
-                return _bodyData[index].velocity + (Acceleration(index, position) * deltaTime);
-            }
-
-            Vector3d NextAcceleration(Vector3d acceleration, Vector3d velocity, float deltaTime)
-            {
-                return acceleration + (Acceleration(index, _bodyData[index].position + (velocity * deltaTime)) * deltaTime);
-            }
-
-            Vector3d k1, k2, k3, k4, position, velocity;
-            {
-                k1 = NextAcceleration(acceleration, _bodyData[index].velocity, 0);
-                k2 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
-                k3 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
-                k4 = NextAcceleration(acceleration, _bodyData[index].velocity + (deltaTime * -k3), deltaTime);
-                velocity = deltaTime * 0.16666666666f * (k1 + (2 * k2) + (2 * k3) + k4);
-
-                k1 = Velocity(_bodyData[index].position, 0);
-                k2 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k1), deltaTime * 0.5f);
-                k3 = Velocity(_bodyData[index].position + (deltaTime * 0.5f * k2), deltaTime * 0.5f);
-                k4 = Velocity(_bodyData[index].position + (deltaTime * -k3), deltaTime);
-                position = deltaTime * 0.16666666666f * (k1 + (2 * k2) + (2 * k3) + k4);
-
-                return (position, velocity);
-            }
+            return (acceleration, SOI);
         }
 
         private Quaternion IntegrateRotatation(Quaternion rotation, Vector3 angularVelocity, float deltaTime)
@@ -297,6 +284,11 @@ namespace Decel
 
         public void TimeScales()
         {
+            if (MissionManager.IsPlaying)
+            {
+                return;
+            }
+
             if (Input.GetKeyDown(KeyCode.X))
             {
                 if (_timeScaleIndex != 0)
@@ -321,27 +313,28 @@ namespace Decel
             _timeScale = Mathf.MoveTowards(_timeScale, _timeScales[_timeScaleIndex], maxDelta);
         }
 
-        public void ResetVelocity()
-        {
-            var offset = _mainBody.bodyData.velocity;
+        // public void ResetVelocity()
+        // {
+        //     var offset = _mainBody.bodyData.velocity;
 
-            for (int i = 0; i < _bodies.Count; i++)
-            {
-                _bodyData[i].velocity -= offset;
-                _bodies[i].rb.velocity -= (Vector3)offset;
-            }
-        }
+        //     foreach (var body in _bodies)
+        //     {
+        //         body.bodyData.velocity -= offset;
+        //         body.rb.velocity -= (Vector3)offset;
+        //     }
+        // }
 
-        public void ResetPosition()
-        {
-            var offset = _mainBody.bodyData.position;
+        // public void ResetPosition()
+        // {
+        //     var offset = _mainBody.bodyData.position;
 
-            for (int i = 0; i < _bodies.Count; i++)
-            {
-                _bodyData[i].position -= offset;
-                _bodies[i].rb.position -= (Vector3)offset;
-            }
-        }
+        //     foreach (var body in _bodies)
+        //     {
+        //         body.bodyData.position -= offset;
+        //         body.rb.position -= (Vector3)offset;
+        //         body.scaledTransform.position -= (Vector3)offset * Constant.INVERSE_SCALE;
+        //     }
+        // }
 
         public void FindAllBodies()
         {
@@ -397,12 +390,16 @@ namespace Decel
         [ContextMenu("Center")]
         private void ResetToCenter()
         {
-            var tempBodies = FindObjectsOfType<Body>(false).ToList();
-            var offset = _mainBody.transform.position;
-            for (int i = 0; i < tempBodies.Count; i++)
+            _bodies = FindObjectsOfType<Body>(true).ToList();
+            var offset = _mainBody.bodyData.position;
+
+            foreach (var body in _bodies)
             {
-                tempBodies[i].transform.position -= offset;
+                body.bodyData.position -= offset;
+                body.rb.position -= (Vector3)offset;
+                body.scaledTransform.position -= (Vector3)offset * Constant.INVERSE_SCALE;
             }
+            _bodies = null;
         }
 
         public static float ClosestTimeToApproach(Vector3 relitivePosition, Vector3 relitiveVelocity, Vector3 relativeAcceleration, float maxTime)
@@ -460,7 +457,7 @@ namespace Decel
             }
         }
 
-        public static bool NumericalTimeToCollision(Vector3 relPos, Vector3 relVel, Vector3 relAccel, float projectileSpeed, float maxTime, out float interceptTime)
+        public static bool NumericalTimeToCollision(Vector3 relitivePosition, Vector3 relitiveVelocity, Vector3 relativeAcceleration, float projectileSpeed, float maxTime, out float interceptTime)
         {
             interceptTime = 0f;
             if (projectileSpeed <= 0f || maxTime < 0.01f) { return false; }
@@ -468,7 +465,7 @@ namespace Decel
             bool IsFiniteFloat(float value) { return !float.IsNaN(value) && !float.IsInfinity(value); }
             bool IsFiniteVector(Vector3 value) { return IsFiniteFloat(value.x) && IsFiniteFloat(value.y) && IsFiniteFloat(value.z); }
 
-            if (!IsFiniteVector(relPos) || !IsFiniteVector(relVel) || !IsFiniteVector(relAccel) || !IsFiniteFloat(projectileSpeed) || !IsFiniteFloat(maxTime))
+            if (!IsFiniteVector(relitivePosition) || !IsFiniteVector(relitiveVelocity) || !IsFiniteVector(relativeAcceleration) || !IsFiniteFloat(projectileSpeed) || !IsFiniteFloat(maxTime))
             {
                 return false;
             }
@@ -477,11 +474,11 @@ namespace Decel
             float speedSqr = projectileSpeed * projectileSpeed;
             const float eps = 1e-6f;
 
-            if (relAccel.sqrMagnitude < eps)
+            if (relativeAcceleration.sqrMagnitude < eps)
             {
-                float a = Vector3.Dot(relVel, relVel) - speedSqr;
-                float b = 2f * Vector3.Dot(relPos, relVel);
-                float c = Vector3.Dot(relPos, relPos);
+                float a = Vector3.Dot(relitiveVelocity, relitiveVelocity) - speedSqr;
+                float b = 2f * Vector3.Dot(relitivePosition, relitiveVelocity);
+                float c = Vector3.Dot(relitivePosition, relitivePosition);
 
                 if (Mathf.Abs(a) < eps)
                 {
@@ -517,13 +514,13 @@ namespace Decel
 
             float Evaluate(float t)
             {
-                Vector3 r = relPos + (relVel * t) + (0.5f * relAccel * t * t);
+                Vector3 r = relitivePosition + (relitiveVelocity * t) + (0.5f * relativeAcceleration * t * t);
                 return Vector3.Dot(r, r) - (speedSqr * t * t);
             }
 
-            const int sampleSegments = 16;
+            int sampleSegments = Mathf.Clamp(Mathf.CeilToInt(timeCap * 4f), 16, 128);
             const int refineIterations = 12;
-            float step = timeCap / sampleSegments;
+            float step = timeCap / Mathf.Max(1, sampleSegments);
 
             float prevT = 0f;
             float prevF = Evaluate(prevT);

@@ -123,7 +123,6 @@ GameObject:
   - component: {fileID: 5391425665080809201}
   - component: {fileID: 5391425665080809202}
   - component: {fileID: 7092097529013853462}
-  - component: {fileID: 8868682379436639684}
   - component: {fileID: 306077195178074318}
   - component: {fileID: 7605769308106407465}
   - component: {fileID: 6577402260499913966}
@@ -246,38 +245,6 @@ MonoBehaviour:
   isThick: 0
   diameter: 5
   showDebugVisuals: 0
---- !u!114 &8868682379436639684
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5391425665080809206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 978a485744fd6cc4eb5b7d96b4c1e2cd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  controlable: 1
-  control: 0
-  state: 7
-  weaponsData: []
-  engagementRange: 1200
-  interceptSpeed: 1000
-  missileEvadeThreshold: 1
-  enemiesTargetingThreshold: 2
-  evaluationInterval: 1
-  defenceAssistRange: 1800
-  engagementBandFraction: 0.15
-  retreatLoiterSpeedTarget: 40
-  retreatHoldTime: 2
-  missileMinShotScore: 0.62
-  missileBurstSize: 1
-  missileBurstCooldown: 0.75
-  targetBody: {fileID: 0}
-  body: {fileID: 0}
-  craftThreatValue: 0
-  retrograde: 0
 --- !u!114 &306077195178074318
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -290,10 +257,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ded878e47bae4d142a2d251ee4a2ef33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  translation: {x: 0, y: 0, z: 0}
-  mainThrottle: 0
+  targetPosition: {x: 0, y: 0, z: 0}
+  targetVelocity: {x: 0, y: 0, z: 0}
+  mainEngine: 0
   targetRotation: {x: 0, y: 0, z: 0, w: 0}
   maxAcceleration: 0
+  throttleBias: 0
+  useAutoMainEngine: 1
   force: {x: 0, y: 0, z: 0}
   torque: {x: 0, y: 0, z: 0}
   maxPositiveTorque: {x: 0, y: 0, z: 0}
@@ -302,6 +272,8 @@ MonoBehaviour:
   maxNegativeForce: {x: 0, y: 0, z: 0}
   frequency: 3
   damping: 1
+  positionFrequency: 1
+  positionDamping: 1
 --- !u!114 &7605769308106407465
 MonoBehaviour:
   m_ObjectHideFlags: 0

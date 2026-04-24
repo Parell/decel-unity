@@ -1,5 +1,64 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1111904174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1111904175}
+  - component: {fileID: 1111904176}
+  m_Layer: 0
+  m_Name: Gun
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1111904175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111904174}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 15.25, y: 0, z: 10.7}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 1080614298272317056}
+  m_RootOrder: 2
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1111904176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1111904174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireDelay: 0.5
+  muzzleVelocity: 0
+  deviation: 1
+  isSequentialFiring: 0
+  firePoints:
+  - {fileID: 1111904175}
+  recoilLength: 0
+  recoilRecoverSpeed: 0
+  recoilingBarrels:
+  - {fileID: 7063885607782810551}
+  bulletPrefab: {fileID: 7092097529013853462, guid: a0c4f5155536a2e409b0643cd4d4e869, type: 3}
+  muzzleFlashPrefab: {fileID: 0}
+  isFiring: 0
+  ignoreOwnRigidbody: 1
+  useAmmo: 1
+  maxAmmo: 5
 --- !u!1 &161695465277975272
 GameObject:
   m_ObjectHideFlags: 0
@@ -48,6 +107,9 @@ GameObject:
   - component: {fileID: 1346562378457601556}
   - component: {fileID: 8226343852183926267}
   - component: {fileID: 1080614298007671473}
+  - component: {fileID: 8236351246469973376}
+  - component: {fileID: 7342068192399797427}
+  - component: {fileID: 4486771115103251316}
   m_Layer: 0
   m_Name: Vessel
   m_TagString: Untagged
@@ -121,20 +183,32 @@ MonoBehaviour:
   bodyData:
     index: 0
     mass: 100
-    size: 15
+    size: 150
     position:
       x: 0
       y: 0
       z: 3591.0000801086426
     velocity:
-      x: 1000
+      x: 0
       y: 0
-      z: 0
+      z: 400
     acceleration:
       x: 0
       y: 0
       z: 0
     angularVelocity: {x: 0, y: 0, z: 0}
+    keplerian:
+      parentBody: {fileID: 0}
+      a: 0
+      e: 0
+      w: 0
+      lAN: 0
+      i: 0
+      meanAnomaly: 0
+      eAnomaly: 0
+      trueAnomaly: 0
+      t: 0
+      sphereOfInfluence: 0
     forceKinematic: 0
   rb: {fileID: 1080614298007671469}
   scaledTransform: {fileID: 0}
@@ -168,12 +242,45 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32c4236855778a346b188ae5fa139687, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  vesselState: 0
   controlable: 1
-  control: 1
+  control: 0
+  aiState: 1
+  weaponsData:
+  - target: {fileID: 0}
+    gun: {fileID: 3410045914410622577}
+    turret: {fileID: 1345764869982598025}
+    disabled: 0
+    kind: 0
+    range: 2000
+  - target: {fileID: 0}
+    gun: {fileID: 1080614298505766752}
+    turret: {fileID: 1080614299600305664}
+    disabled: 0
+    kind: 0
+    range: 2000
+  - target: {fileID: 0}
+    gun: {fileID: 1111904176}
+    turret: {fileID: 0}
+    disabled: 1
+    kind: 1
+    range: 80000
+  railgunWeaponsData: []
+  effectiveRange: 1000
+  closingSpeed: 200
+  evaluationInterval: 1
+  maxAltitude: 500000
+  safetyMargin: 10000
+  scoreTimeWeight: 0.25
+  scoreDistanceWeight: 0.15
+  scoreClosureWeight: 0.15
+  scoreOverkillWeight: 0.15
+  scoreExposureWeight: 0.1
+  scoreTargetMassWeight: 0.1
+  scoreTargetAccelerationWeight: 0.1
+  missileMinShotScore: 0.62
+  targetSwitchMargin: 0.12
+  body: {fileID: 0}
   retrograde: 0
-  celestial: {fileID: 0}
-  target: {fileID: 0}
 --- !u!114 &1080614298007671473
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -186,20 +293,108 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ded878e47bae4d142a2d251ee4a2ef33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetRotation: {x: 0, y: 0, z: 0, w: 0}
   targetPosition: {x: 0, y: 0, z: 0}
   targetVelocity: {x: 0, y: 0, z: 0}
+  mainEngine: 0
+  targetRotation: {x: 0, y: 0, z: 0, w: 0}
   maxAcceleration: 0
+  throttleBias: 0
+  useAutoMainEngine: 1
   force: {x: 0, y: 0, z: 0}
   torque: {x: 0, y: 0, z: 0}
   maxPositiveTorque: {x: 0, y: 0, z: 0}
   maxNegativeTorque: {x: 0, y: 0, z: 0}
   maxPositiveForce: {x: 0, y: 0, z: 0}
   maxNegativeForce: {x: 0, y: 0, z: 0}
-  rotationFrequency: 1
-  rotationDamping: 1
+  frequency: 3
+  damping: 1.5
   positionFrequency: 1
   positionDamping: 1
+  autoMainEngineOnThreshold: 0.15
+  autoMainEngineOffThreshold: 0.05
+--- !u!114 &8236351246469973376
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1080614298007671475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef57cc5d79e43484cb70e7b99aa74ba2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  simpleDamage: 1
+  health: 50
+  healthEvents: []
+  shakeParameters:
+    strength:
+      position: {x: 0, y: 0, z: 0}
+      eulerAngles: {x: 1, y: 1, z: 1}
+    noiseModes:
+    - frequency: 12
+      amplitude: 1
+    envelope:
+      attack: 10
+      sustain: 0
+      decay: 1
+      degree: 2
+    attenuation:
+      clippingDistance: 10
+      falloffScale: 50
+      falloffDegree: 1
+      axesMultiplier: {x: 1, y: 1, z: 1}
+  fragments: []
+--- !u!114 &7342068192399797427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1080614298007671475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 478a95f459875de41bda5c2b96d1a886, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _label: 
+  _targetColor: {r: 1, g: 1, b: 1, a: 1}
+  _trackType: 1
+  _hideWithinDistance: 3000
+  _needDistanceText: 1
+  indicator: {fileID: 0}
+  body: {fileID: 0}
+--- !u!114 &4486771115103251316
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1080614298007671475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f43e2e5a6f54f6fa8a6f9a5b7d2c8c1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  displayName: Vessel
+  dialogue:
+  - text: "Drawing a direct analogy with the well-studied vibration or elastic modes,
+      we\r\nintroduce an object\u2019s fracture modes, which constitute its preferred
+      or most\r\nnatural ways of breaking. We formulate a sparsified eigenvalue problem,\r\nwhich
+      we solve iteratively to obtain the \U0001D45B lowest-energy modes. These can\r\nbe
+      precomputed for a given shape to obtain a prefracture pattern that can\r\nsubstitute
+      the state of the art for realtime applications at no runtime cost\r\nbut significantly
+      greater realism. Furthermore, any realtime impact can be\r\nprojected onto
+      our modes to obtain impact-dependent fracture patterns\r\nwithout the need
+      for any online crack propagation simulation. We not only\r\nintroduce this
+      theoretically novel concept, but also show its fundamental\r"
+  - text: "ct\u2019s elastic response profile or structural weaknesses (see\r\nFigs.
+      2, 3 and 6). Geometric patterns alone also do not answer which\r\nfragments
+      should break-off for a given impact at run-time, inviting\r\ndifficult to tune
+      heuristics or complete fracture regardless of impact.\r\nAs a result, these
+      procedural methods find use when fractures are\r\nin the background or obscured
+      by particle effects; elsewhere, video\r\ngame studios may rely on artist-authored
+      fragmen"
 --- !u!1 &1080614298102417006
 GameObject:
   m_ObjectHideFlags: 0
@@ -211,7 +406,7 @@ GameObject:
   - component: {fileID: 1080614298102417007}
   - component: {fileID: 1080614298102417005}
   - component: {fileID: 1080614298102417004}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Barrel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -312,6 +507,7 @@ Transform:
   m_Children:
   - {fileID: 6279076108234261486}
   - {fileID: 1080614299600305667}
+  - {fileID: 1111904175}
   m_Father: {fileID: 1080614298007671472}
   m_RootOrder: 1
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -337,7 +533,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1080614298505766755}
   - component: {fileID: 1080614298505766752}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Gun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -474,7 +670,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1080614299600305667}
   - component: {fileID: 1080614299600305664}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Railgun_2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -534,7 +730,7 @@ GameObject:
   - component: {fileID: 1080614299927696357}
   - component: {fileID: 1080614299927696355}
   - component: {fileID: 1080614299927696354}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Base
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -697,7 +893,7 @@ GameObject:
   - component: {fileID: 6028969878086610854}
   - component: {fileID: 8735123316865386888}
   - component: {fileID: 9122766204647458542}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Base
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -779,7 +975,7 @@ GameObject:
   - component: {fileID: 7063885607782810551}
   - component: {fileID: 2563631891646620220}
   - component: {fileID: 7437399555591261249}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Vessel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -956,7 +1152,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6279076108234261486}
   - component: {fileID: 1345764869982598025}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Railgun_1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1015,7 +1211,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1588940509895655977}
   - component: {fileID: 3410045914410622577}
-  m_Layer: 6
+  m_Layer: 0
   m_Name: Gun
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1455,14 +1651,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!4 &4302488264819976660 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753107723840}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4302488264819976661 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753107723840}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4302488264819976660 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753107723840}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &2139264700
@@ -1490,7 +1686,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.15
+      value: -4.83
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1498,7 +1694,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -10.1
+      value: -9.2
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1538,14 +1734,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!4 &4302488264896970325 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753151316417}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4302488264896970324 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753151316417}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4302488264896970325 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753151316417}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1895338517
@@ -1621,14 +1817,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!1 &4302488266790679385 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753203764428}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4302488266790679384 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753203764428}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4302488266790679385 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753203764428}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &602758112
@@ -1822,7 +2018,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -6.15
+      value: -4.8
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2036,14 +2232,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!1 &4302488266385071703 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753599148482}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4302488266385071702 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753599148482}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4302488266385071703 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753599148482}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &426921590
@@ -2115,18 +2311,18 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 250
+      value: 550
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!4 &4302488266383170488 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753601049644}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4302488266383170489 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753601049644}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4302488266383170488 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753601049644}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &555885910
@@ -2202,14 +2398,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!4 &4302488266483053457 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231753701444613}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4302488266483053456 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231753701444613}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4302488266483053457 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231753701444613}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1917582702
@@ -2368,14 +2564,14 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
---- !u!4 &4302488266081473889 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
-  m_PrefabInstance: {fileID: 6286231754105121525}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4302488266081473888 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7820690080341032853, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
+  m_PrefabInstance: {fileID: 6286231754105121525}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4302488266081473889 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7820690080341032852, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
   m_PrefabInstance: {fileID: 6286231754105121525}
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &495245835
@@ -2447,7 +2643,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4499704248104453454, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
       propertyPath: maxThrust
-      value: 100
+      value: 1000
+      objectReference: {fileID: 0}
+    - target: {fileID: 4499704248104453454, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}
+      propertyPath: mainEngine
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 54ae9fc7919ed5f49bfbb4cb570ade19, type: 3}

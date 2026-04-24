@@ -59,6 +59,9 @@ namespace Decel
 
         private void OnDisable()
         {
+            targetingCount = 0;
+            missilesTargetingCount = 0;
+
             if (scaledTransform && scaledTransform.gameObject.activeSelf)
             {
                 scaledTransform.gameObject.SetActive(false);
@@ -66,7 +69,6 @@ namespace Decel
         }
 
 #if UNITY_EDITOR
-        //public Keplerian keplerian;
         private bool inEditor => Application.isEditor && !Application.isPlaying;
         private Vector3 lastTransformPostion;
         private Vector3d lastBodyDataPostion;
@@ -127,26 +129,45 @@ namespace Decel
         }
 #endif
 
-        // private void ApplyKinematicTorque(Vector3 worldTorque)
-        // {
-        //     if (body == null || rb == null) { return; }
-
-        //     Vector3 inertia = rb.inertiaTensor;
-        //     Quaternion inertiaWorldRotation = rb.rotation * rb.inertiaTensorRotation;
-        //     Vector3 localTorque = Quaternion.Inverse(inertiaWorldRotation) * worldTorque;
-        //     Vector3 localAngularAcceleration = new Vector3(
-        //         localTorque.x / Mathf.Max(1e-4f, inertia.x),
-        //         localTorque.y / Mathf.Max(1e-4f, inertia.y),
-        //         localTorque.z / Mathf.Max(1e-4f, inertia.z));
-        //     Vector3 worldAngularAcceleration = inertiaWorldRotation * localAngularAcceleration;
-        //     if (!IsFiniteVector(worldAngularAcceleration)) { return; }
-
-        //     body.bodyData.angularVelocity += worldAngularAcceleration * Time.fixedDeltaTime;
-        // }
-
-        public void AddForce(Vector3 force)
+        public void AddTorque(Vector3 worldTorque)
         {
-            var acceleration = (Vector3)((Vector3d)force / rb.mass);
+            if (rb == null) { return; }
+
+            if (bodyData.forceKinematic)
+            {
+                Debug.LogWarning($"{name} ignored AddTorque while forceKinematic is enabled.");
+                return;
+            }
+
+            if (rb.isKinematic)
+            {
+                Quaternion inertiaRotation = rb.rotation * rb.inertiaTensorRotation;
+                Vector3 principalTorque = Quaternion.Inverse(inertiaRotation) * worldTorque;
+                Vector3 principalAngularVelocity = Quaternion.Inverse(inertiaRotation) * bodyData.angularVelocity;
+                Vector3 principalAngularMomentum = new Vector3(
+                    principalAngularVelocity.x * rb.inertiaTensor.x,
+                    principalAngularVelocity.y * rb.inertiaTensor.y,
+                    principalAngularVelocity.z * rb.inertiaTensor.z);
+                Vector3 principalAngularAcceleration = principalTorque - Vector3.Cross(principalAngularVelocity, principalAngularMomentum);
+                principalAngularAcceleration = new Vector3(
+                    principalAngularAcceleration.x / Mathf.Max(1e-6f, rb.inertiaTensor.x),
+                    principalAngularAcceleration.y / Mathf.Max(1e-6f, rb.inertiaTensor.y),
+                    principalAngularAcceleration.z / Mathf.Max(1e-6f, rb.inertiaTensor.z));
+
+                principalAngularVelocity += principalAngularAcceleration * Time.fixedDeltaTime * PhysicsManager.timeScale;
+                bodyData.angularVelocity = inertiaRotation * principalAngularVelocity;
+                bodyData.angularVelocity = Vector3.ClampMagnitude(bodyData.angularVelocity, rb.maxAngularVelocity);
+                rb.angularVelocity = bodyData.angularVelocity;
+            }
+            else
+            {
+                rb.AddTorque(worldTorque);
+            }
+        }
+
+        public void AddForce(Vector3 worldForce)
+        {
+            var acceleration = (Vector3)((Vector3d)worldForce / rb.mass);
 
             if (this == PhysicsManager.mainBody)
             {
@@ -156,7 +177,7 @@ namespace Decel
 
                     if (body.rb.isKinematic)
                     {
-                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * 1;
+                        body.bodyData.velocity -= (Vector3d)acceleration * Time.fixedDeltaTime * PhysicsManager.timeScale;
                     }
                     else
                     {
@@ -168,7 +189,7 @@ namespace Decel
             {
                 if (rb.isKinematic)
                 {
-                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * 1;
+                    bodyData.velocity += (Vector3d)acceleration * Time.fixedDeltaTime * PhysicsManager.timeScale;
                 }
                 else
                 {

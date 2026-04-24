@@ -90,7 +90,7 @@ namespace Decel
             Health -= amount;
             Health = Mathf.Clamp(Health, 0, MaxHealth);
 
-            if (vessel.control)
+            if (vessel != null && vessel.control)
             {
                 CameraShaker.Shake(new PerlinShake(shakeParameters, 0.5f));
             }
@@ -99,16 +99,29 @@ namespace Decel
             {
                 Health = 0;
 
-                if (vessel.control)
+                if (vessel != null && vessel.control)
                 {
                     MenuManager.Instance.DeathScreen();
                     vessel.controlable = false;
                 }
                 else
                 {
-                    if (body.type == BodyType.Missile)
+                    if (body != null && body.type == BodyType.Missile)
                     {
-                        GetComponent<Projectile>().DestroyFromCollision();
+                        var projectile = GetComponent<Projectile>();
+                        if (projectile != null)
+                        {
+                            projectile.DestroyFromCollision();
+                        }
+                    }
+                    else if (body != null && body.type == BodyType.Vessel)
+                    {
+                        if (body != null && PhysicsManager.Instance != null && PhysicsManager.bodies.Contains(body))
+                        {
+                            PhysicsManager.Instance.RemoveBody(body);
+                        }
+
+                        PoolManager.Deallocate(gameObject);
                     }
                 }
             }
@@ -121,7 +134,8 @@ namespace Decel
                     continue;
                 }
 
-                if ((Health / MaxHealth) < (healthEvents[i].healthPercentage / 100))
+                float remainingHealthPercent = MaxHealth > 0 ? (Health / (float)MaxHealth) * 100f : 0f;
+                if (remainingHealthPercent <= healthEvents[i].healthPercentage)
                 {
                     healthEvents[i].events.Invoke();
                 }
@@ -134,7 +148,7 @@ namespace Decel
         {
             health = MaxHealth;
             Health = MaxHealth;
-            if (vessel && vessel.control) { vessel.controlable = true; }
+            if (vessel) { vessel.controlable = true; }
         }
     }
 }
