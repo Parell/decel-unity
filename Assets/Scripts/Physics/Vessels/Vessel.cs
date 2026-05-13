@@ -20,7 +20,7 @@ namespace Decel
         [SerializeField] internal float closingSpeed = 10f;
         [SerializeField] private float evaluationInterval = 0.2f;
         [SerializeField, Min(0f)] private float maxAltitude;
-        [SerializeField, Min(0f)] private float safetyMargin = 10000f;
+        [SerializeField, Min(0f)] private float safetyMargin = 50f;
 
         [Header("Scoring")]
         [SerializeField] internal float scoreTimeWeight = 0.25f;
@@ -43,13 +43,13 @@ namespace Decel
         public bool retrograde;
 
         private LocalCamera localCamera;
-        private float nextEvaluationTime;
+        private double nextEvaluationTime;
         private float tapSpeed = 0.5f;
         private float lastTapTime;
         private bool isHolding;
         private float holdTimer;
         private float holdTime = 0.5f;
-        private AvoidPhase avoidPhase;
+        private AvoidPhase avoidPhase = AvoidPhase.None;
         private Vector3 avoidDirection = Vector3.up;
         private float avoidCoastTimer;
 
@@ -83,22 +83,29 @@ namespace Decel
             {
                 VesselCombat.EvaluateLocalVesselTarget(this);
             }
-            else if (body.type == BodyType.Missile)
+            else if (body.type == BodyType.Missile && (!targetBody || !targetBody.rb))
             {
                 VesselCombat.MissileScoreEvaluation(this);
             }
 
             if (!control)
             {
-                UpdateAIState();
-                if (aiState == AIState.Retreat) { Retreat(); }
-                else { Intercept(); }
-                Avoid();
+                if (body.type == BodyType.Missile)
+                {
+                    MissileGuidance();
+                }
+                else
+                {
+                    UpdateAIState();
+                    if (aiState == AIState.Retreat) { Retreat(); }
+                    else { Intercept(); }
+                    Avoid();
+                }
             }
 
-            if (Time.fixedTime >= nextEvaluationTime)
+            if (PhysicsManager.currentTime >= nextEvaluationTime)
             {
-                nextEvaluationTime = Time.fixedTime + evaluationInterval;
+                nextEvaluationTime = PhysicsManager.currentTime + evaluationInterval;
                 VesselCombat.EvaluateWeaponTargets(this);
             }
 
@@ -116,7 +123,7 @@ namespace Decel
 
             if (!targetBody || !targetBody.rb)
             {
-                aiState = AIState.Intercept;
+                aiState = AIState.Idle;
                 return;
             }
 
@@ -131,7 +138,7 @@ namespace Decel
             Vector3 relativeAcceleration = targetAcceleration - selfAcceleration;
             float currentDistance = relativePosition.magnitude;
             float retreatDistance = Mathf.Max(Mathf.Max(25f, body.bodyData.size + targetBody.bodyData.size), effectiveRange * 0.05f);
-            float maxTime = Mathf.Max(Time.fixedDeltaTime, effectiveRange / Mathf.Max(1f, closingSpeed));
+            float maxTime = effectiveRange / Mathf.Max(1f, closingSpeed);
             bool hasCPA = (relativeVelocity.sqrMagnitude > 1e-6f || relativeAcceleration.sqrMagnitude > 1e-6f);
             float cpaTime = hasCPA ? PhysicsManager.ClosestTimeToApproach(relativePosition, relativeVelocity, relativeAcceleration, maxTime) : 0f;
 
@@ -184,6 +191,12 @@ namespace Decel
         {
             mover.useAutoMainEngine = true;
 
+            if (body.type == BodyType.Missile)
+            {
+                MissileGuidance();
+                return;
+            }
+
             if (!targetBody || !targetBody.rb)
             {
                 mover.targetPosition = Vector3.Lerp(mover.targetPosition, Vector3.zero, 0.2f);
@@ -201,7 +214,7 @@ namespace Decel
             Vector3 relativePosition = targetPosition - selfPosition;
             Vector3 relativeVelocity = targetVelocity - selfVelocity;
             Vector3 relativeAcceleration = targetAcceleration - selfAcceleration;
-            float maxTime = Mathf.Max(Time.fixedDeltaTime, relativePosition.magnitude / Mathf.Max(1f, closingSpeed));
+            float maxTime = relativePosition.magnitude / Mathf.Max(1f, closingSpeed);
             bool hasCPA = (relativeVelocity.sqrMagnitude > 1e-6f || relativeAcceleration.sqrMagnitude > 1e-6f);
             float cpaTime = hasCPA ? PhysicsManager.ClosestTimeToApproach(relativePosition, relativeVelocity, relativeAcceleration, maxTime) : 0f;
 
@@ -239,11 +252,64 @@ namespace Decel
             mover.throttleBias = Mathf.Lerp(mover.throttleBias, 0.5f, 0.2f);
         }
 
+        private Vector3 targetPreviousVelocity;
+
+        private void MissileGuidance()
+        {
+            mover.useAutoMainEngine = true;
+
+            if (!targetBody || !targetBody.rb)
+            {
+                mover.mainEngine = 0;
+                mover.targetRotation = transform.rotation;
+                mover.targetPosition = Vector3.zero;
+                mover.targetVelocity = Vector3.zero;
+                mover.throttleBias = 0f;
+                targetPreviousVelocity = Vector3.zero;
+                return;
+            }
+
+            var rb = body.rb;
+            var targetRb = targetBody.rb;
+
+            var relativePosition = targetRb.position - rb.position;
+            var relativeVelocity = targetRb.velocity - rb.velocity;
+            float deltaTime = PhysicsManager.deltaTime;
+            var targetAcceleration = (targetRb.velocity - targetPreviousVelocity) / deltaTime;
+            targetPreviousVelocity = targetRb.velocity;
+
+            var relativeAcceleration = targetAcceleration - (transform.forward * mover.maxAcceleration);
+
+            var timeToHit = PhysicsManager.ClosestTimeToApproach(relativePosition, relativeVelocity, relativeAcceleration, 20f);
+            var interceptDirection = PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, timeToHit).normalized;
+
+            var direction = relativePosition.normalized;
+            if (Vector3.Dot(interceptDirection, direction) < 0)
+            {
+                interceptDirection = direction;
+            }
+            if (interceptDirection.sqrMagnitude <= 1e-6f)
+            {
+                interceptDirection = direction.sqrMagnitude > 1e-6f ? direction : transform.forward;
+            }
+
+            Vector3 predictedRelative = PhysicsManager.PredictPosition(relativePosition, relativeVelocity, relativeAcceleration, timeToHit);
+            bool terminalHoming = relativePosition.magnitude <= 15f || timeToHit <= 0.1f;
+            Vector3 pursuitOffset = terminalHoming
+                ? direction * Mathf.Max(relativePosition.magnitude, 15f)
+                : predictedRelative;
+
+            mover.targetPosition = transform.InverseTransformDirection(pursuitOffset);
+            mover.targetVelocity = transform.InverseTransformDirection(relativeVelocity);
+            mover.targetRotation = Quaternion.LookRotation(interceptDirection, transform.up);
+            mover.throttleBias = 1f;
+        }
+
         private void Avoid()
         {
             mover.useAutoMainEngine = true;
 
-            if (PhysicsManager.Instance == null || !body || !body.rb)
+            if (!body || !body.rb)
             {
                 avoidPhase = AvoidPhase.None;
                 //avoidCoastTimer = 0f;
@@ -260,6 +326,9 @@ namespace Decel
             Vector3 escapeDirection = transform.up;
             Vector3 ceilingEscapeDirection = -transform.up;
             Body ceilingBody = null;
+            Body threatBody = null;
+            Vector3 threatRelativePosition = Vector3.zero;
+            Vector3 threatRelativeVelocity = Vector3.zero;
             bool foundThreat = false;
             bool foundCeiling = false;
 
@@ -269,7 +338,7 @@ namespace Decel
                 var candidate = PhysicsManager.bodies[i];
                 if (!candidate || candidate == body || candidate.type != BodyType.Celestial || !candidate.rb) { continue; }
 
-                float clearance = (body.rb.position - candidate.rb.position).magnitude - candidate.bodyData.size;
+                float clearance = (body.rb.position - candidate.rb.position).magnitude - Mathf.Max(0f, body.bodyData.size) - Mathf.Max(0f, candidate.bodyData.size);
                 if (clearance < currentClearance)
                 {
                     currentClearance = clearance;
@@ -311,11 +380,14 @@ namespace Decel
 
                     Vector3 celestialPosition = candidate.rb.position + (candidate.rb.velocity * futureTime);
                     Vector3 toVessel = predictedPosition - celestialPosition;
-                    float clearance = toVessel.magnitude - candidate.bodyData.size;
+                    float clearance = toVessel.magnitude - Mathf.Max(0f, body.bodyData.size) - Mathf.Max(0f, candidate.bodyData.size);
                     if (clearance < minClearance)
                     {
                         minClearance = clearance;
                         escapeDirection = toVessel.sqrMagnitude > 1e-6f ? toVessel.normalized : transform.up;
+                        threatBody = candidate;
+                        threatRelativePosition = candidate.rb.position - body.rb.position;
+                        threatRelativeVelocity = candidate.rb.velocity - body.rb.velocity;
                         foundThreat = true;
                     }
                 }
@@ -324,7 +396,7 @@ namespace Decel
                 {
                     Vector3 celestialPosition = ceilingBody.rb.position + (ceilingBody.rb.velocity * futureTime);
                     Vector3 toVessel = predictedPosition - celestialPosition;
-                    float clearance = toVessel.magnitude - ceilingBody.bodyData.size;
+                    float clearance = toVessel.magnitude - Mathf.Max(0f, body.bodyData.size) - Mathf.Max(0f, ceilingBody.bodyData.size);
                     if (clearance > maxCeilingClearance)
                     {
                         maxCeilingClearance = clearance;
@@ -334,31 +406,97 @@ namespace Decel
                 }
             }
 
-            if (foundThreat && minClearance <= safetyMargin)
+            if (foundThreat && threatBody != null)
             {
-                avoidPhase = AvoidPhase.Active;
-                avoidDirection = escapeDirection;
+                float triggerMargin = GetAvoidanceTriggerMargin(threatBody, threatRelativePosition, threatRelativeVelocity);
+                if (minClearance <= triggerMargin)
+                {
+                    avoidPhase = AvoidPhase.Active;
+                    avoidDirection = escapeDirection;
+                    ApplyAvoidanceBurn(escapeDirection, threatRelativeVelocity, triggerMargin);
+                    return;
+                }
             }
-            else if (foundCeiling && maxCeilingClearance >= maxAltitude - Mathf.Min(safetyMargin, maxAltitude * 0.25f))
+
+            if (foundCeiling && maxCeilingClearance >= maxAltitude - Mathf.Min(GetAvoidanceFloor(), maxAltitude * 0.25f))
             {
                 avoidPhase = AvoidPhase.Active;
                 avoidDirection = ceilingEscapeDirection;
-            }
-            else
-            {
-                avoidPhase = AvoidPhase.None;
+                ApplyAvoidanceBurn(ceilingEscapeDirection, Vector3.zero, GetAvoidanceFloor());
                 return;
             }
 
-            Vector3 direction = avoidDirection.sqrMagnitude > 1e-6f ? avoidDirection.normalized : transform.up;
-            float rotationBlend = avoidPhase == AvoidPhase.Active ? 0.2f : 0.08f;
-            float throttleCap = avoidPhase == AvoidPhase.Active ? 0.15f : 0.35f;
-            float blend = avoidPhase == AvoidPhase.Active ? 0.2f : 0.1f;
+            avoidPhase = AvoidPhase.None;
+            return;
+        }
 
-            mover.targetRotation = Quaternion.Slerp(mover.targetRotation, Quaternion.LookRotation(direction, transform.up), rotationBlend);
-            mover.targetPosition = Vector3.Lerp(mover.targetPosition, Vector3.zero, blend);
-            mover.targetVelocity = Vector3.Lerp(mover.targetVelocity, Vector3.zero, blend);
-            mover.throttleBias = Mathf.Min(mover.throttleBias, throttleCap);
+        private float GetAvoidanceFloor()
+        {
+            return Mathf.Min(Mathf.Max(0f, safetyMargin), 50f);
+        }
+
+        private float GetAvoidanceTriggerMargin(Body threatBody, Vector3 relativePosition, Vector3 relativeVelocity)
+        {
+            float safetyFloor = GetAvoidanceFloor();
+            float selfSize = body ? Mathf.Max(0f, body.bodyData.size) : 0f;
+            float threatSize = threatBody ? Mathf.Max(0f, threatBody.bodyData.size) : 0f;
+            float combinedSize = selfSize + threatSize;
+            float reactionTime = PhysicsManager.deltaTime * 8f;
+            float closingSpeed = 0f;
+
+            float distance = relativePosition.magnitude;
+            if (distance > 1e-6f)
+            {
+                Vector3 threatDirection = relativePosition / distance;
+                closingSpeed = Mathf.Max(0f, -Vector3.Dot(relativeVelocity, threatDirection));
+            }
+
+            float sizeMargin = combinedSize * 0.75f;
+            float speedMargin = closingSpeed * reactionTime;
+            return Mathf.Max(safetyFloor, sizeMargin + speedMargin);
+        }
+
+        private void ApplyAvoidanceBurn(Vector3 escapeDirection, Vector3 relativeVelocity, float triggerMargin)
+        {
+            Vector3 direction = escapeDirection.sqrMagnitude > 1e-6f ? escapeDirection.normalized : transform.up;
+
+            Vector3 lateral = Vector3.Cross(transform.up, direction);
+            if (lateral.sqrMagnitude <= 1e-6f)
+            {
+                lateral = Vector3.Cross(transform.right, direction);
+            }
+
+            if (lateral.sqrMagnitude > 1e-6f)
+            {
+                Vector3 planarVelocity = Vector3.ProjectOnPlane(body.rb.velocity, direction);
+                if (planarVelocity.sqrMagnitude > 1e-6f && Vector3.Dot(lateral, planarVelocity) < 0f)
+                {
+                    lateral = -lateral;
+                }
+
+                direction = (direction + lateral.normalized * 0.2f).normalized;
+            }
+
+            Vector3 upAxis = transform.up;
+            if (Mathf.Abs(Vector3.Dot(direction, upAxis)) > 0.95f)
+            {
+                upAxis = transform.right;
+            }
+            if (Mathf.Abs(Vector3.Dot(direction, upAxis)) > 0.95f)
+            {
+                upAxis = Vector3.up;
+            }
+
+            float closingSpeed = Mathf.Max(0f, relativeVelocity.magnitude);
+            float escapeSpeed = Mathf.Max(1f, closingSpeed + (triggerMargin * 0.2f));
+            float leadDistance = Mathf.Max(1f, triggerMargin * 0.25f);
+            Vector3 desiredVelocity = (direction * escapeSpeed) - body.rb.velocity;
+            Vector3 desiredPosition = direction * leadDistance;
+
+            mover.targetRotation = Quaternion.Slerp(mover.targetRotation, Quaternion.LookRotation(direction, upAxis), 0.2f);
+            mover.targetPosition = Vector3.Lerp(mover.targetPosition, transform.InverseTransformDirection(desiredPosition), 0.2f);
+            mover.targetVelocity = Vector3.Lerp(mover.targetVelocity, transform.InverseTransformDirection(desiredVelocity), 0.2f);
+            mover.throttleBias = Mathf.Min(mover.throttleBias, 0.15f);
         }
 
         private void MovementInputs()
@@ -367,6 +505,7 @@ namespace Decel
 
             if (Input.GetKey(KeyCode.Mouse1))
             {
+                PhysicsManager.timeScaleIndex = 1;
                 Transform steeringTransform = localCamera ? localCamera.transform : null;
                 if (steeringTransform)
                 {
@@ -374,7 +513,6 @@ namespace Decel
                     if (forward.sqrMagnitude >= 1e-8f)
                     {
                         mover.targetRotation = Quaternion.Slerp(mover.targetRotation, Quaternion.LookRotation(forward, steeringTransform.up), 0.2f);
-                        if (PhysicsManager.timeScaleIndex != 1) { PhysicsManager.timeScaleIndex = 1; PhysicsManager.timeScale = PhysicsManager.timeScales[1]; }
                     }
                 }
             }
@@ -385,13 +523,13 @@ namespace Decel
             if (Input.GetKeyDown(KeyCode.Space)) { VesselCombat.TryFireMissileWeapons(this); }
 
             if (Input.GetKeyDown(KeyCode.LeftShift) && !isHolding) { mover.mainEngine = (mover.mainEngine == 1) ? 0 : 1; }
-            if (Input.GetKey(KeyCode.LeftShift)) { holdTimer += Time.deltaTime; if (holdTimer >= holdTime && !isHolding) { isHolding = true; mover.mainEngine = 2; } }
+            if (Input.GetKey(KeyCode.LeftShift)) { holdTimer += Time.unscaledDeltaTime; if (holdTimer >= holdTime && !isHolding) { isHolding = true; mover.mainEngine = 2; } }
             if (Input.GetKeyUp(KeyCode.LeftShift) && isHolding) { holdTimer = 0f; isHolding = false; mover.mainEngine = 0; }
 
             bool w = Input.GetKey(KeyCode.W);
             bool s = Input.GetKey(KeyCode.S);
-            if (w) { if (Input.GetKeyDown(KeyCode.W)) { if ((Time.time - lastTapTime) < tapSpeed) { retrograde = false; } lastTapTime = Time.time; } }
-            if (s) { if (Input.GetKeyDown(KeyCode.S)) { if ((Time.time - lastTapTime) < tapSpeed) { retrograde = true; } lastTapTime = Time.time; } }
+            if (w) { if (Input.GetKeyDown(KeyCode.W)) { if ((Time.unscaledTime - lastTapTime) < tapSpeed) { retrograde = false; } lastTapTime = Time.unscaledTime; } }
+            if (s) { if (Input.GetKeyDown(KeyCode.S)) { if ((Time.unscaledTime - lastTapTime) < tapSpeed) { retrograde = true; } lastTapTime = Time.unscaledTime; } }
             float inputZ = (!w && !s) || (w && s) ? 0f : (w ? 1f : -1f);
 
             bool d = Input.GetKey(KeyCode.D);

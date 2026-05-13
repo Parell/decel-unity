@@ -53,7 +53,8 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            UpdateProjectile(Time.fixedDeltaTime);
+            float deltaTime = PhysicsManager.deltaTime;
+            UpdateProjectile(deltaTime);
         }
 
         public void Fire(Vector3 position, Quaternion rotation, Vector3 inheritedVelocity, float muzzleVelocity, float deviation)
@@ -140,7 +141,8 @@ namespace Decel
 
         public void DestroyFromCollision()
         {
-            DestroyFromCollision(body.rb.position, Quaternion.LookRotation(body.rb.velocity.normalized));
+            Vector3 impactForward = body.rb.velocity.sqrMagnitude > 1e-6f ? body.rb.velocity.normalized : transform.forward;
+            DestroyFromCollision(body.rb.position, Quaternion.LookRotation(impactForward));
         }
 
         public void DestroySilently()
@@ -194,14 +196,17 @@ namespace Decel
             //     hitInfo.rigidbody.AddForceAtPosition(MathExtentions.FastNorimalize(body.rb.velocity) * impactPower * 1000, hitInfo.point, ForceMode.Impulse);
             // }
 
-            IDamageable hit;
-            bool test = hitInfo.collider.TryGetComponent(out hit);
-            if (!test)
+            IDamageable hit = null;
+            if (hitInfo.collider != null)
             {
-                test = hitInfo.transform.TryGetComponent(out hit);
+                hit = hitInfo.collider.GetComponentInParent<IDamageable>();
+            }
+            else if (hitInfo.transform != null)
+            {
+                hit = hitInfo.transform.GetComponentInParent<IDamageable>();
             }
 
-            if (test)
+            if (hit != null)
             {
                 hit.Damage(damage);
             }

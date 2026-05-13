@@ -123,6 +123,25 @@ namespace Decel
             return callbacks.ToArray();
         }
 
+        private static void UnregisterBodiesFromPhysics(GameObject gameObject)
+        {
+            if (!gameObject || PhysicsManager.Instance == null)
+            {
+                return;
+            }
+
+            var bodies = gameObject.GetComponentsInChildren<Body>(true);
+
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                var body = bodies[i];
+                if (body != null)
+                {
+                    PhysicsManager.Instance.RemoveBody(body);
+                }
+            }
+        }
+
         private static void InvokeOnAllocate(GameObject gameObject)
         {
             if (!poolableCallbacksByGameObject.TryGetValue(gameObject, out var callbacks))
@@ -307,6 +326,7 @@ namespace Decel
                     return;
                 }
 
+                UnregisterBodiesFromPhysics(gameObject);
                 UnregisterTrackedObject(gameObject);
 
                 if (gameObject)

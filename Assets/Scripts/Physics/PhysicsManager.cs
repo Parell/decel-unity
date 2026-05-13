@@ -80,86 +80,105 @@ namespace Decel
 
         private void Update()
         {
-            _timeScale = Mathf.Clamp(_timeScale, 0, 100);
+            if (oneInPhysicsRange)
+            {
+                if (_timeScaleIndex > 1)
+                {
+                    _timeScaleIndex = 1;
+                }
+
+                if (_timeScale > 1f)
+                {
+                    _timeScale = 1f;
+                }
+            }
+
             tightTimeScale = _timeScale < 1 ? 1 : (int)_timeScale;
             looseTimeScale = _timeScale < 1 ? _timeScale : 1 + _timeScale - tightTimeScale;
             Time.timeScale = looseTimeScale;
-            _deltaTime = Time.fixedDeltaTime * _timeScale;
+            _deltaTime = Time.fixedUnscaledDeltaTime * _timeScale;
 
-            TimeScales();
+            if (MissionManager.IsPlaying)
+            {
+                return;
+            }
+
+            if (Input.GetKeyDown(KeyCode.X))
+            {
+                if (_timeScaleIndex != 0)
+                {
+                    _timeScaleIndex--;
+                }
+            }
+
+            if (Input.GetKeyDown(KeyCode.C))
+            {
+                int maxTimeScaleIndex = oneInPhysicsRange ? 1 : _timeScales.Length - 1;
+                if (_timeScaleIndex < maxTimeScaleIndex)
+                {
+                    _timeScaleIndex++;
+                }
+            }
+
+            var maxDelta = 1 + Mathf.Abs(_timeScales[_timeScaleIndex] - _timeScale) * 2 * Time.unscaledDeltaTime;
+            _timeScale = Mathf.MoveTowards(_timeScale, _timeScales[_timeScaleIndex], maxDelta);
         }
 
         private void FixedUpdate()
         {
-            UpdateStates();
+            UpdateCollisionStates();
             Simulate(Time.fixedDeltaTime);
         }
 
-        private void UpdateStates()
+        private void UpdateCollisionStates()
         {
             oneInPhysicsRange = false;
+            if (_mainBody == null || _mainBody.rb == null)
+            {
+                return;
+            }
+
+            Vector3 mainPosition = _mainBody.rb.position;
+
+            static void UpdateCollisionState(Body body, bool shouldBeActive)
+            {
+                if (body == null || body.rb == null || body.bodyData.forceKinematic)
+                {
+                    return;
+                }
+
+                bool isActive = !body.rb.isKinematic;
+                if (isActive != shouldBeActive)
+                {
+                    body.Collisions(shouldBeActive);
+                }
+            }
+
             for (int j = 0; j < _bodies.Count; j++)
             {
-                float distance;
-                if (_bodies[j] == _mainBody || _bodies[j].type == BodyType.Bullet) { continue; }
-
-                if (_bodies[j].type == BodyType.Celestial)
+                var body = _bodies[j];
+                if (body == null || body == _mainBody || body.type == BodyType.Bullet || body.rb == null)
                 {
-                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position) + _bodies[j].GetComponent<Celestial>().radius;
-                }
-                else
-                {
-                    distance = MathExtentions.FastMagnitude(_mainBody.rb.position - _bodies[j].rb.position);
+                    continue;
                 }
 
-                if (distance <= _physicsRange)
+                float distance = MathExtentions.FastMagnitude(mainPosition - body.rb.position);
+                if (body.type == BodyType.Celestial && body.celestial != null)
+                {
+                    distance -= body.celestial.radius;
+                }
+
+                bool isInRange = distance <= _physicsRange;
+                if (isInRange)
                 {
                     oneInPhysicsRange = true;
-
-                    if (_bodies[j].rb.isKinematic && !_bodies[j].bodyData.forceKinematic)
-                    {
-                        _bodies[j].Collisions(true);
-                    }
-                }
-                else
-                {
-                    if (!_bodies[j].rb.isKinematic && !_bodies[j].bodyData.forceKinematic)
-                    {
-                        _bodies[j].Collisions(false);
-                    }
-                }
-            }
-
-            if (oneInPhysicsRange)
-            {
-                if (_timeScale > 1)
-                {
-                    _timeScaleIndex = 1;
-                    _timeScale = _timeScales[1];
                 }
 
-                if (_mainBody.rb.isKinematic && !mainBody.bodyData.forceKinematic)
-                {
-                    _mainBody.Collisions(true);
-                }
+                UpdateCollisionState(body, isInRange);
             }
-            else
-            {
-                if (_timeScale > 1)
-                {
-                    if (!_mainBody.rb.isKinematic && !mainBody.bodyData.forceKinematic)
-                    {
-                        _mainBody.Collisions(false);
-                    }
-                }
-                else
-                {
-                    if (_mainBody.rb.isKinematic && !mainBody.bodyData.forceKinematic)
-                    {
-                        _mainBody.Collisions(true);
-                    }
-                }
-            }
+
+            bool mainBodyShouldBeActive = oneInPhysicsRange || _timeScale <= 1f;
+            UpdateCollisionState(_mainBody, mainBodyShouldBeActive);
         }
 
         private void Simulate(float fixedDeltaTime)
@@ -195,20 +214,10 @@ namespace Decel
 
                     if (_bodies[k].rb.isKinematic)
                     {
-                        if (_bodyData[k].forceKinematic)
-                        {
-                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
-                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
-                        }
-                        else
-                        {
-                            _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
-                            _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
-                        }
+                        _bodyData[k].velocity += _bodyData[k].acceleration * fixedDeltaTime;
+                        _bodyData[k].position += _bodyData[k].velocity * fixedDeltaTime;
 
-                        _bodyData[k].angularVelocity = Vector3.ClampMagnitude(_bodyData[k].angularVelocity, _bodies[k].rb.maxAngularVelocity);
-                        _bodies[k].rb.angularVelocity = _bodyData[k].angularVelocity;
-                        _bodies[k].rb.rotation = IntegrateRotatation(_bodies[k].rb.rotation, _bodyData[k].angularVelocity, fixedDeltaTime);
+                        _bodies[k].rb.MoveRotation(IntegrateRotatation(_bodies[k].rb.rotation, _bodyData[k].angularVelocity, fixedDeltaTime));
                         _bodies[k].rb.MovePosition((Vector3)_bodyData[k].position);
                     }
                     else
@@ -238,7 +247,7 @@ namespace Decel
             for (int i = 0; i < _bodies.Count; i++)
             {
                 if (i == index) { continue; }
-                if (_bodyData[i].mass < 1e5) { continue; }
+                if (_bodyData[i].mass < Constant.MassThreshold) { continue; }
                 var r1 = _bodyData[i].position - position;
                 if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
@@ -251,8 +260,53 @@ namespace Decel
                 }
             }
 
-            //acceleration += (0.5f * _bodyData[index].atmosphereicDesity * (_bodyData[index].airSpeed * _bodyData[index].airSpeed) * _bodyData[index].liftCoefficent 
-            //* _bodyData[index].wingCrossSectionalArea) / _bodyData[index].mass
+            // float GetSphereCrossSection(float radius)
+            // {
+            //     radius = Mathf.Max(0f, radius);
+            //     return Mathf.PI * radius * radius;
+            // }
+
+            // if (SOI != null && SOI.atmosphere != null && SOI.bodyData.index != index)
+            // {
+            //     float altitude = SOI.atmosphere.GetAltitude(position);
+            //     if (altitude <= SOI.atmosphere.TopAltitude)
+            //     {
+            //         float atmosphericDensity = SOI.atmosphere.GetDensity(altitude);
+            //         if (atmosphericDensity > 0f)
+            //         {
+            //             Vector3 airVelocity = SOI.atmosphere.GetVelocityAtPosition(position);
+            //             Vector3 relativeAirVelocity = (Vector3)_bodyData[index].velocity - airVelocity;
+            //             float relativeAirSpeed = relativeAirVelocity.magnitude;
+
+            //             if (relativeAirSpeed > 1e-6f)
+            //             {
+            //                 float mass = Mathf.Max(1e-6f, (float)_bodyData[index].mass);
+            //                 float crossSectionalArea = GetSphereCrossSection(_bodyData[index].size);
+            //                 float dynamicPressure = 0.5f * atmosphericDensity * relativeAirSpeed * relativeAirSpeed;
+
+            //                 float dragCoefficient = Mathf.Max(0f, _bodyData[index].dragCoefficient);
+            //                 if (dragCoefficient > 0f && crossSectionalArea > 0f)
+            //                 {
+            //                     Vector3 dragDirection = -relativeAirVelocity / relativeAirSpeed;
+            //                     float dragAcceleration = (dynamicPressure * dragCoefficient * crossSectionalArea) / mass;
+            //                     acceleration += (Vector3d)(dragDirection * dragAcceleration);
+            //                 }
+
+            //                 float liftCoefficient = Mathf.Max(0f, _bodyData[index].liftCoefficient);
+            //                 if (liftCoefficient > 0f && crossSectionalArea > 0f)
+            //                 {
+            //                     Vector3 liftDirection = Vector3.ProjectOnPlane(_bodies[index].transform.up, relativeAirVelocity);
+            //                     if (liftDirection.sqrMagnitude > 1e-6f)
+            //                     {
+            //                         liftDirection.Normalize();
+            //                         float liftAcceleration = (dynamicPressure * liftCoefficient * crossSectionalArea) / mass;
+            //                         acceleration += (Vector3d)(liftDirection * liftAcceleration);
+            //                     }
+            //                 }
+            //             }
+            //         }
+            //     }
+            // }
 
             return (acceleration, SOI);
         }
@@ -278,63 +332,8 @@ namespace Decel
                 cosHalfAngle
             );
 
-            rotation *= deltaQuaternion;
-            return rotation;
+            return deltaQuaternion * rotation;
         }
-
-        public void TimeScales()
-        {
-            if (MissionManager.IsPlaying)
-            {
-                return;
-            }
-
-            if (Input.GetKeyDown(KeyCode.X))
-            {
-                if (_timeScaleIndex != 0)
-                {
-                    _timeScaleIndex--;
-                }
-            }
-
-            if (Input.GetKeyDown(KeyCode.C))
-            {
-                if (_timeScaleIndex != _timeScales.Length - 1)
-                {
-                    if (_timeScale == 1 && oneInPhysicsRange)
-                    {
-                        return;
-                    }
-                    _timeScaleIndex++;
-                }
-            }
-
-            var maxDelta = 1 + Mathf.Abs(_timeScales[_timeScaleIndex] - _timeScale) * 2 * Time.unscaledDeltaTime;
-            _timeScale = Mathf.MoveTowards(_timeScale, _timeScales[_timeScaleIndex], maxDelta);
-        }
-
-        // public void ResetVelocity()
-        // {
-        //     var offset = _mainBody.bodyData.velocity;
-
-        //     foreach (var body in _bodies)
-        //     {
-        //         body.bodyData.velocity -= offset;
-        //         body.rb.velocity -= (Vector3)offset;
-        //     }
-        // }
-
-        // public void ResetPosition()
-        // {
-        //     var offset = _mainBody.bodyData.position;
-
-        //     foreach (var body in _bodies)
-        //     {
-        //         body.bodyData.position -= offset;
-        //         body.rb.position -= (Vector3)offset;
-        //         body.scaledTransform.position -= (Vector3)offset * Constant.INVERSE_SCALE;
-        //     }
-        // }
 
         public void FindAllBodies()
         {
@@ -346,7 +345,6 @@ namespace Decel
             {
                 _bodies[i].bodyData.index = i;
                 _bodyData.Add(_bodies[i].bodyData);
-                _bodies[i].rb = _bodies[i].GetComponent<Rigidbody>();
                 _bodies[i].Collisions(false);
                 _bodies[i].rb.solverVelocityIterations = Physics.defaultSolverVelocityIterations;
             }
@@ -362,7 +360,6 @@ namespace Decel
 
         public void AddBody(Body body)
         {
-            body.rb = body.GetComponent<Rigidbody>();
             body.Collisions(false);
             _bodies.Add(body);
             _bodyData.Add(body.bodyData);
@@ -385,21 +382,6 @@ namespace Decel
             // Two options. Save and move positions of main objects and spawners, or two make a registry of objects in the world and spawn them in. 
 
             timeScale = timeScales[timeScaleIndex];
-        }
-
-        [ContextMenu("Center")]
-        private void ResetToCenter()
-        {
-            _bodies = FindObjectsOfType<Body>(true).ToList();
-            var offset = _mainBody.bodyData.position;
-
-            foreach (var body in _bodies)
-            {
-                body.bodyData.position -= offset;
-                body.rb.position -= (Vector3)offset;
-                body.scaledTransform.position -= (Vector3)offset * Constant.INVERSE_SCALE;
-            }
-            _bodies = null;
         }
 
         public static float ClosestTimeToApproach(Vector3 relitivePosition, Vector3 relitiveVelocity, Vector3 relativeAcceleration, float maxTime)

@@ -25,6 +25,7 @@ namespace Decel
 
         private void OnEnable()
         {
+            ResetCanvasPlane();
             ResetVelocityLineState();
         }
 
@@ -150,6 +151,16 @@ namespace Decel
                 ResetVelocityLineState();
                 PoolManager.Deallocate(gameObject);
             }
+        }
+
+        private void ResetCanvasPlane()
+        {
+            if (!indicatorImage) { return; }
+
+            RectTransform rectTransform = indicatorImage.rectTransform;
+            Vector3 localPosition = rectTransform.localPosition;
+            localPosition.z = 0f;
+            rectTransform.localPosition = localPosition;
         }
 
         private Vector2 GetSmoothedDirection(Vector2 targetDirection, bool resetSmoothing)

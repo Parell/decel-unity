@@ -8,6 +8,8 @@ namespace Decel
         [HideInInspector] public int index;
         public double mass = 1;
         public float size;
+        [Min(0f)] public float dragCoefficient = 0.47f;
+        [Min(0f)] public float liftCoefficient = 0f;
         public Vector3d position;
         public Vector3d velocity;
         public Vector3d acceleration;

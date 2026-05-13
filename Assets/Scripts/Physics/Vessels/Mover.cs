@@ -79,7 +79,7 @@ namespace Decel
 
         private void FixedUpdate()
         {
-            if (PhysicsManager.timeScale > 1 || thrusters.Length == 0) { return; }
+            if (thrusters.Length == 0) { return; }
 
             torque = RotationController(frequency, damping, maxPositiveTorque, maxNegativeTorque);
             force = PositionController();
@@ -151,7 +151,7 @@ namespace Decel
 
             float kp = frequency * frequency;
             float kd = 2f * frequency * damping;
-            float dt = Time.fixedDeltaTime;
+            float dt = PhysicsManager.deltaTime;
             float g = 1f / (1f + kd * dt + kp * dt * dt);
             float ksg = kp * g;
             float kdg = (kd + kp * dt) * g;
@@ -168,7 +168,7 @@ namespace Decel
 
             float kp = positionFrequency * positionFrequency;
             float kd = 2f * positionFrequency * positionDamping;
-            float dt = Time.fixedDeltaTime;
+            float dt = PhysicsManager.deltaTime;
             float g = 1f / (1f + kd * dt + kp * dt * dt);
             float ksg = kp * g;
             float kdg = (kd + kp * dt) * g;

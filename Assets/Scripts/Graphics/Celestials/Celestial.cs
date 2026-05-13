@@ -14,13 +14,31 @@ namespace Decel
         private bool inEditor => Application.isEditor && !Application.isPlaying;
         private Body body;
 
+        private void Awake()
+        {
+            SyncBodyData();
+        }
+
         private void OnValidate()
         {
             if (inEditor)
             {
-                body = GetComponent<Body>();
-                body.bodyData.mass = MassOfSphere(surfaceGravity, radius);
+                SyncBodyData();
             }
+        }
+
+        private void SyncBodyData()
+        {
+            body = GetComponent<Body>();
+            radius = Mathf.Max(0f, radius);
+
+            if (body == null)
+            {
+                return;
+            }
+
+            body.bodyData.mass = MassOfSphere(surfaceGravity, radius);
+            body.bodyData.size = radius;
         }
 
         private double MassOfSphere(float surfaceGravity, float radius)

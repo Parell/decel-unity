@@ -1084,7 +1084,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 665931673}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0.0234375}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children:
   - {fileID: 999778876}
@@ -1124,8 +1124,6 @@ MonoBehaviour:
   afkDelay: 10
   afkOrbitSpeed: 10
   afkReturnSpeed: 4
-  lookCenterScale: 25
-  lookCenterSharpness: 8
   rollSmoothTime: 0.12
   blurDecay: 2.5
   blurMaxInterpolation: 15
@@ -1171,6 +1169,7 @@ Transform:
   - {fileID: 21855894}
   - {fileID: 1840594807}
   - {fileID: 1990596563}
+  - {fileID: 797972314}
   m_Father: {fileID: 83643448}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1186,7 +1185,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3591d7c8a0ddfb345831e31f05e823c6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  surfaceGravity: 100
+  surfaceGravity: 0.01
   radius: 12000
   localMesh: {fileID: -3714967211358156451, guid: a173267cf1737e245b1bc66025c1959e, type: 3}
   material: {fileID: 2100000, guid: 70217c010da6c974d9f3d3cfac415770, type: 2}
@@ -1204,7 +1203,7 @@ Rigidbody:
   m_AngularDrag: 0
   m_UseGravity: 0
   m_IsKinematic: 1
-  m_Interpolate: 1
+  m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 3
 --- !u!114 &667369589
@@ -1243,8 +1242,10 @@ MonoBehaviour:
   missilesTargetingCount: 0
   bodyData:
     index: 3
-    mass: 215751874714.1566
+    mass: 21575186.98917264
     size: 12000
+    dragCoefficient: 0
+    liftCoefficient: 0
     position:
       x: 0
       y: 0
@@ -1271,6 +1272,8 @@ MonoBehaviour:
       t: 0
       sphereOfInfluence: 0
     forceKinematic: 1
+  atmosphere: {fileID: 0}
+  celestial: {fileID: 667369586}
   rb: {fileID: 667369588}
   scaledTransform: {fileID: 292511280}
 --- !u!1 &706690807 stripped
@@ -1442,6 +1445,101 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 6
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &797972313
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 797972314}
+  - component: {fileID: 797972317}
+  - component: {fileID: 797972316}
+  - component: {fileID: 797972315}
+  m_Layer: 0
+  m_Name: Cube_1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &797972314
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797972313}
+  m_LocalRotation: {x: 0.2787263, y: 0.06775148, z: -0.30158797, w: 0.90926677}
+  m_LocalPosition: {x: 6721.5244, y: 8449.704, z: 5295.7705}
+  m_LocalScale: {x: 1000, y: 1000, z: 1000}
+  m_Children: []
+  m_Father: {fileID: 667369585}
+  m_RootOrder: 6
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &797972315
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797972313}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 2
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!23 &797972316
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797972313}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &797972317
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 797972313}
+  m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &918762309
 GameObject:
   m_ObjectHideFlags: 0
@@ -2306,7 +2404,7 @@ MonoBehaviour:
   _deltaTime: 0.02
   _currentTime: 0
   _timeScale: 1
-  _physicsRange: 100000
+  _physicsRange: 10000
   _bodyData: []
 --- !u!114 &1419782211
 MonoBehaviour:
@@ -3100,7 +3198,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1840594807
 Transform:
   m_ObjectHideFlags: 0
@@ -3272,8 +3370,8 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1979858699}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -148, y: 0, z: 12201}
+  m_LocalRotation: {x: 0.06114394, y: 0.082179345, z: -0.5937907, w: 0.798073}
+  m_LocalPosition: {x: 11826, y: 3737, z: -884}
   m_LocalScale: {x: 1000, y: 1000, z: 1000}
   m_Children: []
   m_Father: {fileID: 667369585}
@@ -3463,8 +3561,8 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2093143932}
-  m_LocalRotation: {x: 0, y: 0, z: -0.7071068, w: 0.7071068}
-  m_LocalPosition: {x: 8989, y: 0, z: 6725}
+  m_LocalRotation: {x: 0.050641328, y: -0.1882606, z: -0.65341604, w: 0.7314649}
+  m_LocalPosition: {x: 12945, y: 2744, z: 4037}
   m_LocalScale: {x: 2000, y: 2000, z: 2000}
   m_Children: []
   m_Father: {fileID: 667369585}
@@ -3799,7 +3897,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   controlable: 1
-  control: 0
+  control: 1
   aiState: 0
   weaponsData:
   - target: {fileID: 0}
@@ -3817,15 +3915,15 @@ MonoBehaviour:
   - target: {fileID: 0}
     gun: {fileID: 6286231753694092467}
     turret: {fileID: 0}
-    disabled: 1
+    disabled: 0
     kind: 1
     range: 80000
   railgunWeaponsData: []
   effectiveRange: 1000
   closingSpeed: 200
   evaluationInterval: 1
-  maxAltitude: 500000
-  safetyMargin: 10000
+  maxAltitude: 100000
+  safetyMargin: 1000
   scoreTimeWeight: 0.25
   scoreDistanceWeight: 0.15
   scoreClosureWeight: 0.15
@@ -4324,7 +4422,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 0.5
-  muzzleVelocity: 0
+  muzzleVelocity: 250
   deviation: 1
   isSequentialFiring: 0
   firePoints:
@@ -4527,8 +4625,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 907e19e7734161541a674f56cc8605c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  frequency: 8
-  damping: 10
+  frequency: 20
+  damping: 100
 --- !u!54 &6467787555613262254
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -4542,7 +4640,7 @@ Rigidbody:
   m_AngularDrag: 0
   m_UseGravity: 0
   m_IsKinematic: 0
-  m_Interpolate: 1
+  m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
 --- !u!114 &6467787555613262255
@@ -4565,6 +4663,8 @@ MonoBehaviour:
     index: 0
     mass: 100
     size: 150
+    dragCoefficient: 0.47
+    liftCoefficient: 0
     position:
       x: 0
       y: 0
@@ -4591,6 +4691,8 @@ MonoBehaviour:
       t: 0
       sphereOfInfluence: 0
     forceKinematic: 0
+  atmosphere: {fileID: 0}
+  celestial: {fileID: 0}
   rb: {fileID: 6467787555613262254}
   scaledTransform: {fileID: 1252879274}
 --- !u!1 &6467787555613262256

@@ -180,7 +180,11 @@ namespace Decel
 
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(indicatorRootRect, screenPosition, uiCamera, out Vector2 localPoint))
             {
-                indicatorRect.anchoredPosition3D = localPoint;
+                indicatorRect.anchoredPosition = localPoint;
+
+                Vector3 localPosition = indicatorRect.localPosition;
+                localPosition.z = 0f;
+                indicatorRect.localPosition = localPosition;
             }
         }
 

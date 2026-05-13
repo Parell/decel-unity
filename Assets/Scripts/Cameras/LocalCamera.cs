@@ -23,8 +23,8 @@ namespace Decel
         [SerializeField] private float afkDelay = 6;
         [SerializeField] private float afkOrbitSpeed = 10;
         [SerializeField] private float afkReturnSpeed = 4;
-        [SerializeField] private float lookCenterScale = 0.15f;
-        [SerializeField] private float lookCenterSharpness = 20;
+        //[SerializeField] private float lookCenterScale = 0.15f;
+        //[SerializeField] private float lookCenterSharpness = 20;
         [SerializeField] private float rollSmoothTime = 0.12f;
         [SerializeField] private float blurDecay = 2.5f;
         [SerializeField] private float blurMaxInterpolation = 0.9f;

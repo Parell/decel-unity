@@ -44,7 +44,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 0.5
-  muzzleVelocity: 0
+  muzzleVelocity: 250
   deviation: 1
   isSequentialFiring: 0
   firePoints:
@@ -261,14 +261,14 @@ MonoBehaviour:
   - target: {fileID: 0}
     gun: {fileID: 1111904176}
     turret: {fileID: 0}
-    disabled: 1
+    disabled: 0
     kind: 1
     range: 80000
   railgunWeaponsData: []
   effectiveRange: 1000
   closingSpeed: 200
   evaluationInterval: 1
-  maxAltitude: 500000
+  maxAltitude: 100000
   safetyMargin: 10000
   scoreTimeWeight: 0.25
   scoreDistanceWeight: 0.15

@@ -93,12 +93,14 @@ namespace Decel
 
         private void RotateTurretToIdle()
         {
+            float deltaTime = PhysicsManager.deltaTime;
+
             // Rotate the base to its default position.
             if (hasLimitedTraverse)
             {
                 limitedTraverseAngle = Mathf.MoveTowards(
                     limitedTraverseAngle, 0,
-                    traverseSpeed * Time.deltaTime);
+                    traverseSpeed * deltaTime);
 
                 if (Mathf.Abs(limitedTraverseAngle) > Mathf.Epsilon)
                 {
@@ -114,14 +116,14 @@ namespace Decel
                 aimBase.rotation = Quaternion.RotateTowards(
                     aimBase.rotation,
                     transform.rotation,
-                    traverseSpeed * Time.deltaTime);
+                    traverseSpeed * deltaTime);
 
                 isBaseAtRest = Mathf.Abs(aimBase.localEulerAngles.y) < Mathf.Epsilon;
             }
 
             if (hasBarrels)
             {
-                elevation = Mathf.MoveTowards(elevation, 0, elevationSpeed * Time.deltaTime);
+                elevation = Mathf.MoveTowards(elevation, 0, elevationSpeed * deltaTime);
                 if (Mathf.Abs(elevation) > Mathf.Epsilon)
                 {
                     barrels.localEulerAngles = Vector3.right * -elevation;
@@ -139,6 +141,7 @@ namespace Decel
 
         private void RotateBarrelsToFaceTarget(Vector3 targetPosition)
         {
+            float deltaTime = PhysicsManager.deltaTime;
             Vector3 localTargetPos = aimBase.InverseTransformDirection(targetPosition - barrels.position);
             Vector3 flattenedVecForBarrels = Vector3.ProjectOnPlane(localTargetPos, Vector3.up);
 
@@ -146,7 +149,7 @@ namespace Decel
             targetElevation *= Mathf.Sign(localTargetPos.y);
 
             targetElevation = Mathf.Clamp(targetElevation, -maxDepression, maxElevation);
-            elevation = Mathf.MoveTowards(elevation, targetElevation, elevationSpeed * Time.deltaTime);
+            elevation = Mathf.MoveTowards(elevation, targetElevation, elevationSpeed * deltaTime);
 
             if (Mathf.Abs(elevation) > Mathf.Epsilon)
             {
@@ -163,6 +166,7 @@ namespace Decel
 
         private void RotateBaseToFaceTarget(Vector3 targetPosition)
         {
+            float deltaTime = PhysicsManager.deltaTime;
             Vector3 turretUp = transform.up;
 
             Vector3 vecToTarget = targetPosition - aimBase.position;
@@ -177,7 +181,7 @@ namespace Decel
                 limitedTraverseAngle = Mathf.MoveTowards(
                     limitedTraverseAngle,
                     targetTraverse,
-                    traverseSpeed * Time.deltaTime);
+                    traverseSpeed * deltaTime);
 
                 if (Mathf.Abs(limitedTraverseAngle) > Mathf.Epsilon)
                 {
@@ -189,7 +193,7 @@ namespace Decel
                 aimBase.rotation = Quaternion.RotateTowards(
                     Quaternion.LookRotation(aimBase.forward, turretUp),
                     Quaternion.LookRotation(flattenedVecForBase, turretUp),
-                    traverseSpeed * Time.deltaTime);
+                    traverseSpeed * deltaTime);
             }
 
 #if UNITY_EDITOR
