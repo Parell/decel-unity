@@ -74,8 +74,6 @@ namespace Decel
             Instance = this;
             FindAllBodies();
             Time.fixedDeltaTime = _deltaTime;
-            //ResetPosition();
-            //ResetVelocity();
         }
 
         private void Update()
@@ -192,7 +190,6 @@ namespace Decel
             for (int i = 0; i < tightTimeScale; i++)
             {
                 _currentTime += fixedDeltaTime;
-                bool mainBodyColliding = mainCollisionResolver != null && mainCollisionResolver.IsMainBodyColliding;
 
                 for (int j = 0; j < _bodies.Count; j++)
                 {
@@ -201,7 +198,8 @@ namespace Decel
                     _bodyData[j].keplerian.parentBody = data.SOI;
                 }
 
-                var offsetAcceleration = mainBodyColliding ? Vector3d.zero : _mainBody.bodyData.acceleration;
+                var frameAcceleration = mainCollisionResolver != null ? (Vector3d)mainCollisionResolver.frameAcceleration : Vector3d.zero;
+                var offsetAcceleration = _mainBody.bodyData.acceleration - frameAcceleration;
 
                 for (int k = 0; k < _bodies.Count; k++)
                 {
@@ -260,12 +258,6 @@ namespace Decel
                 }
             }
 
-            // float GetSphereCrossSection(float radius)
-            // {
-            //     radius = Mathf.Max(0f, radius);
-            //     return Mathf.PI * radius * radius;
-            // }
-
             // if (SOI != null && SOI.atmosphere != null && SOI.bodyData.index != index)
             // {
             //     float altitude = SOI.atmosphere.GetAltitude(position);
@@ -280,26 +272,23 @@ namespace Decel
 
             //             if (relativeAirSpeed > 1e-6f)
             //             {
-            //                 float mass = Mathf.Max(1e-6f, (float)_bodyData[index].mass);
-            //                 float crossSectionalArea = GetSphereCrossSection(_bodyData[index].size);
+            //                 float crossSectionalArea = Mathf.PI * _bodyData[index].size * _bodyData[index].size;
+            //                 float mass = (float)_bodyData[index].mass;
             //                 float dynamicPressure = 0.5f * atmosphericDensity * relativeAirSpeed * relativeAirSpeed;
 
-            //                 float dragCoefficient = Mathf.Max(0f, _bodyData[index].dragCoefficient);
-            //                 if (dragCoefficient > 0f && crossSectionalArea > 0f)
+            //                 if (_bodyData[index].dragCoefficient > 0f && crossSectionalArea > 0f)
             //                 {
-            //                     Vector3 dragDirection = -relativeAirVelocity / relativeAirSpeed;
-            //                     float dragAcceleration = (dynamicPressure * dragCoefficient * crossSectionalArea) / mass;
-            //                     acceleration += (Vector3d)(dragDirection * dragAcceleration);
+            //                     float dragAcceleration = dynamicPressure * _bodyData[index].dragCoefficient * crossSectionalArea / mass;
+            //                     acceleration += (Vector3d)(-relativeAirVelocity / relativeAirSpeed * dragAcceleration);
             //                 }
 
-            //                 float liftCoefficient = Mathf.Max(0f, _bodyData[index].liftCoefficient);
-            //                 if (liftCoefficient > 0f && crossSectionalArea > 0f)
+            //                 if (_bodyData[index].liftCoefficient > 0f && crossSectionalArea > 0f)
             //                 {
             //                     Vector3 liftDirection = Vector3.ProjectOnPlane(_bodies[index].transform.up, relativeAirVelocity);
             //                     if (liftDirection.sqrMagnitude > 1e-6f)
             //                     {
             //                         liftDirection.Normalize();
-            //                         float liftAcceleration = (dynamicPressure * liftCoefficient * crossSectionalArea) / mass;
+            //                         float liftAcceleration = dynamicPressure * _bodyData[index].liftCoefficient * crossSectionalArea / mass;
             //                         acceleration += (Vector3d)(liftDirection * liftAcceleration);
             //                     }
             //                 }

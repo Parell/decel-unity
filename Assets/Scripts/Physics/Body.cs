@@ -83,6 +83,25 @@ namespace Decel
             }
         }
 
+        private void OnDestroy()
+        {
+            if (scaledTransform == null)
+            {
+                return;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(scaledTransform.gameObject);
+            }
+            else
+            {
+                DestroyImmediate(scaledTransform.gameObject);
+            }
+
+            scaledTransform = null;
+        }
+
 #if UNITY_EDITOR
         private bool inEditor => Application.isEditor && !Application.isPlaying;
         private Vector3 lastTransformPostion;

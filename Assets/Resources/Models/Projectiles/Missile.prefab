@@ -163,6 +163,7 @@ Transform:
   - {fileID: 6846746076771223507}
   - {fileID: 512907713485473766}
   - {fileID: 7417626834786168984}
+  - {fileID: 8546009911464397762}
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -202,6 +203,8 @@ MonoBehaviour:
     index: 0
     mass: 1
     size: 0
+    dragCoefficient: 0.47
+    liftCoefficient: 0
     position:
       x: 0
       y: 0
@@ -228,6 +231,8 @@ MonoBehaviour:
       t: 0
       sphereOfInfluence: 0
     forceKinematic: 0
+  atmosphere: {fileID: 0}
+  celestial: {fileID: 0}
   rb: {fileID: 5391425665080809201}
   scaledTransform: {fileID: 0}
 --- !u!114 &7092097529013853462
@@ -249,14 +254,14 @@ MonoBehaviour:
   rayHitLayers:
     serializedVersion: 2
     m_Bits: 65
-  timeToLive: 60
+  timeToLive: 600
   head: {fileID: 4010093971594177060}
   lengthToHead: 6.34
   damage: 20
   impactPower: 10
   bounce: 0
-  isThick: 0
-  diameter: 5
+  isThick: 1
+  diameter: 10
   showDebugVisuals: 0
 --- !u!114 &6976305961091168218
 MonoBehaviour:
@@ -276,7 +281,7 @@ MonoBehaviour:
   weaponsData: []
   railgunWeaponsData: []
   effectiveRange: 1000
-  closingSpeed: 10
+  closingSpeed: 1000
   evaluationInterval: 0.2
   maxAltitude: 0
   safetyMargin: 50
@@ -309,15 +314,15 @@ MonoBehaviour:
   targetRotation: {x: 0, y: 0, z: 0, w: 0}
   maxAcceleration: 0
   throttleBias: 0
-  useAutoMainEngine: 1
+  useAutoMainEngine: 0
   force: {x: 0, y: 0, z: 0}
   torque: {x: 0, y: 0, z: 0}
   maxPositiveTorque: {x: 0, y: 0, z: 0}
   maxNegativeTorque: {x: 0, y: 0, z: 0}
   maxPositiveForce: {x: 0, y: 0, z: 0}
   maxNegativeForce: {x: 0, y: 0, z: 0}
-  frequency: 20
-  damping: 5
+  frequency: 1
+  damping: 1
   positionFrequency: 1
   positionDamping: 1
   autoMainEngineOnThreshold: 0.15
@@ -418,6 +423,36 @@ BoxCollider:
   serializedVersion: 2
   m_Size: {x: 1.5, y: 1.5, z: 11}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1 &8886784910534181875
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8546009911464397762}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8546009911464397762
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8886784910534181875}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 5391425665080809205}
+  m_RootOrder: 18
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &45490854425225833
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -475,7 +510,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -545,7 +580,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 500
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -615,7 +650,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -685,7 +720,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -755,7 +790,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -825,7 +860,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -895,7 +930,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -965,7 +1000,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
@@ -1031,7 +1066,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1101,7 +1136,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1171,7 +1206,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1241,7 +1276,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1311,7 +1346,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1381,7 +1416,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine
@@ -1451,7 +1486,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: maxThrust
-      value: 1
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 7820690080341032855, guid: f7fb509ce92b3c04f82cd0b9c35d3838, type: 3}
       propertyPath: mainEngine

@@ -178,7 +178,7 @@ namespace Decel
                 rd.noise = Vector3.MoveTowards(
                     rd.noise,
                     rd.generatedNoise[rd.noiseIndex] * currentError,
-                    rd.p.errorSpeed * rd.generatedNoise.Length * Time.deltaTime
+                    rd.p.errorSpeed * rd.generatedNoise.Length * PhysicsManager.deltaTime
                 );
                 if (!IsFinite(rd.noise)) { rd.noise = Vector3.zero; }
 

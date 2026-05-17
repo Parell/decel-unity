@@ -137,7 +137,7 @@ namespace Decel.EditorTools
             }
 
             Vector3 targetNormal = GetTargetNormal(hit);
-            Quaternion referenceRotation = roots[0].rotation;
+            Quaternion referenceRotation = GetPlacementAnchor(roots).rotation;
             Quaternion targetRotation = BuildPreviewArrowRotation(referenceRotation, targetNormal);
             float handleSize = HandleUtility.GetHandleSize(hit.point) * 0.25f;
 
@@ -167,13 +167,10 @@ namespace Decel.EditorTools
                 return;
             }
 
-            if (!TryGetSelectionCenter(roots, out Vector3 pivot))
-            {
-                pivot = roots[0].position;
-            }
-
+            Transform anchor = GetPlacementAnchor(roots);
+            Vector3 pivot = anchor.position;
             Vector3 targetNormal = GetTargetNormal(hit);
-            Quaternion referenceRotation = roots[0].rotation;
+            Quaternion referenceRotation = anchor.rotation;
             Quaternion targetRotation = BuildTargetRotation(referenceRotation, targetNormal);
             Quaternion rotationDelta = targetRotation * Quaternion.Inverse(referenceRotation);
 
@@ -360,6 +357,23 @@ namespace Decel.EditorTools
             return false;
         }
 
+        private static Transform GetPlacementAnchor(Transform[] roots)
+        {
+            Transform activeTransform = Selection.activeTransform;
+            if (activeTransform != null)
+            {
+                for (int i = 0; i < roots.Length; i++)
+                {
+                    if (roots[i] == activeTransform)
+                    {
+                        return activeTransform;
+                    }
+                }
+            }
+
+            return roots[0];
+        }
+
         private static Transform[] GetPlacementRoots()
         {
             Transform[] selected = Selection.transforms;
@@ -404,85 +418,6 @@ namespace Decel.EditorTools
             }
 
             return false;
-        }
-
-        private static bool TryGetSelectionCenter(Transform[] roots, out Vector3 center)
-        {
-            center = default;
-            if (roots == null || roots.Length == 0)
-            {
-                return false;
-            }
-
-            bool hasBounds = false;
-            Bounds bounds = default;
-
-            for (int i = 0; i < roots.Length; i++)
-            {
-                Transform root = roots[i];
-                if (root == null)
-                {
-                    continue;
-                }
-
-                Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
-                for (int j = 0; j < renderers.Length; j++)
-                {
-                    Renderer renderer = renderers[j];
-                    if (renderer == null)
-                    {
-                        continue;
-                    }
-
-                    if (!hasBounds)
-                    {
-                        bounds = renderer.bounds;
-                        hasBounds = true;
-                    }
-                    else
-                    {
-                        bounds.Encapsulate(renderer.bounds);
-                    }
-                }
-
-                Collider[] colliders = root.GetComponentsInChildren<Collider>(true);
-                for (int j = 0; j < colliders.Length; j++)
-                {
-                    Collider collider = colliders[j];
-                    if (collider == null)
-                    {
-                        continue;
-                    }
-
-                    if (!hasBounds)
-                    {
-                        bounds = collider.bounds;
-                        hasBounds = true;
-                    }
-                    else
-                    {
-                        bounds.Encapsulate(collider.bounds);
-                    }
-                }
-
-                if (!hasBounds)
-                {
-                    bounds = new Bounds(root.position, Vector3.one);
-                    hasBounds = true;
-                }
-                else
-                {
-                    bounds.Encapsulate(root.position);
-                }
-            }
-
-            if (!hasBounds)
-            {
-                return false;
-            }
-
-            center = bounds.center;
-            return true;
         }
     }
 }

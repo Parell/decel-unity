@@ -13,7 +13,6 @@
 
 # Asset meta data should only be ignored when the corresponding asset is also ignored
 !/[Aa]ssets/**/*.meta
-
 # Uncomment this line if you wish to ignore the asset store tools plugin
 # /[Aa]ssets/AssetStoreTools*
 
@@ -45,6 +44,7 @@ ExportedObj/
 *.opendb
 *.VC.db
 *.vsconfig
+*AGENTS.md
 
 # Unity3D generated meta files
 *.pidb.meta
