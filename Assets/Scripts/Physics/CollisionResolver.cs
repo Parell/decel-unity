@@ -6,9 +6,9 @@ namespace Decel
     {
         [SerializeField] private float frequency = 1;
         [SerializeField] private float damping = 1;
-        private double lastCollisionTime = double.NegativeInfinity;
+        // private double lastCollisionTime = double.NegativeInfinity;
         public Vector3 frameAcceleration { get; private set; }
-        public bool IsMainBodyColliding => (PhysicsManager.currentTime - lastCollisionTime) <= (PhysicsManager.deltaTime * 1.5f);
+        //public bool IsMainBodyColliding => (PhysicsManager.currentTime - lastCollisionTime) <= (PhysicsManager.deltaTime * 1.5f);
         private Body mainBody;
 
         private void Awake()
@@ -33,14 +33,14 @@ namespace Decel
             frameAcceleration = ((-position * kp) + (-velocity * kd)) * gain;
         }
 
-        private void OnCollisionEnter(Collision collision)
-        {
-            lastCollisionTime = PhysicsManager.currentTime;
-        }
+        // private void OnCollisionEnter(Collision collision)
+        // {
+        //     lastCollisionTime = PhysicsManager.currentTime;
+        // }
 
-        private void OnCollisionStay(Collision collision)
-        {
-            lastCollisionTime = PhysicsManager.currentTime;
-        }
+        // private void OnCollisionStay(Collision collision)
+        // {
+        //     lastCollisionTime = PhysicsManager.currentTime;
+        // }
     }
 }

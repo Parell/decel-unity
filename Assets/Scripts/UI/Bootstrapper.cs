@@ -7,43 +7,50 @@ namespace Decel
     public class Bootstrapper : MonoBehaviour
     {
         [SerializeField] private new bool enabled = true;
-        // [SerializeField] private bool startImmediately = true;
-        private FadeManager loadingManager;
+        private static bool bootstrapped;
 
         private void Awake()
         {
-            if (!enabled) { return; }
-            loadingManager = FadeManager.Instance;
-            if (loadingManager == null)
+            if (!enabled || bootstrapped)
             {
-                // if (startImmediately)
-                // {
-                //     DontDestroyOnLoad(gameObject);
-                //     var enumerator = ColdStartup();
-                //     StartCoroutine(enumerator);
-                // }
-                // else
-                // {
+                Destroy(gameObject);
+                return;
+            }
+
+            bootstrapped = true;
+            DontDestroyOnLoad(gameObject);
+            StartCoroutine(BootAndPlay());
+        }
+
+        private IEnumerator BootAndPlay()
+        {
+            if (SceneManager.GetActiveScene().buildIndex != 0)
+            {
                 SceneManager.LoadScene(0, LoadSceneMode.Single);
-                // }
+            }
+
+            while (SceneManager.GetActiveScene().buildIndex != 0)
+            {
+                yield return null;
+            }
+
+            while (FadeManager.Instance == null || MenuManager.Instance == null || SavesManager.Instance == null)
+            {
+                yield return null;
+            }
+
+            var path = SavesManager.Path(0);
+            if (FileManager.Exists(path))
+            {
+                SavesManager.Instance.saveData = FileManager.Load<SaveData>(path);
             }
             else
             {
-                Destroy(gameObject);
+                SavesManager.Instance.saveData = default;
             }
+
+            MenuManager.Instance.Play(2);
+            Destroy(gameObject);
         }
-
-        // private IEnumerator ColdStartup()
-        // {
-        //     yield return SceneManager.LoadSceneAsync(0, 0);
-        //     yield return new WaitUntil(MenuManagerIsInstanced);
-        //     MenuManager.Instance.Play(2);
-        //     Destroy(gameObject);
-
-        //     bool MenuManagerIsInstanced()
-        //     {
-        //         return MenuManager.Instance != null;
-        //     }
-        // }
     }
 }

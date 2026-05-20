@@ -49,8 +49,6 @@ namespace Decel
         private bool isHolding;
         private float holdTimer;
         private float holdTime = 0.5f;
-        private AvoidPhase avoidPhase = AvoidPhase.None;
-        private float avoidCoastTimer;
 
         private void Awake()
         {
@@ -351,8 +349,6 @@ namespace Decel
 
             if (!body || !body.rb)
             {
-                avoidPhase = AvoidPhase.None;
-                //avoidCoastTimer = 0f;
                 return;
             }
 
@@ -468,7 +464,6 @@ namespace Decel
 
                 if (minClearance <= triggerMargin)
                 {
-                    avoidPhase = AvoidPhase.Active;
                     Vector3 direction = escapeDirection.sqrMagnitude > 1e-6f ? escapeDirection.normalized : transform.up;
                     Vector3 lateral = Vector3.Cross(transform.up, direction);
                     if (lateral.sqrMagnitude <= 1e-6f)
@@ -513,8 +508,6 @@ namespace Decel
 
             if (foundCeiling && maxCeilingClearance >= maxAltitude - Mathf.Min(safetyMargin, maxAltitude * 0.25f))
             {
-                avoidPhase = AvoidPhase.Active;
-
                 Vector3 direction = ceilingEscapeDirection.sqrMagnitude > 1e-6f ? ceilingEscapeDirection.normalized : transform.up;
                 Vector3 lateral = Vector3.Cross(transform.up, direction);
                 if (lateral.sqrMagnitude <= 1e-6f)
@@ -555,7 +548,6 @@ namespace Decel
                 return;
             }
 
-            avoidPhase = AvoidPhase.None;
             return;
         }
 
