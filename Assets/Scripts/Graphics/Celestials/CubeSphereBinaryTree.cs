@@ -69,14 +69,14 @@ namespace Decel
 
         private void CreateCubeSphere()
         {
-            int v0 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(-1, -1, -1)));
-            int v1 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(1, -1, -1)));
-            int v2 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(-1, 1, -1)));
-            int v3 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(1, 1, -1)));
-            int v4 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(-1, -1, 1)));
-            int v5 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(1, -1, 1)));
-            int v6 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(-1, 1, 1)));
-            int v7 = CreateVertex(MathExtentions.FastNorimalize(new Vector3(1, 1, 1)));
+            int v0 = CreateVertex(new Vector3(-1, -1, -1).normalized);
+            int v1 = CreateVertex(new Vector3(1, -1, -1).normalized);
+            int v2 = CreateVertex(new Vector3(-1, 1, -1).normalized);
+            int v3 = CreateVertex(new Vector3(1, 1, -1).normalized);
+            int v4 = CreateVertex(new Vector3(-1, -1, 1).normalized);
+            int v5 = CreateVertex(new Vector3(1, -1, 1).normalized);
+            int v6 = CreateVertex(new Vector3(-1, 1, 1).normalized);
+            int v7 = CreateVertex(new Vector3(1, 1, 1).normalized);
 
             faces = new List<Triangle>
             {
@@ -284,19 +284,19 @@ namespace Decel
 
             if (edge1 >= edge2 && edge1 >= edge3)
             {
-                midpoint = MathExtentions.FastNorimalize((a + b) * 0.5f);
+                midpoint = ((a + b) * 0.5f).normalized;
                 lowHeight = (GetHeight(v1) + GetHeight(v2)) * 0.5f;
                 edge = 1;
             }
             else if (edge2 >= edge1 && edge2 >= edge3)
             {
-                midpoint = MathExtentions.FastNorimalize((b + c) * 0.5f);
+                midpoint = ((b + c) * 0.5f).normalized;
                 lowHeight = (GetHeight(v2) + GetHeight(v3)) * 0.5f;
                 edge = 2;
             }
             else
             {
-                midpoint = MathExtentions.FastNorimalize((c + a) * 0.5f);
+                midpoint = ((c + a) * 0.5f).normalized;
                 lowHeight = (GetHeight(v3) + GetHeight(v1)) * 0.5f;
                 edge = 3;
             }
@@ -385,7 +385,7 @@ namespace Decel
 
             public void Initialize(List<Vector3> vertices)
             {
-                normal = MathExtentions.FastNorimalize(Vector3.Cross(vertices[v2] - vertices[v1], vertices[v3] - vertices[v1]));
+                normal = Vector3.Cross(vertices[v2] - vertices[v1], vertices[v3] - vertices[v1]).normalized;
             }
         }
     }

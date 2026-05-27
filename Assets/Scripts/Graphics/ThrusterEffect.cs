@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -5,100 +6,206 @@ namespace Decel
 {
     public class ThrusterEffect : MonoBehaviour
     {
-        [System.Serializable]
+        public enum VisualMode
+        {
+            Plume,
+            Blast
+        }
+
+        [Serializable]
         public class Roots
         {
             public GameObject segmentPrefab;
+
             public Material[] segmentMaterials;
+
             public float offset;
+
             public Vector2 length;
+
             public Vector2 minRadius;
+
             public Vector2 maxRadius;
+
             public Vector3 minError;
+
             public Vector3 maxError;
+
             public float errorSpeed;
+
             public int noiseSamples = 10;
         }
-
-        [Range(-1, 1)] public float throttle;
-        [SerializeField] private Roots[] roots;
-        public float maxThrust;
-        public float uMin = 0;
-        public float uMax = 1;
-        public Vector3 position;
-        public Vector3 direction;
-        public bool mainEngine;
-        private Light lightSource;
-        private AudioSource audioSource;
 
         private struct RootData
         {
             public Roots p;
+
             public Transform root;
+
             public Transform[] segments;
 
             public float[] generatedNoise;
+
             public int noiseIndex;
+
             public Vector3 noise;
         }
 
+        [Range(-1f, 1f)]
+        public float throttle;
+
+        [SerializeField]
+        private Roots[] roots;
+
+        [SerializeField]
+        private VisualMode visualMode;
+
+        [SerializeField]
+        [Min(0.01f)]
+        private float pulsePeriod = 0.5f;
+
+        [SerializeField]
+        [Range(0f, 1f)]
+        private float pulseDutyCycle = 0.5f;
+
+        [SerializeField]
+        [Min(0f)]
+        private float blastScale = 8f;
+
+        public float maxThrust;
+
+        public float uMin;
+
+        public float uMax = 1f;
+
+        public Vector3 position;
+
+        public Vector3 direction;
+
+        public bool mainEngine;
+
+        private Light lightSource;
+
+        private AudioSource audioSource;
+
+        private GameObject blastPrefab;
+
+        private Transform blastRoot;
+
+        private Transform blastVisual;
+
         private readonly List<RootData> rootData = new List<RootData>();
+
+        public float PulsePeriod
+        {
+            get
+            {
+                return pulsePeriod;
+            }
+        }
+
+        public float PulseDutyCycle
+        {
+            get
+            {
+                return pulseDutyCycle;
+            }
+        }
+
+        public bool UsesPulse
+        {
+            get
+            {
+                if (!mainEngine)
+                {
+                    return visualMode == VisualMode.Blast;
+                }
+
+                return true;
+            }
+        }
 
         private void Start()
         {
             lightSource = GetComponent<Light>();
             audioSource = GetComponent<AudioSource>();
-            BuildPlumes();
+            if (blastPrefab == null)
+            {
+                blastPrefab = Resources.Load<GameObject>("Effects/Thrusters/Plume 1");
+            }
+
+            BuildVisuals();
         }
 
-        private void BuildPlumes()
+        private void BuildVisuals()
         {
-            foreach (var r in rootData)
+            foreach (RootData rootDatum in rootData)
             {
-                if (r.root) { DestroySafe(r.root.gameObject); }
+                if (rootDatum.root != null)
+                {
+                    DestroySafe(rootDatum.root.gameObject);
+                }
             }
+
             rootData.Clear();
 
-            if (roots == null) { return; }
-
-            for (int r = 0; r < roots.Length; r++)
+            if (blastRoot != null)
             {
-                var p = roots[r];
-                if (p == null || p.segmentPrefab == null) { continue; }
+                DestroySafe(blastRoot.gameObject);
+                blastRoot = null;
+                blastVisual = null;
+            }
 
-                var rootGO = new GameObject($"{"Plume_"}{r}");
+            if (visualMode == VisualMode.Blast)
+            {
+                BuildBlast();
+                NotifyScaledVariantDirty();
+                return;
+            }
+
+            if (roots == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < roots.Length; i++)
+            {
+                Roots rootConfig = roots[i];
+                if (rootConfig == null || rootConfig.segmentPrefab == null)
+                {
+                    continue;
+                }
+
+                GameObject rootGO = new GameObject($"Plume_{i}");
                 rootGO.transform.SetParent(transform, false);
                 rootGO.transform.localPosition = Vector3.zero;
                 rootGO.transform.localRotation = Quaternion.identity;
                 rootGO.AddComponent<ScaledDynamicRoot>();
 
-                var segs = new Transform[p.segmentMaterials.Length];
-
-                for (int i = 0; i < p.segmentMaterials.Length; i++)
+                Transform[] segments = new Transform[rootConfig.segmentMaterials.Length];
+                for (int j = 0; j < rootConfig.segmentMaterials.Length; j++)
                 {
-                    var segGO = Instantiate(p.segmentPrefab, rootGO.transform);
-                    segGO.name = $"Segment_{i}";
-                    segGO.transform.localPosition = Vector3.zero;
-                    segGO.transform.localRotation = Quaternion.identity;
-                    segGO.transform.localScale = Vector3.one;
+                    GameObject segmentGO = Instantiate(rootConfig.segmentPrefab, rootGO.transform);
+                    segmentGO.name = $"Segment_{j}";
+                    segmentGO.transform.localPosition = Vector3.zero;
+                    segmentGO.transform.localRotation = Quaternion.identity;
+                    segmentGO.transform.localScale = Vector3.one;
 
-                    // Segment_i gets material[i]
-                    var rend = segGO.GetComponentInChildren<Renderer>();
-                    if (rend && p.segmentMaterials != null && i < p.segmentMaterials.Length && p.segmentMaterials[i])
+                    Renderer renderer = segmentGO.GetComponentInChildren<Renderer>();
+                    if (renderer != null && rootConfig.segmentMaterials != null && j < rootConfig.segmentMaterials.Length && rootConfig.segmentMaterials[j] != null)
                     {
-                        // assigns per-instance material (safe; doesn't mutate the asset)
-                        rend.material = p.segmentMaterials[i];
+                        renderer.material = rootConfig.segmentMaterials[j];
                     }
 
-                    segs[i] = segGO.transform;
+                    segments[j] = segmentGO.transform;
                 }
 
-                var rd = new RootData
+                RootData rd = new RootData
                 {
-                    p = p,
+                    p = rootConfig,
                     root = rootGO.transform,
-                    segments = segs,
-                    generatedNoise = new float[Mathf.Max(2, p.noiseSamples)],
+                    segments = segments,
+                    generatedNoise = new float[Mathf.Max(2, rootConfig.noiseSamples)],
                     noiseIndex = 0,
                     noise = Vector3.zero
                 };
@@ -110,127 +217,239 @@ namespace Decel
             NotifyScaledVariantDirty();
         }
 
-        private static void DestroySafe(Object obj)
+        private void BuildBlast()
         {
-            if (obj == null) { return; }
-#if UNITY_EDITOR
-            if (!Application.isPlaying) { Object.DestroyImmediate(obj); }
-            else { Object.Destroy(obj); }
-#else
-            Object.Destroy(obj);
-#endif
+            if (blastPrefab == null)
+            {
+                return;
+            }
+
+            GameObject rootGO = new GameObject("Blast");
+            rootGO.transform.SetParent(transform, false);
+            rootGO.transform.localPosition = Vector3.zero;
+            rootGO.transform.localRotation = Quaternion.identity;
+            rootGO.transform.localScale = Vector3.one;
+            rootGO.AddComponent<ScaledDynamicRoot>();
+
+            GameObject visualGO = Instantiate(blastPrefab, rootGO.transform);
+            visualGO.name = "Visual";
+            visualGO.transform.localPosition = Vector3.zero;
+            visualGO.transform.localRotation = Quaternion.identity;
+            visualGO.transform.localScale = Vector3.one;
+
+            blastRoot = rootGO.transform;
+            blastVisual = visualGO.transform;
+        }
+
+        private static void DestroySafe(UnityEngine.Object obj)
+        {
+            if (obj == null)
+            {
+                return;
+            }
+
+            if (!Application.isPlaying)
+            {
+                UnityEngine.Object.DestroyImmediate(obj);
+            }
+            else
+            {
+                UnityEngine.Object.Destroy(obj);
+            }
         }
 
         private void NotifyScaledVariantDirty()
         {
-            var body = GetComponentInParent<Body>();
-            if (body == null) { return; }
-
-            if (body.TryGetComponent(out Scaled scaledVariantAuto))
+            Body componentInParent = GetComponentInParent<Body>();
+            if (componentInParent == null)
             {
-                scaledVariantAuto.MarkHierarchyDirty();
+                return;
+            }
+
+            if (componentInParent.TryGetComponent(out Scaled scaled))
+            {
+                scaled.MarkHierarchyDirty();
             }
         }
 
         private void BuildNoise(ref RootData rd)
         {
-            var noiseGen = new FastNoiseLite();
-            noiseGen.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
+            FastNoiseLite fastNoiseLite = new FastNoiseLite();
+            fastNoiseLite.SetNoiseType(FastNoiseLite.NoiseType.Perlin);
 
-            float ratio = 2 * Mathf.PI / rd.generatedNoise.Length;
+            float num = Mathf.PI * 2f / rd.generatedNoise.Length;
             for (int i = 0; i < rd.generatedNoise.Length; i++)
             {
-                float x = 10 * Mathf.Cos(ratio * (i + 1));
-                float y = 10 * Mathf.Sin(ratio * (i + 1));
-                rd.generatedNoise[i] = noiseGen.GetNoise(x, y);
+                float x = 10f * Mathf.Cos(num * (i + 1));
+                float y = 10f * Mathf.Sin(num * (i + 1));
+                rd.generatedNoise[i] = fastNoiseLite.GetNoise(x, y);
             }
         }
 
         private void Update()
         {
-            float safeThrottle = IsFinite(throttle) ? throttle : -1f;
-            bool active = safeThrottle != -1;
-            for (int r = 0; r < rootData.Count; r++)
+            float num = IsFinite(throttle) ? throttle : -1f;
+            bool usesPulse = UsesPulse;
+            bool flag = num > 0f && (!usesPulse || IsPulseOn());
+            if (visualMode == VisualMode.Blast)
             {
-                var go = rootData[r].root.gameObject;
-                if (go.activeSelf != active) { go.SetActive(active); }
-            }
-            if (!active) { return; }
-
-            Vector3 origin = transform.position;
-            Vector3 dir = transform.forward; // adjust if needed for your thruster orientation
-            if (!IsFinite(dir) || dir.sqrMagnitude <= Mathf.Epsilon) { dir = Vector3.forward; }
-
-            for (int r = 0; r < rootData.Count; r++)
-            {
-                var rd = rootData[r];
-
-                // noise (per-root)
-                var currentError = Vector3.Lerp(rd.p.minError, rd.p.maxError, safeThrottle);
-                if (!IsFinite(currentError)) { currentError = Vector3.zero; }
-
-                if (rd.noise == rd.generatedNoise[rd.noiseIndex] * currentError)
+                if (blastRoot != null && blastRoot.gameObject.activeSelf != flag)
                 {
-                    rd.noiseIndex++;
-                    if (rd.noiseIndex > rd.generatedNoise.Length - 1) { rd.noiseIndex = 0; }
+                    blastRoot.gameObject.SetActive(flag);
                 }
 
-                rd.noise = Vector3.MoveTowards(
-                    rd.noise,
-                    rd.generatedNoise[rd.noiseIndex] * currentError,
-                    rd.p.errorSpeed * rd.generatedNoise.Length * PhysicsManager.deltaTime
-                );
-                if (!IsFinite(rd.noise)) { rd.noise = Vector3.zero; }
-
-                // shape
-                var currentRadius = Vector2.Lerp(rd.p.minRadius, rd.p.maxRadius, safeThrottle);
-                float currentLength = Mathf.Lerp(rd.p.length.x, rd.p.length.y, safeThrottle);
-                if (!IsFinite(currentRadius)) { currentRadius = Vector2.zero; }
-                if (!IsFinite(currentLength)) { currentLength = 0f; }
-
-                currentRadius.x += rd.noise.x;
-                currentRadius.y += rd.noise.y;
-
-                int segCount = rd.segments.Length;
-                float slope = (currentRadius.x - currentRadius.y) / Mathf.Max(1, segCount);
-
-                // root pose
-                rd.root.position = origin;
-                rd.root.rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
-
-                // independent segment placement + scale
-                float step = currentLength / Mathf.Max(1, segCount);
-
-                for (int i = 0; i < segCount; i++)
+                if (flag && blastVisual != null)
                 {
-                    float radiusAtI = currentRadius.x - (i * slope);
-                    float segLen = step;
-
-                    rd.segments[i].position = origin + dir * (i * step + rd.p.offset);
-                    rd.segments[i].rotation = Quaternion.LookRotation(dir, transform.up) * Quaternion.Euler(90f, 0f, 0f);
-
-                    Vector3 nextScale = new Vector3(radiusAtI, segLen + rd.noise.z, radiusAtI);
-                    if (!IsFinite(nextScale)) { nextScale = Vector3.zero; }
-                    rd.segments[i].localScale = nextScale;
+                    float num2 = Mathf.Clamp01(num);
+                    blastRoot.position = transform.position;
+                    blastRoot.rotation = transform.rotation;
+                    blastVisual.localScale = Vector3.one * Mathf.Max(0f, num2) * blastScale;
                 }
 
-                rootData[r] = rd;
+                return;
             }
+
+            for (int i = 0; i < rootData.Count; i++)
+            {
+                GameObject gameObject = rootData[i].root.gameObject;
+                if (gameObject.activeSelf != flag)
+                {
+                    gameObject.SetActive(flag);
+                }
+            }
+
+            if (!flag)
+            {
+                return;
+            }
+
+            Vector3 val = transform.position;
+            Vector3 forward = transform.forward;
+            if (!IsFinite(forward) || forward.sqrMagnitude <= Mathf.Epsilon)
+            {
+                forward = Vector3.forward;
+            }
+
+            Vector3 zero = default(Vector3);
+            for (int j = 0; j < rootData.Count; j++)
+            {
+                RootData value = rootData[j];
+                Vector3 val2 = Vector3.Lerp(value.p.minError, value.p.maxError, num);
+                if (!IsFinite(val2))
+                {
+                    val2 = Vector3.zero;
+                }
+
+                if (value.noise == value.generatedNoise[value.noiseIndex] * val2)
+                {
+                    value.noiseIndex++;
+                    if (value.noiseIndex > value.generatedNoise.Length - 1)
+                    {
+                        value.noiseIndex = 0;
+                    }
+                }
+
+                value.noise = Vector3.MoveTowards(value.noise, value.generatedNoise[value.noiseIndex] * val2, value.p.errorSpeed * value.generatedNoise.Length * PhysicsManager.deltaTime);
+                if (!IsFinite(value.noise))
+                {
+                    value.noise = Vector3.zero;
+                }
+
+                Vector2 val3 = Vector2.Lerp(value.p.minRadius, value.p.maxRadius, num);
+                float num3 = Mathf.Lerp(value.p.length.x, value.p.length.y, num);
+                if (!IsFinite(val3))
+                {
+                    val3 = Vector2.zero;
+                }
+
+                if (!IsFinite(num3))
+                {
+                    num3 = 0f;
+                }
+
+                val3.x += value.noise.x;
+                val3.y += value.noise.y;
+                int num4 = value.segments.Length;
+                float num5 = (val3.x - val3.y) / Mathf.Max(1, num4);
+                value.root.position = val;
+                value.root.rotation = Quaternion.LookRotation(forward, transform.up) * Quaternion.Euler(90f, 0f, 0f);
+                float num6 = num3 / Mathf.Max(1, num4);
+                for (int k = 0; k < num4; k++)
+                {
+                    float num7 = val3.x - k * num5;
+                    float num8 = num6;
+                    value.segments[k].position = val + forward * (k * num6 + value.p.offset);
+                    value.segments[k].rotation = Quaternion.LookRotation(forward, transform.up) * Quaternion.Euler(90f, 0f, 0f);
+                    zero = new Vector3(num7, num8 + value.noise.z, num7);
+                    if (!IsFinite(zero))
+                    {
+                        zero = Vector3.zero;
+                    }
+
+                    value.segments[k].localScale = zero;
+                }
+
+                rootData[j] = value;
+            }
+        }
+
+        public float GetPulsePhase()
+        {
+            float num = Mathf.Max(0.01f, pulsePeriod);
+            double num2 = (PhysicsManager.Instance != null ? PhysicsManager.currentTime : Time.time) % num;
+            if (num2 < 0.0)
+            {
+                num2 += num;
+            }
+
+            return (float)num2;
+        }
+
+        public bool IsPulseOn()
+        {
+            float num = Mathf.Max(0.01f, pulsePeriod);
+            float num2 = Mathf.Clamp01(pulseDutyCycle);
+            if (num2 <= 0f)
+            {
+                return false;
+            }
+
+            if (num2 >= 1f)
+            {
+                return true;
+            }
+
+            return GetPulsePhase() < num * num2;
         }
 
         private static bool IsFinite(float v)
         {
-            return !float.IsNaN(v) && !float.IsInfinity(v);
+            if (!float.IsNaN(v))
+            {
+                return !float.IsInfinity(v);
+            }
+
+            return false;
         }
 
         private static bool IsFinite(Vector2 v)
         {
-            return IsFinite(v.x) && IsFinite(v.y);
+            if (IsFinite(v.x))
+            {
+                return IsFinite(v.y);
+            }
+
+            return false;
         }
 
         private static bool IsFinite(Vector3 v)
         {
-            return IsFinite(v.x) && IsFinite(v.y) && IsFinite(v.z);
+            if (IsFinite(v.x) && IsFinite(v.y))
+            {
+                return IsFinite(v.z);
+            }
+
+            return false;
         }
     }
 }

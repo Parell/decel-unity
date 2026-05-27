@@ -4,28 +4,28 @@ namespace Decel
 {
     public class Mover : MonoBehaviour
     {
+        public Quaternion targetRotation;
         public Vector3 targetPosition;
         public Vector3 targetVelocity;
         public int mainEngine;
-        public Quaternion targetRotation;
         public float maxAcceleration;
         public float throttleBias;
         public bool useAutoMainEngine = true;
-        public Vector3 force;
-        public Vector3 torque;
-        [HideInInspector] public Vector3 maxPositiveTorque;
-        [HideInInspector] public Vector3 maxNegativeTorque;
-        public Vector3 maxPositiveForce;
-        public Vector3 maxNegativeForce;
-        public float frequency = 1;
-        public float damping = 1;
-        public float positionFrequency = 1;
-        public float positionDamping = 1;
+        private Vector3 force;
+        private Vector3 torque;
+        private Vector3 maxPositiveTorque;
+        private Vector3 maxNegativeTorque;
+        [HideInInspector] public Vector3 maxPositiveForce;
+        [HideInInspector] public Vector3 maxNegativeForce;
+        [SerializeField] private float rotationFrequency = 1;
+        [SerializeField] private float rotationDamping = 1;
+        [SerializeField] private float positionFrequency = 1;
+        [SerializeField] private float positionDamping = 1;
         [SerializeField, Range(0f, 1f)] private float autoMainEngineOnThreshold = 0.15f;
         [SerializeField, Range(0f, 1f)] private float autoMainEngineOffThreshold = 0.05f;
 
+        [SerializeField, Range(10f, 300f)] private int maxIterations = 100;
         private float tolerance = 1e-2f;
-        private int maxIterations = 12;
         private ThrusterEffect[] thrusters = new ThrusterEffect[0];
         private Body body;
 
@@ -81,7 +81,7 @@ namespace Decel
         {
             if (thrusters.Length == 0) { return; }
 
-            torque = RotationController(frequency, damping, maxPositiveTorque, maxNegativeTorque);
+            torque = RotationController(rotationFrequency, rotationDamping, maxPositiveTorque, maxNegativeTorque);
             force = PositionController();
 
             AllocateGreedy(transform.InverseTransformDirection(force), transform.InverseTransformDirection(torque), body.bodyData.size, maxIterations, tolerance);

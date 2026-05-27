@@ -70,7 +70,7 @@ namespace Decel
 
                 if (PredictionManager.Instance.referenceFrameBody)
                 {
-                    float velocity = MathExtentions.FastMagnitude((Vector3)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity));
+                    float velocity = (float)(PredictionManager.Instance.referenceFrameBody.bodyData.velocity - mainBody.bodyData.velocity).magnitude;
 
                     timeScaleText.text = "TIME " + PhysicsManager.timeScale.ToString("###0.0");
 

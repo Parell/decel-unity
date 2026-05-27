@@ -50,19 +50,10 @@ MonoBehaviour:
   initialFleets:
   - faction: 2
     ships:
-    - vesselPrefab: {fileID: 1080614298007671475, guid: b4b9aa0bbdcd9844e905555112d74053, type: 3}
+    - vesselPrefab: {fileID: 1804052504363105761, guid: 4cbc510d383883446b048a06f26e81ae, type: 3}
       localPosition: {x: 0, y: 0, z: 0}
       localEulerAngles: {x: 0, y: 0, z: 0}
-    - vesselPrefab: {fileID: 1080614298007671475, guid: b4b9aa0bbdcd9844e905555112d74053, type: 3}
+    - vesselPrefab: {fileID: 1804052504363105761, guid: 4cbc510d383883446b048a06f26e81ae, type: 3}
       localPosition: {x: 0, y: 500, z: 0}
       localEulerAngles: {x: 0, y: 0, z: 0}
-  reinforcementWaves:
-  - triggerKind: 0
-    delaySeconds: 10
-    remainingHostileHealthPercent: 0
-    fleets:
-    - faction: 2
-      ships:
-      - vesselPrefab: {fileID: 1080614298007671475, guid: b4b9aa0bbdcd9844e905555112d74053, type: 3}
-        localPosition: {x: 0, y: 0, z: 0}
-        localEulerAngles: {x: 0, y: 0, z: 0}
+  reinforcementWaves: []

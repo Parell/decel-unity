@@ -16,7 +16,7 @@ namespace Decel
 
         private void OnCollisionEnter(Collision collision)
         {
-            float velocity = MathExtentions.FastMagnitude(collision.relativeVelocity);
+            float velocity = collision.relativeVelocity.magnitude;
             if (velocity > 10)
             {
                 //Damage(1 + (int)(velocity / 20));

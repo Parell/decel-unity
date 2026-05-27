@@ -160,7 +160,7 @@ namespace Decel
                     continue;
                 }
 
-                float distance = MathExtentions.FastMagnitude(mainPosition - body.rb.position);
+                float distance = (mainPosition - body.rb.position).magnitude;
                 if (body.type == BodyType.Celestial && body.celestial != null)
                 {
                     distance -= body.celestial.radius;
@@ -247,7 +247,7 @@ namespace Decel
                 if (i == index) { continue; }
                 if (_bodyData[i].mass < Constant.MassThreshold) { continue; }
                 var r1 = _bodyData[i].position - position;
-                if (MathExtentions.FastMagnitude((Vector3)r1) == 0) { continue; }
+                if (r1.magnitude == 0) { continue; }
                 acceleration += r1.normalized * Constant.G * _bodyData[i].mass / r1.sqrMagnitude;
 
                 float accelerationMagnitude = (float)acceleration.sqrMagnitude;
@@ -303,7 +303,7 @@ namespace Decel
         private Quaternion IntegrateRotatation(Quaternion rotation, Vector3 angularVelocity, float deltaTime)
         {
             Vector3 deltaRotation = angularVelocity * deltaTime * 0.5f;
-            float magnitude = MathExtentions.FastMagnitude(deltaRotation);
+            float magnitude = deltaRotation.magnitude;
 
             if (magnitude < 1e-6f)
             {

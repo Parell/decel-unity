@@ -21,7 +21,7 @@ namespace Decel
 
             if (scaleByDistance)
             {
-                transform.localScale = Vector3.one * Mathf.Lerp(scaleRange.x, scaleRange.y, Mathf.Clamp01(MathExtentions.FastMagnitude(forward) / maxScaleDistance));
+                transform.localScale = Vector3.one * Mathf.Lerp(scaleRange.x, scaleRange.y, Mathf.Clamp01(forward.magnitude / maxScaleDistance));
             }
 
 

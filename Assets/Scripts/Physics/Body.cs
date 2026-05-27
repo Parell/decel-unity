@@ -114,10 +114,10 @@ namespace Decel
         {
             if (!inEditor) { return; }
 
-            // if (keplerian.parentBody != null)
-            // {
-            //     keplerian.CartesianToKeplerian(bodyData);
-            // }
+            if (bodyData.keplerian.parentBody != null)
+            {
+                bodyData.keplerian.CartesianToKeplerian(bodyData);
+            }
 
             if (transform.position != lastTransformPostion)
             {

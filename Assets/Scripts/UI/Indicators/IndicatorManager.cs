@@ -114,7 +114,7 @@ namespace Decel
             {
                 if (!target) { continue; }
 
-                float distance = MathExtentions.FastMagnitude(target.transform.position - PhysicsManager.mainBody.transform.position);
+                float distance = (target.transform.position - PhysicsManager.mainBody.transform.position).magnitude;
                 if (distance <= target.hideWithinDistance)
                 {
                     target.indicator?.Activate(false);

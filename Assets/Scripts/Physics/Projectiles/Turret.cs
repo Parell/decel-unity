@@ -159,7 +159,7 @@ namespace Decel
 #if UNITY_EDITOR
             if (drawDebugRay)
             {
-                Debug.DrawRay(barrels.position, barrels.forward * MathExtentions.FastMagnitude(localTargetPos), Color.red);
+                Debug.DrawRay(barrels.position, barrels.forward * localTargetPos.magnitude, Color.red);
             }
 #endif
         }
@@ -200,7 +200,7 @@ namespace Decel
             if (drawDebugRay && !hasBarrels)
             {
                 Debug.DrawRay(aimBase.position,
-                    aimBase.forward * MathExtentions.FastMagnitude(flattenedVecForBase),
+                    aimBase.forward * flattenedVecForBase.magnitude,
                     Color.red);
             }
 #endif
