@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Script: {fileID: 11500000, guid: 5c7f2e5c6d284d0a9a6f8b3f3f7e1c12, type: 3}
+  m_Name: FussionThrusterConfig
+  m_EditorClassIdentifier: 
+  layers:
+  - segmentPrefab: {fileID: 2088539488241191669, guid: 4015409362cc6244b9dc42fdde6688e8, type: 3}
+    thrusterMaterial: {fileID: 2100000, guid: b8303839bdd3ace4daaed9e79c41247e, type: 2}
+    colors:
+    - {r: 0.0270282, g: 0.42594182, b: 2.5061228, a: 1}
+    - {r: 0.019681595, g: 0.48547933, b: 1.2530615, a: 1}
+    - {r: 0.005882354, g: 0.09215687, b: 0.37450984, a: 1}
+    - {r: 0, g: 0.078431375, b: 0.20392157, a: 1}
+    offset: 0
+    length: {x: 0, y: 80}
+    minRadius: {x: 0, y: 0}
+    maxRadius: {x: 7, y: 0}
+    minError: {x: 0, y: 0, z: 0}
+    maxError: {x: 4, y: 8, z: 4}
+    errorSpeed: 10
+    noiseSamples: 10
+  pulsePeriod: 1
+  pulseDutyCycle: 0.1

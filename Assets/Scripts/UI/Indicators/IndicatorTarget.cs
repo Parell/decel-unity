@@ -15,8 +15,6 @@ namespace Decel
         [SerializeField] private Color _targetColor = Color.white;
         [SerializeField] private IndicatorTrackType _trackType = IndicatorTrackType.Vessel;
         [Min(0f)]
-        [SerializeField] private float _hideWithinDistance = 3000f;
-        [SerializeField] private bool _needDistanceText = true;
         [HideInInspector] public Indicator indicator;
         [HideInInspector] public Body body;
 
@@ -48,16 +46,6 @@ namespace Decel
         public IndicatorTrackType trackType
         {
             get { return _trackType; }
-        }
-
-        public float hideWithinDistance
-        {
-            get { return _hideWithinDistance; }
-        }
-
-        public bool needDistanceText
-        {
-            get { return _needDistanceText; }
         }
     }
 }

@@ -1,9 +1,9 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 
 namespace Decel
 {
-    public class Projectile : MonoBehaviour
+    public class Projectile : MonoBehaviour, PoolManager.IPoolable
     {
         [SerializeField] private Body explosionFXPrefab;
         [SerializeField] private Body impactFXPrefab;
@@ -31,12 +31,16 @@ namespace Decel
         public float MaxFlightTime => timeToLive;
         public float secondsSinceFired { get; private set; }
         public bool isFired { get; private set; }
+        public bool isDeallocated { get; private set; }
 
         private float initalSecondsSinceFired;
 
         public void Reset()
         {
             secondsSinceFired = initalSecondsSinceFired;
+            isFired = false;
+            firedFrom = null;
+            isDeallocated = false;
             ignoredRigidbodies.Clear();
             ignoredColliders.Clear();
         }
@@ -151,8 +155,25 @@ namespace Decel
             PoolManager.Deallocate(gameObject);
         }
 
+        public void OnAllocate()
+        {
+            isDeallocated = false;
+        }
+
+        public void OnDeallocate()
+        {
+            isDeallocated = true;
+            isFired = false;
+            firedFrom = null;
+        }
+
         private void UpdateProjectile(float deltaTime)
         {
+            if (!isFired)
+            {
+                return;
+            }
+
             secondsSinceFired += deltaTime;
 
             if (secondsSinceFired > timeToLive)

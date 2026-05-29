@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Decel
 {
     [DefaultExecutionOrder(-10)]
-    public class Vessel : MonoBehaviour
+    public class Vessel : MonoBehaviour, PoolManager.IPoolable
     {
         public enum WeaponKind { Kinetic, Missile }
         public enum AIState { Idle = 0, Intercept = 2, Retreat = 3 }
@@ -40,7 +40,7 @@ namespace Decel
         private Mover mover;
         private Body targetBody;
         private bool targetBodyCountedAsMissile;
-        public List<Body> targets = new List<Body>(10); //private readonly
+        private readonly List<Body> targets = new List<Body>(10);
         public bool retrograde;
 
         private LocalCamera localCamera;
@@ -96,7 +96,7 @@ namespace Decel
                 nextEvaluationTime = PhysicsManager.currentTime + evaluationInterval;
                 FindBestWeaponsTarget();
                 UpdateWeapons();
-                if (!control) { TryFireMissileWeapons(); }
+                if (!control) { TryFireMissileWeapons(true); }
             }
         }
 
@@ -108,6 +108,7 @@ namespace Decel
                 if (candidate
                 && candidate.isActiveAndEnabled
                 && candidate != body
+                && IsTargetValid(candidate)
                 && candidate.faction != body.faction
                 && candidate.type != BodyType.Celestial
                 && candidate.type != BodyType.Bullet
@@ -120,8 +121,10 @@ namespace Decel
         private void FindBestTarget()
         {
             if (targets.Count == 0) { AssignTarget(this, null, false); return; }
+
             Body bestTarget = null;
             float bestScore = float.NegativeInfinity;
+
             for (int i = 0; i < targets.Count; i++)
             {
                 Body target = targets[i];
@@ -134,51 +137,71 @@ namespace Decel
             }
 
             Body currentTarget = targetBody;
-            float currentScore = ComputeTargetScore(this, currentTarget, null);
-
-            if (bestTarget != currentTarget && bestScore > currentScore + targetSwitchMargin)
+            if (currentTarget == null)
             {
-                AssignTarget(this, bestTarget, false);
+                if (bestTarget != null)
+                {
+                    AssignTarget(this, bestTarget, false);
+                }
+            }
+            else if (bestTarget != currentTarget)
+            {
+                float currentScore = ComputeTargetScore(this, currentTarget, null);
+                if (bestScore > currentScore + targetSwitchMargin)
+                {
+                    AssignTarget(this, bestTarget, false);
+                }
             }
         }
 
         private void FindBestWeaponsTarget()
         {
-            if (weaponsData == null || weaponsData.Length == 0 || targets.Count == 0 || !body) { return; }
+            if (weaponsData == null || weaponsData.Length == 0 || !body) { return; }
 
             for (int w = 0; w < weaponsData.Length; w++)
             {
                 WeaponData weapon = weaponsData[w];
-                if (weapon == null || weapon.disabled || weapon.gun == null || weapon.kind == WeaponKind.Missile)
+                if (weapon == null || weapon.disabled || weapon.gun == null)
                 {
                     SetWeaponTarget(weapon, null);
                     continue;
                 }
 
                 Body currentTarget = weapon.target;
-                if (currentTarget != null && !InRange(body, currentTarget, weapon)) { currentTarget = null; }
+
+                if (currentTarget != null)
+                {
+                    if (!IsTargetValid(currentTarget)
+                        || !InRange(body, currentTarget, weapon))
+                    {
+                        currentTarget = null;
+                    }
+                }
 
                 float currentScore = currentTarget != null ? ComputeTargetScore(this, currentTarget, weapon) : float.MinValue;
                 Body bestTarget = currentTarget;
                 float bestScore = currentScore;
 
-                if (weapon.kind == WeaponKind.Kinetic)
+                for (int i = 0; i < targets.Count; i++)
                 {
-                    for (int i = 0; i < targets.Count; i++)
+                    Body target = targets[i];
+
+                    if (!IsTargetValid(target)) { continue; }
+                    if (!InRange(body, target, weapon)) { continue; }
+
+                    float score = ComputeTargetScore(this, target, weapon);
+                    if (score > bestScore)
                     {
-                        Body target = targets[i];
-                        if (!InRange(body, target, weapon)) { continue; }
-                        float score = ComputeTargetScore(this, target, weapon);
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            bestTarget = target;
-                        }
+                        bestScore = score;
+                        bestTarget = target;
                     }
                 }
 
-                if (bestTarget == currentTarget || (currentTarget != null && bestScore < currentScore + targetSwitchMargin)) { continue; }
-                SetWeaponTarget(weapon, bestTarget);
+                if (bestTarget != weapon.target)
+                {
+                    if (currentTarget != null && bestScore < currentScore + targetSwitchMargin) { continue; }
+                    SetWeaponTarget(weapon, bestTarget);
+                }
             }
         }
 
@@ -188,7 +211,12 @@ namespace Decel
             for (int i = 0; i < weaponsData.Length; i++)
             {
                 var weapon = weaponsData[i];
-                if (weapon == null || weapon.disabled || weapon.gun == null || !weapon.target) { continue; }
+                if (weapon == null || weapon.disabled || weapon.gun == null) { continue; }
+                if (!IsTargetValid(weapon.target))
+                {
+                    SetWeaponTarget(weapon, null);
+                    continue;
+                }
                 if (!InRange(body, weapon.target, weapon))
                 {
                     SetWeaponTarget(weapon, null);
@@ -236,7 +264,7 @@ namespace Decel
             }
         }
 
-        private void TryFireMissileWeapons()
+        private void TryFireMissileWeapons(bool aIOnly = true)
         {
             if (!body || body.type != BodyType.Vessel || weaponsData == null) { return; }
             for (int i = 0; i < weaponsData.Length; i++)
@@ -246,11 +274,16 @@ namespace Decel
                 || weapon.kind != WeaponKind.Missile
                 || weapon.disabled
                 || !weapon.gun
-                || !weapon.target
-                || !InRange(body, weapon.target, weapon)
-                || !weapon.gun.hasAmmo
-                || ComputeTargetScore(this, weapon.target, weapon) < missileMinShotScore
-                || (weapon.turret && !weapon.turret.isAimed)) { continue; }
+                || !weapon.gun.hasAmmo) { continue; }
+
+                if (aIOnly)
+                {
+                    if (!weapon.target
+                        || !IsTargetValid(weapon.target)
+                        || !InRange(body, weapon.target, weapon)
+                        || ComputeTargetScore(this, weapon.target, weapon) < missileMinShotScore
+                        || (weapon.turret && !weapon.turret.isAimed)) { continue; }
+                }
 
                 weapon.gun.FireSingleShot();
             }
@@ -775,7 +808,7 @@ namespace Decel
             mover.useAutoMainEngine = false;
             mover.throttleBias = Mathf.Lerp(mover.throttleBias, 0f, 0.2f);
 
-            if (Input.GetKeyDown(KeyCode.Space)) { TryFireMissileWeapons(); }
+            if (Input.GetKeyDown(KeyCode.Space)) { TryFireMissileWeapons(false); }
 
             if (Input.GetKeyDown(KeyCode.LeftShift) && !isHolding) { mover.mainEngine = (mover.mainEngine == 1) ? 0 : 1; }
             if (Input.GetKey(KeyCode.LeftShift)) { holdTimer += Time.unscaledDeltaTime; if (holdTimer >= holdTime && !isHolding) { isHolding = true; mover.mainEngine = 2; } }
@@ -829,6 +862,51 @@ namespace Decel
             if (weapon.target) { weapon.target.targetingCount = Mathf.Max(0, weapon.target.targetingCount - 1); }
             weapon.target = newTarget;
             if (weapon.target) { weapon.target.targetingCount++; }
+        }
+
+        private static bool IsTargetValid(Body candidate)
+        {
+            if (candidate == null || !candidate.isActiveAndEnabled || !candidate.enabled || candidate.rb == null)
+            {
+                return false;
+            }
+
+            if (candidate.type == BodyType.Missile && candidate.TryGetComponent<Projectile>(out var projectile) && projectile.isDeallocated)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        public void OnAllocate()
+        {
+            if (body == null) { body = GetComponent<Body>(); }
+            if (mover == null) { mover = GetComponent<Mover>(); }
+
+            if (body == null || body.type != BodyType.Missile)
+            {
+                return;
+            }
+
+            AssignTarget(this, null, false);
+            targetPreviousVelocity = Vector3.zero;
+            missileBrakeActive = false;
+            nextEvaluationTime = 0d;
+            targets.Clear();
+        }
+
+        public void OnDeallocate()
+        {
+            if (body == null || body.type != BodyType.Missile)
+            {
+                return;
+            }
+
+            AssignTarget(this, null, false);
+            targetPreviousVelocity = Vector3.zero;
+            missileBrakeActive = false;
+            targets.Clear();
         }
     }
 }

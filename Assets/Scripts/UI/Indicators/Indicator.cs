@@ -5,16 +5,13 @@ namespace Decel
 {
     public class Indicator : MonoBehaviour
     {
-        [SerializeField] private float velocityDirectionSmoothing = 10f;
         private Image indicatorImage;
         private Image velocityLineImage;
         private RectTransform velocityLineRect;
         private Text text;
-        private Vector2 smoothedVelocityDirection;
-        private bool hasSmoothedVelocityDirection;
         private const float VelocityLineThickness = 2f;
-        private const float VelocityLineMinLength = 1f;
-        private const float VelocityLineMaxLength = 18f;
+        private const float VelocityLineMinLength = 6f;
+        private const float VelocityLineMaxLength = 28f;
 
         private void Awake()
         {
@@ -53,24 +50,28 @@ namespace Decel
             }
         }
 
-        public void SetText(float distance, bool hasInterceptTime, float interceptTime, string label, bool includeDistance)
+        public void SetText(float distance, float interceptTime, string label, bool highDetail = true)
         {
             text.text = string.Empty;
             string header = string.Empty;
 
             if (!string.IsNullOrEmpty(label)) { header = string.IsNullOrEmpty(header) ? label : $"{header} {label}"; }
-            if (!string.IsNullOrEmpty(header)) { text.text += header + "\n"; }
+            if (!string.IsNullOrEmpty(header)) { text.text += header; }
 
-            if (includeDistance)
+            string distanceText = highDetail
+                ? (distance >= 1e3f ? (distance / 1000f).ToString(" ###0.0") + "km" : distance.ToString(" ###0") + "m")
+                : " " + Mathf.RoundToInt(distance / 1000f) + "km";
+
+            if (!highDetail)
             {
-                string distanceText = distance >= 1e3f
-                    ? (distance / 1000f).ToString("###0.0") + "km"
-                    : distance.ToString("###0") + "m";
-                string interceptText = hasInterceptTime
-                    ? $"[{Mathf.RoundToInt(interceptTime)}s]"
-                    : "[--]";
-                text.text += $"{distanceText} {interceptText}\n";
+                text.text += distanceText;
+                return;
             }
+
+            string interceptText = interceptTime > 0f
+                ? $"[{Mathf.RoundToInt(interceptTime)}s]"
+                : "[--]";
+            text.text += $"{distanceText} {interceptText}";
         }
 
         public void SetTextRotation(Quaternion rotation)
@@ -102,7 +103,7 @@ namespace Decel
             }
 
             Vector2 targetDirection = direction.normalized;
-            Vector2 lineDirection = GetSmoothedDirection(targetDirection, resetSmoothing);
+            Vector2 lineDirection = targetDirection;
             float angle = Mathf.Atan2(lineDirection.y, lineDirection.x) * Mathf.Rad2Deg;
             velocityLineRect.localRotation = Quaternion.Euler(0f, 0f, angle);
 
@@ -163,39 +164,8 @@ namespace Decel
             rectTransform.localPosition = localPosition;
         }
 
-        private Vector2 GetSmoothedDirection(Vector2 targetDirection, bool resetSmoothing)
-        {
-            if (resetSmoothing || !hasSmoothedVelocityDirection)
-            {
-                smoothedVelocityDirection = targetDirection;
-                hasSmoothedVelocityDirection = true;
-                return smoothedVelocityDirection;
-            }
-
-            float smoothing = Mathf.Max(0f, velocityDirectionSmoothing);
-            if (smoothing <= 0f)
-            {
-                smoothedVelocityDirection = targetDirection;
-                return smoothedVelocityDirection;
-            }
-
-            float lerpFactor = 1f - Mathf.Exp(-smoothing * Time.unscaledDeltaTime);
-            Vector2 blendedDirection = Vector2.Lerp(smoothedVelocityDirection, targetDirection, lerpFactor);
-            if (blendedDirection.sqrMagnitude <= 0.000001f)
-            {
-                smoothedVelocityDirection = targetDirection;
-                return smoothedVelocityDirection;
-            }
-
-            smoothedVelocityDirection = blendedDirection.normalized;
-            return smoothedVelocityDirection;
-        }
-
         private void ResetVelocityLineState()
         {
-            hasSmoothedVelocityDirection = false;
-            smoothedVelocityDirection = Vector2.right;
-
             if (velocityLineImage) { velocityLineImage.enabled = false; }
 
             if (velocityLineRect)

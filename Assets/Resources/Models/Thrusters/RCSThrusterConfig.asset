@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c7f2e5c6d284d0a9a6f8b3f3f7e1c12, type: 3}
+  m_Name: RCSThrusterConfig
+  m_EditorClassIdentifier: 
+  layers:
+  - segmentPrefab: {fileID: 2088539488241191669, guid: 4015409362cc6244b9dc42fdde6688e8, type: 3}
+    thrusterMaterial: {fileID: 2100000, guid: 98bdfd99fc62bfe4e86a70f48d297b15, type: 2}
+    colors:
+    - {r: 0.36078432, g: 0.36078432, b: 0.36078432, a: 1}
+    offset: 0
+    length: {x: 0, y: 1.92}
+    minRadius: {x: 0, y: 0}
+    maxRadius: {x: 0.65, y: 0}
+    minError: {x: 0, y: 0, z: 0}
+    maxError: {x: 1, y: 2, z: 1}
+    errorSpeed: 10
+    noiseSamples: 5
+  - segmentPrefab: {fileID: 2088539488241191669, guid: 4015409362cc6244b9dc42fdde6688e8, type: 3}
+    thrusterMaterial: {fileID: 2100000, guid: 98bdfd99fc62bfe4e86a70f48d297b15, type: 2}
+    colors:
+    - {r: 0.5660378, g: 0.5660378, b: 0.5660378, a: 1}
+    offset: 0
+    length: {x: 0, y: 6}
+    minRadius: {x: 0, y: 0}
+    maxRadius: {x: 1.59, y: 0}
+    minError: {x: 0, y: 0, z: 0}
+    maxError: {x: 1, y: 2, z: 1}
+    errorSpeed: 5
+    noiseSamples: 10
+  - segmentPrefab: {fileID: 2088539488241191669, guid: 4015409362cc6244b9dc42fdde6688e8, type: 3}
+    thrusterMaterial: {fileID: 2100000, guid: 98bdfd99fc62bfe4e86a70f48d297b15, type: 2}
+    colors:
+    - {r: 0.056603774, g: 0.056603774, b: 0.056603774, a: 1}
+    offset: 0
+    length: {x: 0, y: 8.26}
+    minRadius: {x: 0, y: 0}
+    maxRadius: {x: 4.34, y: 0}
+    minError: {x: 0, y: 0, z: 0}
+    maxError: {x: 1, y: 2, z: 1}
+    errorSpeed: 10
+    noiseSamples: 5
+  pulsePeriod: 1
+  pulseDutyCycle: 1

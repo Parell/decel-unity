@@ -2,13 +2,24 @@
 
 **Defeat the enemies to win.** N-body orbital mechanics "no patched conics". Combat will be similar to Children of a dead earth but more reliant on skill and piloting. Technical but a small scope; a world, weapons, and a way to get around.
 
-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
-
 ## Todo
-- Fleshout story, assets per faction / location
-- BUllet deflection rate
--  fixed pixel radius around the label?
--  
+- Effects for explosion, shrapnal, hit and flash
+- Sound blips / audio feedback
+- Monologue UI
+- Railgun feel, and targeting
+- Destruction physics, hull deformation, modular part detachment, and kinetic impact physics.
+- Space textures, planetary, 
+- Missile types, antimater, approuch patterns
+- Thermal damage and damage refinement
+- mass concentrations view
+- Next ship model
+- static-filled audio waveforms for UI
+- Remnant/Boss AI: Build unique behaviors for characters like Hollow Six (aggressive, flawless maneuvering) and Saint Vector (high-G suicide burns).
+- Jovian Union AI and Surface Directorate AI profiles
+- Civilian Entities that flee the station
+- Set up mission logic for Act I
+- Code the "collateral damage" systems where missed shots or reactor breaches poison nearby habitats, driving the Act III narrative pivot.
+- Endgame Branching: Build the logic flags that track the player's final choice (Mercy, Tyrant, Inheritance, Ghost) based on what they destroy or spare at the Decel Frame.
 
 **The Decel** is a hard sci-fi space combat game set in a ruined colony system where humanity survived, but civilization did not.
 

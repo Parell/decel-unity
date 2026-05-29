@@ -8,6 +8,7 @@ namespace Decel
     public class IndicatorManager : MonoBehaviour
     {
         private const float InterceptSolveMaxTime = 60f;
+        private const int HighPrioritySlotCount = 5;
 
         [Range(0.5f, 1)]
         [SerializeField] private float screenBoundOffset = 0.9f;
@@ -23,6 +24,7 @@ namespace Decel
         [SerializeField] private float velocityLineMaxMagnitude = 250f;
 
         private readonly List<IndicatorTarget> indicatorTargets = new List<IndicatorTarget>();
+        private readonly List<IndicatorTarget> highPriorityTargets = new List<IndicatorTarget>(HighPrioritySlotCount);
         private Camera mainCamera;
         private Camera uiCamera;
         private Canvas rootCanvas;
@@ -110,17 +112,13 @@ namespace Decel
 
         private void DrawIndicators()
         {
+            UpdateHighPriorityTargets();
+
             foreach (var target in indicatorTargets)
             {
                 if (!target) { continue; }
 
                 float distance = (target.transform.position - PhysicsManager.mainBody.transform.position).magnitude;
-                if (distance <= target.hideWithinDistance)
-                {
-                    target.indicator?.Activate(false);
-                    target.indicator = null;
-                    continue;
-                }
 
                 Vector3 screenPosition = mainCamera.WorldToScreenPoint(target.transform.position);
                 bool targetVisible = TargetVisible(screenPosition, cachedPixelRect);
@@ -131,9 +129,27 @@ namespace Decel
                 }
 
                 Indicator indicator = GetIndicator(ref target.indicator);
-
                 if (!indicator) { continue; }
                 if (indicator.transform is RectTransform boxRect) { boxRect.localRotation = Quaternion.identity; }
+
+                bool isHighPriority = highPriorityTargets.Contains(target);
+
+                string label;
+                switch (target.trackType)
+                {
+                    case IndicatorTrackType.Missile:
+                        label = target.label + "\u2726";
+                        break;
+                    case IndicatorTrackType.Vessel:
+                        label = target.label + "\u25A0";
+                        break;
+                    case IndicatorTrackType.Mission:
+                        label = target.label + "\u2731";
+                        break;
+                    default:
+                        label = target.label;
+                        break;
+                }
 
                 Vector3 shipRelativeVelocity = Vector3.zero;
                 bool hasRelativeVelocity = false;
@@ -143,25 +159,14 @@ namespace Decel
                     hasRelativeVelocity = true;
                 }
 
-                bool hasInterceptTime = TryGetInterceptTime(target, out float interceptTime);
-
-                Sprite sprite;
-                switch (target.trackType)
+                float interceptTime = 0f;
+                if (isHighPriority)
                 {
-                    case IndicatorTrackType.Missile:
-                        sprite = missileTrackSprite;
-                        break;
-                    case IndicatorTrackType.Vessel:
-                        sprite = vesselTrackSprite;
-                        break;
-                    default:
-                        sprite = missionTrackSprite;
-                        break;
+                    TryGetInterceptTime(target, out interceptTime);
                 }
 
-                indicator.SetIndicatorSprite(sprite);
                 indicator.SetIndicatorImageColor(target.targetColor);
-                indicator.SetText(distance, hasInterceptTime, interceptTime, target.label, target.needDistanceText);
+                indicator.SetText(distance, interceptTime, label, isHighPriority);
                 indicator.SetTextRotation(Quaternion.identity);
 
                 Vector2 velocityDirection = default;
@@ -200,6 +205,38 @@ namespace Decel
             }
         }
 
+        private void UpdateHighPriorityTargets()
+        {
+            highPriorityTargets.Clear();
+
+            for (int i = 0; i < indicatorTargets.Count; i++)
+            {
+                var target = indicatorTargets[i];
+                if (highPriorityTargets.Count >= HighPrioritySlotCount)
+                {
+                    break;
+                }
+
+                if (TryGetApproachingTargetData(target))
+                {
+                    highPriorityTargets.Add(target);
+                }
+            }
+        }
+
+        private bool TryGetApproachingTargetData(IndicatorTarget target)
+        {
+            if (!target || !target.body || !target.body.rb || !PhysicsManager.mainBody || !PhysicsManager.mainBody.rb) { return false; }
+
+            Vector3 relativePosition = target.body.rb.position - PhysicsManager.mainBody.rb.position;
+            if (relativePosition.sqrMagnitude <= 0.000001f) { return false; }
+
+            Vector3 relativeVelocity = target.body.rb.velocity - PhysicsManager.mainBody.rb.velocity;
+            if (Vector3.Dot(relativePosition, relativeVelocity) >= 0f) { return false; }
+
+            return true;
+        }
+
         private Indicator GetIndicator(ref Indicator indicator)
         {
             if (indicator == null)
@@ -207,15 +244,6 @@ namespace Decel
                 indicator = PoolManager.Allocate(gameObject, boxPooledObject.gameObject, Vector3.zero, Quaternion.identity, true).GetComponent<Indicator>();
                 indicator.Activate(true);
             }
-            // else
-            // {
-            //     if (indicator.type != IndicatorType.Box)
-            //     {
-            //         indicator.Activate(false);
-            //         indicator = PoolManager.Allocate(gameObject, boxPooledObject.gameObject, Vector3.zero, Quaternion.identity, true).GetComponent<Indicator>();
-            //         indicator.Activate(true);
-            //     }
-            // }
             return indicator;
         }
 
@@ -278,12 +306,12 @@ namespace Decel
             return true;
         }
 
-        private bool TryGetVelocityLineData(Vector3 shipRelativeVelocity, out Vector2 direction, out float normalizedVelocity)
+        private bool TryGetVelocityLineData(Vector3 relativeVelocity, out Vector2 direction, out float normalizedVelocity)
         {
             direction = Vector2.zero;
             normalizedVelocity = 0f;
 
-            Vector3 cameraPlaneVelocity = Vector3.ProjectOnPlane(shipRelativeVelocity, mainCamera.transform.forward);
+            Vector3 cameraPlaneVelocity = Vector3.ProjectOnPlane(relativeVelocity, mainCamera.transform.forward);
             float planarSpeed = cameraPlaneVelocity.magnitude;
             float minMagnitude = Mathf.Max(0f, minVelocityLineMagnitude);
             if (planarSpeed <= minMagnitude) { return false; }
@@ -295,16 +323,6 @@ namespace Decel
             direction = cameraPlaneDirection.normalized;
             normalizedVelocity = Mathf.Clamp01(planarSpeed / Mathf.Max(minVelocityLineMagnitude + 0.001f, velocityLineMaxMagnitude));
             return true;
-        }
-
-        private readonly struct TrackStyle
-        {
-            public readonly Sprite sprite;
-
-            public TrackStyle(Sprite sprite)
-            {
-                this.sprite = sprite;
-            }
         }
     }
 }
