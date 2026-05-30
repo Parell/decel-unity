@@ -26,8 +26,12 @@ namespace Decel
 
             if (scale <= 0)
             {
-                PhysicsManager.Instance.RemoveBody(body);
-                PoolManager.Deallocate(parent);
+                if (PhysicsManager.Instance != null && body != null)
+                {
+                    PhysicsManager.Instance.RemoveBody(body);
+                }
+
+                PoolManager.Deallocate(parent != null ? parent : gameObject);
             }
         }
     }

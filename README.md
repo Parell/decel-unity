@@ -3,20 +3,19 @@
 **Defeat the enemies to win.** N-body orbital mechanics "no patched conics". Combat will be similar to Children of a dead earth but more reliant on skill and piloting. Technical but a small scope; a world, weapons, and a way to get around.
 
 ## Todo
-- Effects for explosion, shrapnal, hit and flash
-- Sound blips / audio feedback
-- Monologue UI
-- Railgun feel, and targeting
 - Destruction physics, hull deformation, modular part detachment, and kinetic impact physics.
-- Space textures, planetary, 
-- Missile types, antimater, approuch patterns
+- Monologue UI
 - Thermal damage and damage refinement
-- mass concentrations view
 - Next ship model
-- static-filled audio waveforms for UI
-- Remnant/Boss AI: Build unique behaviors for characters like Hollow Six (aggressive, flawless maneuvering) and Saint Vector (high-G suicide burns).
-- Jovian Union AI and Surface Directorate AI profiles
 - Civilian Entities that flee the station
+- Railgun feel, and targeting
+- Space textures, planetary, 
+- static-filled audio waveforms for UI
+- Missile types, antimater, approuch patterns
+- Remnant/Boss AI: Build unique behaviors for characters like Hollow Six (aggressive, flawless maneuvering) and Saint Vector (high-G suicide burns).
+- mass concentrations view
+- Jovian Union AI and Surface Directorate AI profiles
+- Sound blips / audio feedback
 - Set up mission logic for Act I
 - Code the "collateral damage" systems where missed shots or reactor breaches poison nearby habitats, driving the Act III narrative pivot.
 - Endgame Branching: Build the logic flags that track the player's final choice (Mercy, Tyrant, Inheritance, Ghost) based on what they destroy or spare at the Decel Frame.

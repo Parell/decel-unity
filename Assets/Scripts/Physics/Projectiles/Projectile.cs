@@ -53,6 +53,32 @@ namespace Decel
             {
                 Debug.LogError(name + ": Bullet requires an assigned Body");
             }
+
+            ValidateEffectPrefab(impactFXPrefab, nameof(impactFXPrefab));
+            ValidateEffectPrefab(explosionFXPrefab, nameof(explosionFXPrefab));
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            ValidateEffectPrefab(impactFXPrefab, nameof(impactFXPrefab));
+            ValidateEffectPrefab(explosionFXPrefab, nameof(explosionFXPrefab));
+        }
+#endif
+
+        private void ValidateEffectPrefab(Body effectPrefab, string label)
+        {
+            if (effectPrefab == null)
+            {
+                return;
+            }
+
+            if (effectPrefab.TryGetComponent<DeallocateParticleSystem>(out _) || effectPrefab.TryGetComponent<ExplosionEffect>(out _))
+            {
+                return;
+            }
+
+            Debug.LogWarning(name + ": " + label + " (" + effectPrefab.name + ") has no known cleanup component. Effects should deallocate or destroy themselves.");
         }
 
         private void FixedUpdate()

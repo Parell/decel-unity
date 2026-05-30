@@ -44,7 +44,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireDelay: 0.5
-  muzzleVelocity: 250
+  muzzleVelocity: 100
   deviation: 1
   isSequentialFiring: 0
   firePoints:
@@ -105,10 +105,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aimBase: {fileID: 1804052504034819255}
   barrels: {fileID: 1804052504734443837}
-  elevationSpeed: 140
+  elevationSpeed: 200
   maxElevation: 70
   maxDepression: 5
-  traverseSpeed: 140
+  traverseSpeed: 200
   hasLimitedTraverse: 0
   leftLimit: 120
   rightLimit: 120
@@ -354,7 +354,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   controlable: 1
-  control: 0
+  control: 1
   aIState: 0
   weaponsData:
   - target: {fileID: 0}
@@ -378,7 +378,7 @@ MonoBehaviour:
   railgunWeaponsData: []
   effectiveRange: 1000
   closingSpeed: 200
-  evaluationInterval: 0.1
+  evaluationInterval: 0.02
   maxAltitude: 100000
   safetyMargin: 1000
   timeWeight: 0.25
@@ -391,7 +391,6 @@ MonoBehaviour:
   missileMinShotScore: 0.62
   targetSwitchMargin: 0.12
   body: {fileID: 0}
-  targets: []
   retrograde: 0
 --- !u!114 &1804052504363105763
 MonoBehaviour:
@@ -642,7 +641,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.1
+  fireDelay: 0.05
   muzzleVelocity: 1000
   deviation: 1
   isSequentialFiring: 0
@@ -653,7 +652,7 @@ MonoBehaviour:
   recoilingBarrels:
   - {fileID: 1804052504734443837}
   bulletPrefab: {fileID: 872040399451420079, guid: b025e6a195cc0d340b539a7893f79f33, type: 3}
-  muzzleFlashPrefab: {fileID: 0}
+  muzzleFlashPrefab: {fileID: 1088733328122081262, guid: 72a82175431b2124793d1640e572fa65, type: 3}
   isFiring: 0
   ignoreOwnRigidbody: 1
   useAmmo: 0
@@ -786,10 +785,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   aimBase: {fileID: 4926200091286569204}
   barrels: {fileID: 8498752382830669029}
-  elevationSpeed: 140
+  elevationSpeed: 200
   maxElevation: 70
   maxDepression: 5
-  traverseSpeed: 140
+  traverseSpeed: 200
   hasLimitedTraverse: 0
   leftLimit: 120
   rightLimit: 120
@@ -811,7 +810,7 @@ GameObject:
   - component: {fileID: 3775579255094005102}
   - component: {fileID: 8124678131910550291}
   m_Layer: 6
-  m_Name: Vessel
+  m_Name: Barrel
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -924,7 +923,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c0ad0a27266a6c94c9bcdfe8a0810db2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireDelay: 0.1
+  fireDelay: 0.05
   muzzleVelocity: 1000
   deviation: 1
   isSequentialFiring: 0
@@ -935,7 +934,7 @@ MonoBehaviour:
   recoilingBarrels:
   - {fileID: 8498752382830669029}
   bulletPrefab: {fileID: 872040399451420079, guid: b025e6a195cc0d340b539a7893f79f33, type: 3}
-  muzzleFlashPrefab: {fileID: 0}
+  muzzleFlashPrefab: {fileID: 1088733328122081262, guid: 72a82175431b2124793d1640e572fa65, type: 3}
   isFiring: 0
   ignoreOwnRigidbody: 1
   useAmmo: 0
@@ -953,7 +952,7 @@ GameObject:
   - component: {fileID: 1726660739496527110}
   - component: {fileID: 4668960343960094608}
   m_Layer: 6
-  m_Name: Thruster
+  m_Name: BlastThruster
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -986,7 +985,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 1
-  visualConfig: {fileID: 11400000, guid: b1d82c9f5e3144a09f2e7c6b1a4d8f01, type: 2}
+  visualConfig: {fileID: 11400000, guid: 76a8966858db37d41a7d30ad2e1f6b53, type: 2}
   maxThrust: 50000
   uMin: 0
   uMax: 1
@@ -1443,7 +1442,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1475,7 +1474,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1495,7 +1494,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1539,7 +1538,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1584,7 +1583,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1604,7 +1603,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1661,7 +1660,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1681,7 +1680,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1713,7 +1712,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1745,7 +1744,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1802,7 +1801,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1822,7 +1821,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1866,7 +1865,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1899,7 +1898,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1931,7 +1930,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -1988,7 +1987,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -2020,7 +2019,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1
@@ -2052,7 +2051,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   throttle: 0
-  visualConfig: {fileID: 0}
+  visualConfig: {fileID: 11400000, guid: c2e93d8a6b4f4c02a1d7e8f9b3c5d612, type: 2}
   maxThrust: 1000
   uMin: 0
   uMax: 1

@@ -9,11 +9,20 @@ namespace Decel
         private void Start()
         {
             body = GetComponent<Body>();
+
+            if (body == null)
+            {
+                Debug.LogWarning(name + ": DeallocateParticleSystem requires a Body for cleanup.");
+            }
         }
 
         private void OnParticleSystemStopped()
         {
-            PhysicsManager.Instance.RemoveBody(body);
+            if (PhysicsManager.Instance != null && body != null)
+            {
+                PhysicsManager.Instance.RemoveBody(body);
+            }
+
             PoolManager.Deallocate(gameObject);
         }
     }

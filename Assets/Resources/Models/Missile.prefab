@@ -706,8 +706,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f77a5803d4a4a354eba53c6e3872fa91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  explosionFXPrefab: {fileID: 0}
-  impactFXPrefab: {fileID: 0}
+  explosionFXPrefab: {fileID: 7958339890168447541, guid: fc3813cfb96f76a40a32a9d534bde6c7, type: 3}
+  impactFXPrefab: {fileID: 7958339890168447541, guid: 61a86b8b6b85ee746acbf5e7b4a70c3b, type: 3}
   firedFrom: {fileID: 0}
   body: {fileID: 5391425665080809202}
   rayHitLayers:

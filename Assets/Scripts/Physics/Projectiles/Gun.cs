@@ -62,10 +62,14 @@ namespace Decel
         public bool useAmmo;
         public int maxAmmo = 300;
 
-        private Dictionary<Transform, ParticleSystem> firePointToMuzzleFlash = new Dictionary<Transform, ParticleSystem>();
         private List<Barrel> barrelVisuals = new List<Barrel>();
         private List<Rigidbody> ignoredRigidbodies = new List<Rigidbody>();
         private List<Collider> ignoredColliders = new List<Collider>();
+        private bool warnedMissingBulletPrefab;
+        private bool warnedMissingBulletBody;
+        private bool warnedMissingPhysicsManager;
+        private bool warnedMissingFirePoint;
+        private bool warnedMissingMuzzleFlashCleanup;
 
         private float lastShotTime;
         private int firePointIndex;
@@ -84,14 +88,14 @@ namespace Decel
 
             if (firePoints.Count == 0)
             {
-                Debug.Log(name + ": needs to assign a fire point to fire");
-                RegisterFirePoint(transform);
+                Debug.LogWarning(name + ": needs to assign a fire point to fire. Using the gun transform instead.");
+                firePoints.Add(transform);
             }
             else
             {
                 foreach (var firePoint in firePoints)
                 {
-                    RegisterFirePoint(firePoint);
+                    ValidateFirePoint(firePoint);
                 }
             }
 
@@ -104,15 +108,53 @@ namespace Decel
             }
         }
 
-        private void RegisterFirePoint(Transform firePoint)
+        private void ValidateFirePoint(Transform firePoint)
         {
-            if (firePoint == null) { return; }
-
-            if (muzzleFlashPrefab != null)
+            if (firePoint == null)
             {
-                var muzzleFlash = Instantiate(muzzleFlashPrefab, firePoint, false);
-                firePointToMuzzleFlash.Add(firePoint, muzzleFlash);
+                Debug.LogWarning(name + ": found a null fire point reference.");
             }
+        }
+
+        private void SpawnMuzzleFlash(Transform firePoint)
+        {
+            if (firePoint == null)
+            {
+                return;
+            }
+
+            if (muzzleFlashPrefab == null)
+            {
+                return;
+            }
+
+            if (!warnedMissingMuzzleFlashCleanup && !muzzleFlashPrefab.TryGetComponent<DeallocateParticleSystem>(out _))
+            {
+                warnedMissingMuzzleFlashCleanup = true;
+                Debug.LogWarning(name + ": muzzleFlashPrefab " + muzzleFlashPrefab.name + " does not have DeallocateParticleSystem and will not return to the pool.");
+            }
+
+            var muzzleFlashObject = PoolManager.Allocate(null, muzzleFlashPrefab.gameObject, firePoint.position, firePoint.rotation);
+            if (muzzleFlashObject == null)
+            {
+                return;
+            }
+
+            var muzzleFlashBody = muzzleFlashObject.GetComponent<Body>();
+            if (muzzleFlashBody != null)
+            {
+                muzzleFlashBody.bodyData.velocity = body.bodyData.velocity;
+                muzzleFlashBody.rb.velocity = body.rb.velocity;
+            }
+
+            var muzzleFlashSystem = muzzleFlashObject.GetComponent<ParticleSystem>();
+            if (muzzleFlashSystem == null)
+            {
+                return;
+            }
+
+            muzzleFlashSystem.Clear(true);
+            muzzleFlashSystem.Play(true);
         }
 
         private void RegisterRecoilingBarrel(Transform barrel)
@@ -188,35 +230,113 @@ namespace Decel
                 return false;
             }
 
+            bool firedAnyShot = false;
             if (isSequentialFiring)
             {
-                var firePoint = firePoints[firePointIndex % firePoints.Count];
-                FireBulletFromFirePoint(firePoint, inheritedVelocity);
-                firePointIndex += 1;
+                if (useAmmo && ammoCount <= 0)
+                {
+                    return false;
+                }
 
-                ammoCount -= 1;
+                var firePoint = firePoints[firePointIndex % firePoints.Count];
+                firedAnyShot = FireBulletFromFirePoint(firePoint, inheritedVelocity);
+                firePointIndex += 1;
             }
             else
             {
                 foreach (var firePoint in firePoints)
                 {
-                    FireBulletFromFirePoint(firePoint, inheritedVelocity);
-                    firePointIndex += 1;
+                    if (useAmmo && ammoCount <= 0)
+                    {
+                        break;
+                    }
 
-                    ammoCount -= 1;
+                    if (FireBulletFromFirePoint(firePoint, inheritedVelocity))
+                    {
+                        ammoCount -= 1;
+                        firedAnyShot = true;
+                    }
+
+                    firePointIndex += 1;
                 }
             }
 
-            lastShotTime = 0;
-            return true;
+            if (firedAnyShot)
+            {
+                if (isSequentialFiring)
+                {
+                    ammoCount -= 1;
+                }
+
+                lastShotTime = 0;
+            }
+
+            return firedAnyShot;
         }
 
-        private void FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
+        private bool FireBulletFromFirePoint(Transform firePoint, Vector3 velocity)
         {
-            var bullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation).GetComponent<Projectile>();
+            if (firePoint == null)
+            {
+                if (!warnedMissingFirePoint)
+                {
+                    warnedMissingFirePoint = true;
+                    Debug.LogWarning(name + ": attempted to fire from a missing fire point.");
+                }
+
+                return false;
+            }
+
+            if (bulletPrefab == null)
+            {
+                if (!warnedMissingBulletPrefab)
+                {
+                    warnedMissingBulletPrefab = true;
+                    Debug.LogWarning(name + ": bulletPrefab is not assigned.");
+                }
+
+                return false;
+            }
+
+            if (PhysicsManager.Instance == null || body == null)
+            {
+                if (!warnedMissingPhysicsManager)
+                {
+                    warnedMissingPhysicsManager = true;
+                    Debug.LogWarning(name + ": cannot fire bullets because the PhysicsManager or owning Body is missing.");
+                }
+
+                return false;
+            }
+
+            var allocatedBullet = PoolManager.Allocate(null, bulletPrefab.gameObject, firePoint.position, firePoint.rotation);
+            if (allocatedBullet == null)
+            {
+                return false;
+            }
+
+            var bullet = allocatedBullet.GetComponent<Projectile>();
+            if (bullet == null)
+            {
+                PoolManager.Deallocate(allocatedBullet);
+                return false;
+            }
+
             bullet.Reset();
             bullet.firedFrom = body;
             var bulletBody = bullet.GetComponent<Body>();
+            if (bulletBody == null)
+            {
+                if (!warnedMissingBulletBody)
+                {
+                    warnedMissingBulletBody = true;
+                    Debug.LogWarning(name + ": bulletPrefab " + bulletPrefab.name + " is missing a Body component.");
+                }
+
+                PoolManager.Deallocate(allocatedBullet);
+                return false;
+            }
+
             bulletBody.faction = bullet.firedFrom.faction;
             PhysicsManager.Instance.AddBody(bulletBody);
 
@@ -249,13 +369,10 @@ namespace Decel
             if (barrelVisuals.Count > 0)
             {
                 barrelVisuals[firePointIndex % barrelVisuals.Count].FireRecoil();
-
             }
 
-            if (firePointToMuzzleFlash.ContainsKey(firePoint))
-            {
-                firePointToMuzzleFlash[firePoint].Play();
-            }
+            SpawnMuzzleFlash(firePoint);
+            return true;
         }
     }
 }
