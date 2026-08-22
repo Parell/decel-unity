@@ -23,6 +23,8 @@
 .vs/
 .vscode/
 
+.codex-unity/
+
 # Gradle cache directory
 .gradle/
 
@@ -44,7 +46,6 @@ ExportedObj/
 *.opendb
 *.VC.db
 *.vsconfig
-*AGENTS.md
 
 # Unity3D generated meta files
 *.pidb.meta

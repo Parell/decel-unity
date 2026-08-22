@@ -26,7 +26,6 @@ namespace Kino
 {
     [ExecuteInEditMode]
     [RequireComponent(typeof(Camera))]
-    [AddComponentMenu("Kino Image Effects/Fringe")]
     public class Fringe : MonoBehaviour
     {
         #region Public Properties

@@ -1,0 +1,39 @@
+[Log] Compile heartbeat updated: True
+[Log] Compile heartbeat updated: False
+[Log] Compile heartbeat updated: True
+[Warning] Assets\Scripts\Physics\Vessels\Vessel.cs(33,40): warning CS0414: The field 'Vessel.accelerationWeight' is assigned but its value is never used
+[Error] Microsoft (R) Visual C# Compiler version 3.5.0-dev-20359-01 (8da8ba0c)
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+error CS2001: Source file 'C:\Users\Admin\Documents\Decel\Assets\Editor\UnityLogExporter.cs' could not be found.
+error CS2001: Source file 'C:\Users\Admin\Documents\Decel\Assets\Editor\UnityCompileHeartbeat.cs' could not be found.
+
+[Log] Compile heartbeat updated: False
+[Log] Compile heartbeat updated: True
+[Error] Assets\Editor\CodexUnityBridge.cs(328,19): error CS0103: The name 'RequestScriptCompilationOptions' does not exist in the current context
+
+[Error] Assets\Editor\CodexUnityBridge.cs(329,19): error CS0103: The name 'RequestScriptCompilationOptions' does not exist in the current context
+
+[Exception] DirectoryNotFoundException: Could not find a part of the path "C:\Users\Admin\Documents\Decel\Tools\unity_logs\compile_status.json".
+System.IO.FileStream..ctor (System.String path, System.IO.FileMode mode, System.IO.FileAccess access, System.IO.FileShare share, System.Int32 bufferSize, System.Boolean anonymous, System.IO.FileOptions options) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+System.IO.FileStream..ctor (System.String path, System.IO.FileMode mode, System.IO.FileAccess access, System.IO.FileShare share, System.Int32 bufferSize, System.IO.FileOptions options, System.String msgPath, System.Boolean bFromProxy, System.Boolean useLongPath, System.Boolean checkHost) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+(wrapper remoting-invoke-with-check) System.IO.FileStream..ctor(string,System.IO.FileMode,System.IO.FileAccess,System.IO.FileShare,int,System.IO.FileOptions,string,bool,bool,bool)
+System.IO.StreamWriter.CreateFile (System.String path, System.Boolean append, System.Boolean checkHost) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+System.IO.StreamWriter..ctor (System.String path, System.Boolean append, System.Text.Encoding encoding, System.Int32 bufferSize, System.Boolean checkHost) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+System.IO.StreamWriter..ctor (System.String path, System.Boolean append, System.Text.Encoding encoding, System.Int32 bufferSize) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+System.IO.StreamWriter..ctor (System.String path, System.Boolean append, System.Text.Encoding encoding) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+(wrapper remoting-invoke-with-check) System.IO.StreamWriter..ctor(string,bool,System.Text.Encoding)
+System.IO.File.WriteAllText (System.String path, System.String contents, System.Text.Encoding encoding) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+System.IO.File.WriteAllText (System.String path, System.String contents) (at <695d1cc93cca45069c528c15c9fdd749>:0)
+UnityCompileHeartbeat.WriteStatus (System.Boolean success, System.String message) (at Assets/Editor/UnityCompileHeartbeat.cs:53)
+UnityCompileHeartbeat.OnAssemblyFinished (System.String assemblyPath, UnityEditor.Compilation.CompilerMessage[] messages) (at Assets/Editor/UnityCompileHeartbeat.cs:41)
+UnityEditor.Compilation.CompilationPipeline+<>c.<SubscribeToEvents>b__23_3 (UnityEditor.Scripting.ScriptCompilation.ScriptAssembly assembly, UnityEditor.Compilation.CompilerMessage[] messages, UnityEditor.Scripting.ScriptCompilation.EditorScriptCompilationOptions editorScriptCompilationSettings) (at <25578071f6e44201aac745680e5c8dfc>:0)
+UnityEditor.Scripting.ScriptCompilation.EditorCompilationInterface:TickCompilationPipeline(EditorScriptCompilationOptions, BuildTargetGroup, BuildTarget, String[])
+
+[Log] Compile heartbeat updated: True
+[Error] Assets\Editor\CodexUnityBridge.cs(328,19): error CS0103: The name 'RequestScriptCompilationOptions' does not exist in the current context
+
+[Error] Assets\Editor\CodexUnityBridge.cs(329,19): error CS0103: The name 'RequestScriptCompilationOptions' does not exist in the current context
+
+[Log] Compile heartbeat updated: True
+[Log] Compile heartbeat updated: True

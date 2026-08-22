@@ -13,8 +13,20 @@ namespace Decel
         [SerializeField] private int minDistance = 2;
         [SerializeField] private int maxDistance = 10000;
         [SerializeField] private float exponent = 1;
-        [SerializeField] private float morphSpeed = 2f;
         [SerializeField] private bool updateCollider;
+
+        [Header("Procedural Terrain Noise")]
+        [SerializeField] private int noiseSeed = 1337;
+        [SerializeField] private FastNoiseLite.NoiseType noiseType = FastNoiseLite.NoiseType.OpenSimplex2;
+        [SerializeField] private FastNoiseLite.RotationType3D noiseRotation = FastNoiseLite.RotationType3D.None;
+        [SerializeField] private FastNoiseLite.FractalType fractalType = FastNoiseLite.FractalType.FBm;
+        [SerializeField, Min(1)] private int fractalOctaves = 3;
+        [SerializeField, Min(0.01f)] private float fractalLacunarity = 2f;
+        [SerializeField] private float fractalGain = 0.5f;
+        [SerializeField] private float fractalWeightedStrength;
+        [SerializeField, Min(0f)] private float fractalPingPongStrength = 2f;
+        [SerializeField, Min(0.00001f)] private float noiseFrequency = 0.005f;
+        [SerializeField, Min(0f)] private float noiseAmplitude = 0.05f;
 
         [SerializeField] private double[] thresholdsSquared;
         private List<Triangle> faces, trianglesToSplit = new List<Triangle>(), trianglesToMerge = new List<Triangle>();
@@ -22,7 +34,7 @@ namespace Decel
         private NativeArray<Vector3> vertices, normals;
         private int vertexCapacity, triangleCapacity, vertexCount, indexCount;
         private List<Vector3> vertexPool = new List<Vector3>();
-        private List<float> vertexHighHeights = new List<float>(), vertexLowHeights = new List<float>(), vertexMorphs = new List<float>();
+        private List<float> vertexHeights = new List<float>();
         private Dictionary<Vector3, int> allVertices = new Dictionary<Vector3, int>();
         private HashSet<int> activeVertices = new HashSet<int>();
         private Mesh mesh;
@@ -39,18 +51,27 @@ namespace Decel
             mesh.indexFormat = IndexFormat.UInt32;
             meshCollider = GetComponent<MeshCollider>();
 
-            noise = new FastNoiseLite();
-            noise.SetNoiseType(FastNoiseLite.NoiseType.OpenSimplex2);
-            noise.SetFractalType(FastNoiseLite.FractalType.FBm);
-            noise.SetFractalLacunarity(2);
-            noise.SetFractalOctaves(3);
-            noise.SetFractalGain(0.5f);
-            noise.SetFrequency(0.05f);
+            noise = new FastNoiseLite(noiseSeed);
+            ApplyNoiseSettings();
 
             CreateThresholds();
             CreateCubeSphere();
             GetMeshData();
             CreateMesh();
+        }
+
+        private void ApplyNoiseSettings()
+        {
+            noise.SetSeed(noiseSeed);
+            noise.SetNoiseType(noiseType);
+            noise.SetRotationType3D(noiseRotation);
+            noise.SetFractalType(fractalType);
+            noise.SetFractalOctaves(fractalOctaves);
+            noise.SetFractalLacunarity(fractalLacunarity);
+            noise.SetFractalGain(fractalGain);
+            noise.SetFractalWeightedStrength(fractalWeightedStrength);
+            noise.SetFractalPingPongStrength(fractalPingPongStrength);
+            noise.SetFrequency(noiseFrequency);
         }
 
         [ContextMenu("Create Thresholds")]
@@ -104,10 +125,6 @@ namespace Decel
 
             if (meshUpdateTask != null && !meshUpdateTask.IsCompleted)
             {
-                foreach (int i in activeVertices)
-                {
-                    vertexMorphs[i] = Mathf.MoveTowards(vertexMorphs[i], 1f, morphSpeed * Time.deltaTime);
-                }
                 return;
             }
 
@@ -149,7 +166,7 @@ namespace Decel
 
                 foreach (Triangle triangle in trianglesToSplit)
                 {
-                    int midIndex = GetLongestEdgeMidpoint(triangle.v1, triangle.v2, triangle.v3, out _, out _, out _);
+                    int midIndex = GetLongestEdgeMidpoint(triangle.v1, triangle.v2, triangle.v3, out _, out _);
                     if (midIndex != -1 && activeVertices.Contains(midIndex))
                     {
                         SplitFace(triangle);
@@ -209,8 +226,7 @@ namespace Decel
 
             for (int i = 0; i < vertexCount; i++)
             {
-                float height = Mathf.Lerp(vertexLowHeights[i], vertexHighHeights[i], vertexMorphs[i]);
-                vertices[i] = vertexPool[i] * height;
+                vertices[i] = vertexPool[i] * vertexHeights[i];
                 normals[i] = vertexPool[i];
             }
 
@@ -249,12 +265,7 @@ namespace Decel
             }
         }
 
-        private float GetHeight(int index)
-        {
-            return Mathf.Lerp(vertexLowHeights[index], vertexHighHeights[index], vertexMorphs[index]);
-        }
-
-        private int CreateVertex(Vector3 position, float lowHeight = float.NaN)
+        private int CreateVertex(Vector3 position)
         {
             if (allVertices.TryGetValue(position, out int index))
             {
@@ -264,15 +275,11 @@ namespace Decel
             index = vertexPool.Count;
             vertexPool.Add(position);
             allVertices[position] = index;
-            float high = Height(position * radius);
-            float low = float.IsNaN(lowHeight) ? high : lowHeight;
-            vertexLowHeights.Add(low);
-            vertexHighHeights.Add(high);
-            vertexMorphs.Add(float.IsNaN(lowHeight) ? 1f : 0f);
+            vertexHeights.Add(Height(position * radius));
             return index;
         }
 
-        private int GetLongestEdgeMidpoint(int v1, int v2, int v3, out Vector3 midpoint, out int edge, out float lowHeight)
+        private int GetLongestEdgeMidpoint(int v1, int v2, int v3, out Vector3 midpoint, out int edge)
         {
             Vector3 a = vertexPool[v1];
             Vector3 b = vertexPool[v2];
@@ -285,19 +292,16 @@ namespace Decel
             if (edge1 >= edge2 && edge1 >= edge3)
             {
                 midpoint = ((a + b) * 0.5f).normalized;
-                lowHeight = (GetHeight(v1) + GetHeight(v2)) * 0.5f;
                 edge = 1;
             }
             else if (edge2 >= edge1 && edge2 >= edge3)
             {
                 midpoint = ((b + c) * 0.5f).normalized;
-                lowHeight = (GetHeight(v2) + GetHeight(v3)) * 0.5f;
                 edge = 2;
             }
             else
             {
                 midpoint = ((c + a) * 0.5f).normalized;
-                lowHeight = (GetHeight(v3) + GetHeight(v1)) * 0.5f;
                 edge = 3;
             }
 
@@ -306,8 +310,6 @@ namespace Decel
 
         private void MergeFace(Triangle parent)
         {
-            if (parent.leftChild != null) { vertexMorphs[parent.leftChild.v3] = 0f; }
-
             parent.leftChild.active = false;
             parent.rightChild.active = false;
             parent.active = true;
@@ -328,9 +330,8 @@ namespace Decel
             Triangle leftChild, rightChild;
             Vector3 midpoint;
             int edge;
-            float lowHeight;
-            int midIndex = GetLongestEdgeMidpoint(triangle.v1, triangle.v2, triangle.v3, out midpoint, out edge, out lowHeight);
-            if (midIndex == -1) { midIndex = CreateVertex(midpoint, lowHeight); }
+            int midIndex = GetLongestEdgeMidpoint(triangle.v1, triangle.v2, triangle.v3, out midpoint, out edge);
+            if (midIndex == -1) { midIndex = CreateVertex(midpoint); }
             int nextIndex = faces.Count;
             switch (edge)
             {
@@ -362,7 +363,7 @@ namespace Decel
 
         private float Height(Vector3 vertex)
         {
-            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * 0.05f);
+            return radius * (1 + noise.GetNoise(vertex.x, vertex.y, vertex.z) * noiseAmplitude);
         }
 
         private class Triangle
