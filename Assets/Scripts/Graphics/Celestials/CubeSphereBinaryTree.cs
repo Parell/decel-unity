@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Profiling;
 using UnityEngine.Rendering;
 
 namespace Decel
@@ -243,6 +244,7 @@ namespace Decel
 
         private void CreateMesh()
         {
+            Profiler.BeginSample("CubeSphereBinaryTree.MeshUpload");
             mesh.SetVertexBufferParams(vertexCount,
                 new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
                 new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 1));
@@ -263,6 +265,7 @@ namespace Decel
                     meshCollider.sharedMesh = mesh;
                 }
             }
+            Profiler.EndSample();
         }
 
         private int CreateVertex(Vector3 position)
