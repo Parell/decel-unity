@@ -246,8 +246,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d08d71b79d949024b9e72604bbe86759, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  movementSpeed: 100
-  fastMovementSpeed: 1000
+  movementSpeed: 1000
+  fastMovementSpeed: 10000
   freeLookSensitivity: 3
   zoomSensitivity: 10
   fastZoomSensitivity: 50
@@ -302,7 +302,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1227079542}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10000}
+  m_LocalPosition: {x: 0, y: 1, z: -2145}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
@@ -326,7 +326,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1388541810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -340,7 +340,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   radius: 1000
-  maxDepth: 31
+  maxDepth: 30
   minDistance: 2
   maxDistance: 100000
   exponent: 1
@@ -420,63 +420,3 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1388541809}
   m_Mesh: {fileID: 0}
---- !u!1 &2100421782
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2100421786}
-  - component: {fileID: 2100421783}
-  m_Layer: 0
-  m_Name: GPU
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2100421783
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100421782}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 51ecd7a3a3309bc4aa3303a41faca2cb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  radius: 10000
-  maxDepth: 30
-  minDistance: 2
-  maxDistance: 100000
-  exponent: 1
-  gridResolution: 2
-  terrainMaterial: {fileID: 0}
-  morphDuration: 0.25
-  lodHysteresis: 0.15
-  debugSeamConstraints: 0
-  noiseSeed: 1337
-  noiseFrequency: 10
-  noiseAmplitude: 0.1
-  frustumCulling: 1
-  horizonCulling: 1
-  horizonClearance: 0.01
-  horizonCullingShader: {fileID: 7200000, guid: 0e6f5c7042056e340a43cdf37f42dea0, type: 3}
---- !u!4 &2100421786
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2100421782}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_RootOrder: 3
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

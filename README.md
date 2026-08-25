@@ -10,6 +10,8 @@
 - GPU base cloud layers, using image billboards
 ---
 ### Simulator
+- add Continuous Dynamic Like prediction to main body position so that it does not miss bodies on frame sweep. The resulting system is essentially a event-driven CCD layer on top of Unity, with PhysX handling ordinary-speed dynamics and a solver taking over when the discrete timestep stops being physically useful.
+- test relitivistic movement and corrections.
 - remove keplerian functions use pure computation for AI and editor
 - without downloading burst/jobs implement SIMD and parallel computation for main simulation
 - display trajectories with the predictionManager use a editor tool for design of planets
@@ -44,3 +46,161 @@
   - Either you rush the boss or kill your way around for maximum score
 
 - Get codex to trigger complilation reliably
+
+
+
+using UnityEngine;
+
+public class PlanetCollisionPatch : MonoBehaviour
+{
+    public Transform planet;
+    public Rigidbody target;
+
+    public float planetRadius = 1000f;
+    public float terrainHeight = 20f;
+
+    public int resolution = 16;
+    public float patchSize = 50f;
+
+    public float rebuildDistance = 5f;
+
+    private MeshCollider meshCollider;
+    private Mesh mesh;
+
+    private Vector3 lastBuildPosition;
+
+    void Awake()
+    {
+        mesh = new Mesh();
+        mesh.name = "Planet Collision Patch";
+
+        meshCollider = gameObject.AddComponent<MeshCollider>();
+        meshCollider.sharedMesh = mesh;
+    }
+
+    void FixedUpdate()
+    {
+        if (!target)
+            return;
+
+        if (Vector3.Distance(
+                target.position,
+                lastBuildPosition) > rebuildDistance)
+        {
+            BuildPatch();
+            lastBuildPosition = target.position;
+        }
+    }
+
+    void BuildPatch()
+    {
+        Vector3 planetCenter = planet.position;
+
+        // Direction from planet center toward rigidbody
+        Vector3 up =
+            (target.position - planetCenter).normalized;
+
+        // Build tangent axes
+        Vector3 tangent =
+            Vector3.Cross(up, Vector3.up);
+
+        // Avoid degeneracy near poles
+        if (tangent.sqrMagnitude < 0.001f)
+            tangent = Vector3.Cross(up, Vector3.right);
+
+        tangent.Normalize();
+
+        Vector3 bitangent =
+            Vector3.Cross(up, tangent).normalized;
+
+        int vertsPerSide = resolution + 1;
+
+        Vector3[] vertices =
+            new Vector3[vertsPerSide * vertsPerSide];
+
+        int[] triangles =
+            new int[resolution * resolution * 6];
+
+        // Point directly underneath rigidbody
+        Vector3 surfaceCenter =
+            planetCenter + up * planetRadius;
+
+        for (int y = 0; y <= resolution; y++)
+        {
+            for (int x = 0; x <= resolution; x++)
+            {
+                float fx =
+                    ((float)x / resolution - 0.5f) * patchSize;
+
+                float fy =
+                    ((float)y / resolution - 0.5f) * patchSize;
+
+                // Start with tangent-plane position
+                Vector3 sample =
+                    surfaceCenter +
+                    tangent * fx +
+                    bitangent * fy;
+
+                // Project back onto sphere
+                Vector3 direction =
+                    (sample - planetCenter).normalized;
+
+                float height =
+                    GetTerrainHeight(direction);
+
+                Vector3 worldVertex =
+                    planetCenter +
+                    direction * (planetRadius + height);
+
+                // Mesh vertices are local to patch object
+                vertices[y * vertsPerSide + x] =
+                    transform.InverseTransformPoint(worldVertex);
+            }
+        }
+
+        int tri = 0;
+
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                int i =
+                    y * vertsPerSide + x;
+
+                triangles[tri++] = i;
+                triangles[tri++] = i + vertsPerSide;
+                triangles[tri++] = i + 1;
+
+                triangles[tri++] = i + 1;
+                triangles[tri++] = i + vertsPerSide;
+                triangles[tri++] = i + vertsPerSide + 1;
+            }
+        }
+
+        // Remove collider while modifying mesh
+        meshCollider.sharedMesh = null;
+
+        mesh.Clear();
+        mesh.vertices = vertices;
+        mesh.triangles = triangles;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        meshCollider.sharedMesh = mesh;
+    }
+
+    float GetTerrainHeight(Vector3 direction)
+    {
+        // Replace this with the same terrain function
+        // your GPU planet uses.
+
+        float scale = 3f;
+
+        Vector3 p = direction * scale;
+
+        float noise =
+            Mathf.PerlinNoise(p.x + p.z, p.y + p.z);
+
+        return (noise - 0.5f) * 2f * terrainHeight;
+    }
+}
