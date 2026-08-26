@@ -237,7 +237,7 @@ namespace Decel
                     batchMatrices[i] = matrices[sortOrder[offset + i]];
                 }
 
-                Graphics.DrawMeshInstanced(
+                global::UnityEngine.Graphics.DrawMeshInstanced(
                     mesh,
                     submeshIndex: 0,
                     cloudMaterial,

@@ -1,0 +1,68 @@
+#pragma kernel ClearVisibility
+#pragma kernel MarkVisible
+#pragma kernel CompactVisible
+
+struct Patch { float4 faceLevel; float4 uvBounds; float4 offsetScale; float4 centerRadius; };
+StructuredBuffer<Patch> _InputPatches;
+AppendStructuredBuffer<Patch> _VisiblePatches;
+RWStructuredBuffer<uint> _VisibilityFlags;
+uint _PatchCount;
+float3 _CameraPositionOnPlanet;
+float4 _CameraParams;
+float4x4 _ViewProjection;
+float _PlanetRadius;
+float _MaxHeight;
+
+bool FrustumVisible(float3 p, float r)
+{
+    // Test the sphere against all six planes. The previous NDC-radius estimate
+    // was not valid for perspective matrices and popped patches at screen edges.
+    float4 left = _ViewProjection[3] + _ViewProjection[0];
+    float4 right = _ViewProjection[3] - _ViewProjection[0];
+    float4 bottom = _ViewProjection[3] + _ViewProjection[1];
+    float4 top = _ViewProjection[3] - _ViewProjection[1];
+    float4 nearPlane = _ViewProjection[3] + _ViewProjection[2];
+    float4 farPlane = _ViewProjection[3] - _ViewProjection[2];
+    float4 planes[6] = { left, right, bottom, top, nearPlane, farPlane };
+    [unroll] for (int i = 0; i < 6; i++)
+    {
+        float3 normal = planes[i].xyz;
+        float distance = dot(normal, p) + planes[i].w;
+        if (distance < -r * length(normal)) return false;
+    }
+    return true;
+}
+
+bool HorizonVisible(float3 center, float angularRadius)
+{
+    float d = length(_CameraPositionOnPlanet);
+    // Use the lowest possible terrain radius. This is deliberately conservative:
+    // a high mountain must not vanish just because the base sphere is beyond the
+    // mathematical horizon.
+    if (d <= max(1.0, _PlanetRadius - _MaxHeight)) return true;
+    float horizon = acos(saturate(max(1.0, _PlanetRadius - _MaxHeight) / d));
+    float viewAngle = acos(saturate(dot(normalize(_CameraPositionOnPlanet), normalize(center))));
+    return viewAngle <= horizon + angularRadius;
+}
+
+[numthreads(64,1,1)] void ClearVisibility(uint id : SV_DispatchThreadID)
+{
+    if (id >= _PatchCount) return;
+    _VisibilityFlags[id] = 0;
+}
+
+[numthreads(64,1,1)] void MarkVisible(uint id : SV_DispatchThreadID)
+{
+    if (id >= _PatchCount) return;
+    Patch p = _InputPatches[id];
+    float3 center = p.centerRadius.xyz;
+    float patchAngular = asin(saturate((p.centerRadius.w + _MaxHeight) / max(_PlanetRadius - _MaxHeight, 1)));
+    if (FrustumVisible(center, p.centerRadius.w + _MaxHeight) && HorizonVisible(center, patchAngular))
+        _VisibilityFlags[id] = 1;
+}
+
+[numthreads(64,1,1)] void CompactVisible(uint id : SV_DispatchThreadID)
+{
+    if (id >= _PatchCount || _VisibilityFlags[id] == 0) return;
+    _VisiblePatches.Append(_InputPatches[id]);
+}

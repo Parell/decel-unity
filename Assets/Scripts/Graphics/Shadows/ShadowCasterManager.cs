@@ -308,7 +308,7 @@ namespace Decel
             {
                 var proxy = proxies[i];
                 if (proxy.mesh == null) { continue; }
-                Graphics.DrawMesh(proxy.mesh, proxy.localToWorld, drawMaterial, proxy.layer, silhouetteCamera, 0);
+                global::UnityEngine.Graphics.DrawMesh(proxy.mesh, proxy.localToWorld, drawMaterial, proxy.layer, silhouetteCamera, 0);
             }
 
             silhouetteCamera.Render();
