@@ -11,6 +11,7 @@ Shader "Decel/Planet/Terrain"
         Tags { "Queue"="Geometry" "RenderType"="Opaque" }
         Pass
         {
+            Cull Off
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex vert
@@ -18,11 +19,15 @@ Shader "Decel/Planet/Terrain"
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
             #include "../Shadows/EclipseReceiver.cginc"
-            struct Patch { float4 faceLevel; float4 uvBounds; float4 offsetScale; float4 centerRadius; };
+            struct Patch { float4 faceLevel; float4 uvBounds; float4 previousUvBounds; float4 centerRadius; };
             StructuredBuffer<Patch> _Patches;
             sampler2D _MainTex;
             float3 _CameraRelativePlanetCenter; float3 _CameraPositionOnPlanet; float3 _PlanetWorldPosition; float4x4 _PlanetObjectToWorld;
-            float _PlanetRadius; float _MaxHeight; float _Scale; float4 _NoiseParams; fixed4 _Color;
+            float _PlanetRadius; float _MaxHeight; float _Scale; float _LodTime; float4 _NoiseParams; fixed4 _Color;
+            static const float GRID_RESOLUTION = 10.0;
+            // Extend well below the largest possible height discontinuity between
+            // neighboring patches so cracks remain hidden during LOD transitions.
+            static const float SKIRT_DEPTH = 0.03;
             struct appdata { float3 vertex : POSITION; uint instance : SV_InstanceID; };
             struct v2f { float4 pos : SV_POSITION; float3 normal : TEXCOORD0; float3 worldPos : TEXCOORD1; float2 uv : TEXCOORD2; };
             float3 FacePoint(int face, float2 uv)
@@ -74,27 +79,35 @@ Shader "Decel/Planet/Terrain"
             v2f vert(appdata v)
             {
                 Patch patch = _Patches[v.instance];
+                bool skirt = v.vertex.z > 0.5;
+                bool skirtBottom = v.vertex.z > 4.5;
                 float2 uv = lerp(patch.uvBounds.xy, patch.uvBounds.zw, v.vertex.xy);
-                float3 n = normalize(FacePoint((int)patch.faceLevel.x, uv));
-                float viewDistance = length(n * _PlanetRadius + _CameraRelativePlanetCenter);
-                float detailFade = saturate(_PlanetRadius / max(viewDistance, _PlanetRadius));
-                float h = (TerrainNoise(n, detailFade) - 0.5) * _MaxHeight * _NoiseParams.w;
-                float3 local = n * (_PlanetRadius + h);
-                // Edge morphing keeps neighboring LOD rings coincident. The coarser grid is the reference.
-                // Do not morph the outer edge of a cube face: each face has a different UV
-                // tangent there, and quantizing both sides independently creates a visible
-                // crease even though their boundary positions are identical.
-                float level = patch.faceLevel.y; float2 edge = min(v.vertex.xy, 1 - v.vertex.xy);
-                float2 faceUvEdge = min(uv, 1 - uv);
-                float atFaceBoundary = 1.0 - step(0.00001, min(faceUvEdge.x, faceUvEdge.y));
-                float morph = saturate((0.08 - min(edge.x, edge.y)) / 0.08)
-                    * saturate(level / 2) * (1.0 - atFaceBoundary);
-                float2 coarseUv = floor(uv * exp2(level - 1) * 32 + 0.5) / (exp2(level - 1) * 32);
-                local = lerp(local, normalize(FacePoint((int)patch.faceLevel.x, coarseUv)) * (_PlanetRadius + h), morph);
+                float3 currentN = normalize(FacePoint((int)patch.faceLevel.x, uv));
+                float currentDistance = length(currentN * _PlanetRadius + _CameraRelativePlanetCenter);
+                float currentFade = saturate(_PlanetRadius / max(currentDistance, _PlanetRadius));
+                float currentH = (TerrainNoise(currentN, currentFade) - 0.5) * _MaxHeight * _NoiseParams.w;
+                float skirtDepth = _PlanetRadius * SKIRT_DEPTH;
+                float3 currentLocal = currentN * (_PlanetRadius + currentH - (skirt && skirtBottom ? skirtDepth : 0.0));
+                float3 local = currentLocal;
+                float transition = saturate((_LodTime - patch.faceLevel.w) / 0.25);
+                // Settled patches are overwhelmingly common. Avoid a second
+                // direction transform, distance and five noise octaves for them.
+                [branch] if (transition < 1.0)
+                {
+                    float previousGrid = exp2(patch.faceLevel.z) * GRID_RESOLUTION;
+                    float2 previousUv = floor(uv * previousGrid + 0.5) / previousGrid;
+                    float3 previousN = normalize(FacePoint((int)patch.faceLevel.x, previousUv));
+                    float previousDistance = length(previousN * _PlanetRadius + _CameraRelativePlanetCenter);
+                    float previousFade = saturate(_PlanetRadius / max(previousDistance, _PlanetRadius));
+                    float previousH = (TerrainNoise(previousN, previousFade) - 0.5) * _MaxHeight * _NoiseParams.w;
+                    float3 previousLocal = previousN *
+                        (_PlanetRadius + previousH - (skirt && skirtBottom ? skirtDepth : 0.0));
+                    local = lerp(previousLocal, currentLocal, transition);
+                }
                 v2f o;
                 float3 worldPosition = mul(_PlanetObjectToWorld, float4(local, 1)).xyz;
                 o.pos = mul(UNITY_MATRIX_VP, float4(worldPosition, 1));
-                o.normal = normalize(mul((float3x3)_PlanetObjectToWorld, n));
+                o.normal = normalize(mul((float3x3)_PlanetObjectToWorld, currentN));
                 o.worldPos = worldPosition;
                 o.uv = uv;
                 return o;
