@@ -135,12 +135,21 @@ namespace Decel.Graphics.Planet
             public Vector4 directionOnPlanet;
         }
 
-        private const int GridResolution = 11;
+        // Eight quads per side retains the existing patch/LOD topology while
+        // reducing every visible instance from 280 to 192 triangles (31%).
+        // This is especially valuable because each vertex evaluates procedural
+        // terrain noise before the GPU reaches the present fence.
+        private const int GridResolution = 9;
         private const int PatchStride = 64;
         private const int PatchKeyResolution = 1 << 12;
         private const int MaxCachedPatchGeometry = 16384;
         private const float LodTransitionDuration = 0.25f;
-        private const int LodTraversalBudgetMicroseconds = 1000;
+        // A 1 ms slice leaves high-detail traversals visibly stale for seconds.
+        // Three milliseconds remains bounded while completing a Max LOD 10
+        // rebuild quickly enough for its transition to hide topology changes.
+        private const int LodTraversalBudgetMicroseconds = 3000;
+        private const float LodRebuildDistanceRadiusFraction = 0.005f;
+        private const float LodRebuildProjectionChange = 0.01f;
         private const float LargeProjectionChange = 0.1f;
         private const int CullingCameraStride = 128;
         private static readonly ProfilerMarker CullingMarker = new ProfilerMarker("PlanetRenderer.Culling");
@@ -183,11 +192,19 @@ namespace Decel.Graphics.Planet
         [Range(0, 12)][SerializeField] private int maxLod = 8;
         [Range(0.1f, 100f)][SerializeField] private float screenSpaceError = 0.18f;
         [SerializeField] private bool drawInEditMode;
+        [SerializeField] private bool freezeCameraStateUpdates;
 
         [Header("Culling")]
         [SerializeField] private float cullingPadding = 0f;
         [SerializeField] private float horizonPadding = 0f;
         [Range(0f, 0.5f)][SerializeField] private float lodHysteresis = 0.15f;
+
+        [Header("Rendering")]
+        // Terrain illumination and eclipse shadows are handled by PlanetTerrain's
+        // custom pass. Avoid submitting this very high-instance draw into Unity's
+        // shadow maps unless the planet must cast conventional light shadows.
+        [SerializeField] private bool castUnityShadows;
+        [SerializeField] private bool receiveUnityShadows;
 
         private List<Patch> leaves = new List<Patch>(4096);
         // Kept in lockstep with leaves for CPU-side topology/history lookups.
@@ -334,6 +351,9 @@ namespace Decel.Graphics.Planet
         private void RenderForCamera(Camera camera)
         {
             if ((!Application.isPlaying && !drawInEditMode) || rendering || camera == null) return;
+            // Scene, preview, and editor cameras must not render the terrain.
+            // Use the Game view to validate the last prepared Game-camera state.
+            if (camera.cameraType != CameraType.Game) return;
             if ((camera.cullingMask & (1 << gameObject.layer)) == 0) return;
             rendering = true;
             try { RenderPlanet(camera); }
@@ -350,7 +370,11 @@ namespace Decel.Graphics.Planet
             Vector3 cameraPosition = camera.transform.position;
             Vector3 cameraOnPlanet = cameraPosition - planetPosition;
             Vector3 relativeCenter = planetPosition - cameraPosition;
-            bool prepare = !Application.isPlaying || preparedFrame != Time.frameCount;
+            // Only Game cameras may advance LOD/culling state. Scene cameras reuse
+            // the last Game-camera result so editor navigation cannot start or
+            // consume a terrain traversal.
+            bool prepare = !freezeCameraStateUpdates &&
+                (!Application.isPlaying || preparedFrame != Time.frameCount);
             if (prepare)
             {
                 using (CullingMarker.Auto())
@@ -363,6 +387,9 @@ namespace Decel.Graphics.Planet
                         GetDecisionCameras(camera);
                         UpdateLodCameras(decisionCameras, planetPosition);
                     }
+                    // Scene cameras are preview observers only. Without an enabled
+                    // Game camera there is no authoritative LOD/culling viewpoint.
+                    if (decisionCameras.Count == 0) return;
                     bool patchDataChanged;
                     using (LodTraversalMarker.Auto())
                         patchDataChanged = UpdateLodTraversal(planetPosition);
@@ -457,7 +484,8 @@ namespace Decel.Graphics.Planet
                 var drawBounds = new Bounds(planetPosition,
                     Vector3.one * (2f * (ActiveRenderRadius() + ActiveRenderMaxHeight())));
                 global::UnityEngine.Graphics.DrawMeshInstancedIndirect(gridMesh, 0, runtimeMaterial, drawBounds, argsBuffer,
-                    0, null, UnityEngine.Rendering.ShadowCastingMode.On, true, gameObject.layer, camera);
+                    0, null, castUnityShadows ? UnityEngine.Rendering.ShadowCastingMode.On :
+                    UnityEngine.Rendering.ShadowCastingMode.Off, receiveUnityShadows, gameObject.layer, camera);
             }
         }
 
@@ -481,8 +509,6 @@ namespace Decel.Graphics.Planet
                 if (candidate != null && candidate.enabled && candidate.cameraType == CameraType.Game)
                     decisionCameras.Add(candidate);
             }
-            if (decisionCameras.Count == 0 && observerCamera != null)
-                decisionCameras.Add(observerCamera);
         }
 
         private void UpdateLodCameras(List<Camera> cameras, Vector3 planetPosition)
@@ -505,27 +531,44 @@ namespace Decel.Graphics.Planet
             {
                 LodCameraData camera = lodCameras[i];
                 LodCameraState cached = cachedLodCameras[i];
-                if (cached.instanceId != decisionCameras[i].GetInstanceID() ||
-                    cached.position != camera.position || cached.projectionScale != camera.projectionScale)
+                if (cached.instanceId != decisionCameras[i].GetInstanceID())
+                    return false;
+
+                // The LOD hysteresis already makes tiny camera changes unable to
+                // alter most split decisions. Treat them as the same snapshot so
+                // a high-LOD traversal is not continuously restarted/replayed.
+                float movementThreshold = Mathf.Max(1f, radius * LodRebuildDistanceRadiusFraction);
+                if ((cached.position - camera.position).sqrMagnitude >=
+                    movementThreshold * movementThreshold)
+                    return false;
+                float projectionDenominator = Mathf.Max(1f, Mathf.Abs(cached.projectionScale));
+                if (Mathf.Abs(camera.projectionScale - cached.projectionScale) / projectionDenominator >=
+                    LodRebuildProjectionChange)
                     return false;
             }
             return true;
         }
 
-        private bool LodSnapshotMatchesTraversal(Vector3 planetPosition)
+        private bool LodTraversalConfigurationMatchesCurrent()
         {
-            if (!traversalActive || traversalPlanetPosition != planetPosition ||
+            // Planet translation is motion, not a LOD configuration change. It is
+            // covered by the per-frame teleport check below so smooth motion can
+            // be coalesced just like smooth camera movement.
+            if (!traversalActive ||
                 traversalRadius != radius || traversalMaxHeight != maxHeight ||
                 traversalMaxLod != maxLod || traversalScreenSpaceError != screenSpaceError ||
-                traversalLodHysteresis != lodHysteresis || traversalCameras.Count != lodCameras.Count)
+                traversalLodHysteresis != lodHysteresis)
                 return false;
+            return true;
+        }
 
+        private bool LodTraversalCameraSetMatchesCurrent()
+        {
+            if (!traversalActive || traversalCameras.Count != lodCameras.Count)
+                return false;
             for (int i = 0; i < lodCameras.Count; i++)
             {
-                LodCameraData camera = lodCameras[i];
-                if (traversalCameraIds[i] != decisionCameras[i].GetInstanceID() ||
-                    traversalCameras[i].position != camera.position ||
-                    traversalCameras[i].projectionScale != camera.projectionScale)
+                if (traversalCameraIds[i] != decisionCameras[i].GetInstanceID())
                     return false;
             }
             return true;
@@ -533,30 +576,43 @@ namespace Decel.Graphics.Planet
 
         private bool HasImmediateLodInvalidation(Vector3 planetPosition)
         {
-            if (!lodStateInitialized) return true;
-            if (cachedLodRadius != radius || cachedLodMaxHeight != maxHeight ||
-                cachedMaxLod != maxLod || cachedScreenSpaceError != screenSpaceError ||
-                cachedLodHysteresis != lodHysteresis || cachedLodCameras.Count != lodCameras.Count)
+            if (!observedLodStateInitialized || observedLodCameras.Count != lodCameras.Count)
                 return true;
 
             float teleportDistance = Mathf.Max(1f, Mathf.Max(radius * 0.1f, maxHeight * 4f));
-            if ((cachedLodPlanetPosition - planetPosition).sqrMagnitude > teleportDistance * teleportDistance)
+            if ((observedLodPlanetPosition - planetPosition).sqrMagnitude > teleportDistance * teleportDistance)
                 return true;
 
             for (int i = 0; i < lodCameras.Count; i++)
             {
                 LodCameraData camera = lodCameras[i];
-                LodCameraState cached = cachedLodCameras[i];
-                if (cached.instanceId != decisionCameras[i].GetInstanceID())
+                LodCameraState observed = observedLodCameras[i];
+                if (observed.instanceId != decisionCameras[i].GetInstanceID())
                     return true;
-                if ((cached.position - camera.position).sqrMagnitude > teleportDistance * teleportDistance)
+                if ((observed.position - camera.position).sqrMagnitude > teleportDistance * teleportDistance)
                     return true;
-                float projectionDenominator = Mathf.Max(1f, Mathf.Abs(cached.projectionScale));
-                if (Mathf.Abs(camera.projectionScale - cached.projectionScale) /
+                float projectionDenominator = Mathf.Max(1f, Mathf.Abs(observed.projectionScale));
+                if (Mathf.Abs(camera.projectionScale - observed.projectionScale) /
                     projectionDenominator >= LargeProjectionChange)
                     return true;
             }
             return false;
+        }
+
+        private void CacheObservedLodState(Vector3 planetPosition)
+        {
+            observedLodPlanetPosition = planetPosition;
+            observedLodCameras.Clear();
+            for (int i = 0; i < lodCameras.Count; i++)
+            {
+                observedLodCameras.Add(new LodCameraState
+                {
+                    instanceId = decisionCameras[i].GetInstanceID(),
+                    position = lodCameras[i].position,
+                    projectionScale = lodCameras[i].projectionScale
+                });
+            }
+            observedLodStateInitialized = true;
         }
 
         private void UploadCullingCameras()
@@ -631,21 +687,43 @@ namespace Decel.Graphics.Planet
 
         private bool UpdateLodTraversal(Vector3 planetPosition)
         {
-            bool matchesTraversal = LodSnapshotMatchesTraversal(planetPosition);
-            if (traversalActive && !matchesTraversal)
+            // The active traversal owns an immutable camera/configuration snapshot.
+            // Ordinary motion only updates lodCameras, which is the coalesced newest
+            // pending state; it must not invalidate work already in progress.
+            bool hardInvalidation = HasImmediateLodInvalidation(planetPosition);
+            bool activeSnapshotInvalid = traversalActive &&
+                (!LodTraversalConfigurationMatchesCurrent() ||
+                 !LodTraversalCameraSetMatchesCurrent() || hardInvalidation);
+            if (activeSnapshotInvalid)
             {
                 using (LodTraversalCancelMarker.Auto())
                     CancelLodTraversal();
                 StartLodTraversal(planetPosition);
             }
-            else if (!traversalActive && (!LodSnapshotMatchesCommitted(planetPosition) ||
-                HasImmediateLodInvalidation(planetPosition)))
+            else if (!traversalActive && !LodSnapshotMatchesCommitted(planetPosition))
             {
                 StartLodTraversal(planetPosition);
             }
 
-            if (!traversalActive) return false;
-            return ProcessLodTraversalJob();
+            long traversalStartTimestamp = Stopwatch.GetTimestamp();
+            long traversalBudgetTicks = Math.Max(1L,
+                (Stopwatch.Frequency * (long)LodTraversalBudgetMicroseconds) / 1000000L);
+            bool patchDataChanged = traversalActive &&
+                ProcessLodTraversalJob(traversalStartTimestamp, traversalBudgetTicks);
+
+            // A traversal may have completed against an older camera state. Commit
+            // that complete topology first, then retain only the newest state for
+            // the next traversal. Starting here avoids replaying intermediate
+            // camera snapshots that arrived while the job was running.
+            if (!traversalActive && !LodSnapshotMatchesCommitted(planetPosition))
+            {
+                StartLodTraversal(planetPosition);
+                if (Stopwatch.GetTimestamp() - traversalStartTimestamp < traversalBudgetTicks)
+                    patchDataChanged |= ProcessLodTraversalJob(traversalStartTimestamp, traversalBudgetTicks);
+            }
+
+            CacheObservedLodState(planetPosition);
+            return patchDataChanged;
         }
 
         private void StartLodTraversal(Vector3 planetPosition)
@@ -744,12 +822,9 @@ namespace Decel.Graphics.Planet
             candidateRegionHistory.Clear();
         }
 
-        private bool ProcessLodTraversalJob()
+        private bool ProcessLodTraversalJob(long startTimestamp, long budgetTicks)
         {
             int version = activeTraversalVersion;
-            long startTimestamp = Stopwatch.GetTimestamp();
-            long budgetTicks = Math.Max(1L,
-                (Stopwatch.Frequency * (long)LodTraversalBudgetMicroseconds) / 1000000L);
             using (LodTraversalWorkMarker.Auto())
             {
                 while (traversalCount > 0 && Stopwatch.GetTimestamp() - startTimestamp < budgetTicks)
@@ -1107,16 +1182,29 @@ namespace Decel.Graphics.Planet
 
         private Mesh BuildGridMesh()
         {
-            var mesh = new Mesh { name = "Planet 33x33 Reusable Grid" };
+            var mesh = new Mesh { name = "Planet Reusable Grid" };
             int baseVertexCount = GridResolution * GridResolution;
-            int skirtVertexCount = (GridResolution - 1) * 4 * 4;
+            // Reuse the perimeter vertices of the main grid as the upper skirt
+            // edge. The old mesh duplicated both top and bottom edge vertices,
+            // making the vertex shader evaluate the same procedural terrain
+            // noise twice at every skirt-top position. Only the lower edge needs
+            // unique vertices.
+            int skirtVertexCount = GridResolution * 4;
             var vertices = new Vector3[baseVertexCount + skirtVertexCount];
             var uv = new Vector2[vertices.Length];
             int mainIndexCount = (GridResolution - 1) * (GridResolution - 1) * 6;
             int skirtIndexCount = (GridResolution - 1) * 4 * 6;
             int[] indices = new int[mainIndexCount + skirtIndexCount];
             for (int y = 0; y < GridResolution; y++) for (int x = 0; x < GridResolution; x++)
-            { int i = y * GridResolution + x; uv[i] = new Vector2((float)x / (GridResolution - 1), (float)y / (GridResolution - 1)); vertices[i] = new Vector3(uv[i].x, uv[i].y, 0f); }
+            {
+                int i = y * GridResolution + x;
+                uv[i] = new Vector2((float)x / (GridResolution - 1), (float)y / (GridResolution - 1));
+                bool perimeter = x == 0 || x == GridResolution - 1 || y == 0 || y == GridResolution - 1;
+                // The shader only offsets vertices marked as skirt bottoms. A
+                // nonzero edge marker therefore lets these vertices serve both
+                // their main-grid and skirt-top indices at no visual cost.
+                vertices[i] = new Vector3(uv[i].x, uv[i].y, perimeter ? 1f : 0f);
+            }
             int k = 0;
             for (int y = 0; y < GridResolution - 1; y++) for (int x = 0; x < GridResolution - 1; x++)
             // Unity treats clockwise triangles as front-facing. Reverse the grid
@@ -1125,16 +1213,37 @@ namespace Decel.Graphics.Planet
             int vertex = baseVertexCount;
             for (int edge = 0; edge < 4; edge++)
             {
+                for (int point = 0; point < GridResolution; point++)
+                {
+                    Vector2 edgeUv = EdgeUv(edge, point, GridResolution - 1);
+                    vertices[vertex] = new Vector3(edgeUv.x, edgeUv.y, edge + 5f);
+                    uv[vertex++] = edgeUv;
+                }
                 for (int segment = 0; segment < GridResolution - 1; segment++)
                 {
-                    Vector2 a = EdgeUv(edge, segment, GridResolution - 1);
-                    Vector2 b = EdgeUv(edge, segment + 1, GridResolution - 1);
-                    int topA = vertex++; int bottomA = vertex++;
-                    int topB = vertex++; int bottomB = vertex++;
-                    vertices[topA] = new Vector3(a.x, a.y, edge + 1f); uv[topA] = a;
-                    vertices[bottomA] = new Vector3(a.x, a.y, edge + 5f); uv[bottomA] = a;
-                    vertices[topB] = new Vector3(b.x, b.y, edge + 1f); uv[topB] = b;
-                    vertices[bottomB] = new Vector3(b.x, b.y, edge + 5f); uv[bottomB] = b;
+                    int topA;
+                    int topB;
+                    switch (edge)
+                    {
+                        case 0:
+                            topA = segment;
+                            topB = segment + 1;
+                            break;
+                        case 1:
+                            topA = segment * GridResolution + GridResolution - 1;
+                            topB = (segment + 1) * GridResolution + GridResolution - 1;
+                            break;
+                        case 2:
+                            topA = (GridResolution - 1) * GridResolution + GridResolution - 1 - segment;
+                            topB = (GridResolution - 1) * GridResolution + GridResolution - 2 - segment;
+                            break;
+                        default:
+                            topA = (GridResolution - 1 - segment) * GridResolution;
+                            topB = (GridResolution - 2 - segment) * GridResolution;
+                            break;
+                    }
+                    int bottomA = baseVertexCount + edge * GridResolution + segment;
+                    int bottomB = bottomA + 1;
                     indices[k++] = topA; indices[k++] = topB; indices[k++] = bottomA;
                     indices[k++] = topB; indices[k++] = bottomB; indices[k++] = bottomA;
                 }

@@ -49,16 +49,32 @@ inline float DecelSampleEclipse(
 inline float DecelSurfaceLight(float3 worldPosition, float3 worldNormal, float positionScale)
 {
     float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
-    float3 shadowAxis = -lightDirection;
     float directLight = saturate(dot(normalize(worldNormal), lightDirection));
+    // _ShadowCount is uniform for the entire draw. Make the common no-eclipse
+    // case an explicit early exit, so the fragment shader cannot reach shadow
+    // projection, penumbra LOD, or texture-sampling code at all.
+    [branch] if (_ShadowCount <= 0) return directLight;
+
+    float3 shadowAxis = -lightDirection;
     float3 scaledWorldPosition = worldPosition * positionScale;
 
-    float eclipse0 = (_ShadowCount >= 1) ? DecelSampleEclipse(_ShadowTexture0, _WorldToShadow0, scaledWorldPosition, _ShadowPosition0.xyz, shadowAxis, _ShadowOrthoHalf0, _ShadowTexWidth0, _ShadowAspect0, _ShadowRadius0) : 1.0;
-    float eclipse1 = (_ShadowCount >= 2) ? DecelSampleEclipse(_ShadowTexture1, _WorldToShadow1, scaledWorldPosition, _ShadowPosition1.xyz, shadowAxis, _ShadowOrthoHalf1, _ShadowTexWidth1, _ShadowAspect1, _ShadowRadius1) : 1.0;
-    float eclipse2 = (_ShadowCount >= 3) ? DecelSampleEclipse(_ShadowTexture2, _WorldToShadow2, scaledWorldPosition, _ShadowPosition2.xyz, shadowAxis, _ShadowOrthoHalf2, _ShadowTexWidth2, _ShadowAspect2, _ShadowRadius2) : 1.0;
-    float eclipse3 = (_ShadowCount >= 4) ? DecelSampleEclipse(_ShadowTexture3, _WorldToShadow3, scaledWorldPosition, _ShadowPosition3.xyz, shadowAxis, _ShadowOrthoHalf3, _ShadowTexWidth3, _ShadowAspect3, _ShadowRadius3) : 1.0;
+    float eclipse = DecelSampleEclipse(_ShadowTexture0, _WorldToShadow0, scaledWorldPosition,
+        _ShadowPosition0.xyz, shadowAxis, _ShadowOrthoHalf0, _ShadowTexWidth0,
+        _ShadowAspect0, _ShadowRadius0);
+    [branch] if (_ShadowCount >= 2)
+        eclipse *= DecelSampleEclipse(_ShadowTexture1, _WorldToShadow1, scaledWorldPosition,
+            _ShadowPosition1.xyz, shadowAxis, _ShadowOrthoHalf1, _ShadowTexWidth1,
+            _ShadowAspect1, _ShadowRadius1);
+    [branch] if (_ShadowCount >= 3)
+        eclipse *= DecelSampleEclipse(_ShadowTexture2, _WorldToShadow2, scaledWorldPosition,
+            _ShadowPosition2.xyz, shadowAxis, _ShadowOrthoHalf2, _ShadowTexWidth2,
+            _ShadowAspect2, _ShadowRadius2);
+    [branch] if (_ShadowCount >= 4)
+        eclipse *= DecelSampleEclipse(_ShadowTexture3, _WorldToShadow3, scaledWorldPosition,
+            _ShadowPosition3.xyz, shadowAxis, _ShadowOrthoHalf3, _ShadowTexWidth3,
+            _ShadowAspect3, _ShadowRadius3);
 
-    return directLight * eclipse0 * eclipse1 * eclipse2 * eclipse3;
+    return directLight * eclipse;
 }
 
 #endif

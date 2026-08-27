@@ -11,7 +11,10 @@ Shader "Decel/Planet/Terrain"
         Tags { "Queue"="Geometry" "RenderType"="Opaque" }
         Pass
         {
-            Cull Off
+            // The reusable grid is wound for the exterior of every cube face.
+            // Back-face culling prevents the GPU from transforming and shading
+            // the far side of the planet (and back-facing skirt triangles).
+            Cull Back
             HLSLPROGRAM
             #pragma target 4.5
             #pragma vertex vert
@@ -24,7 +27,9 @@ Shader "Decel/Planet/Terrain"
             sampler2D _MainTex;
             float3 _CameraRelativePlanetCenter; float3 _CameraPositionOnPlanet; float3 _PlanetWorldPosition; float4x4 _PlanetObjectToWorld;
             float _PlanetRadius; float _MaxHeight; float _Scale; float _LodTime; float _LodTransitionInvDuration; float4 _NoiseParams; fixed4 _Color;
-            static const float GRID_RESOLUTION = 10.0;
+            // Must match PlanetRenderer.GridResolution - 1. This keeps the
+            // transition snap aligned with the reusable grid's quad spacing.
+            static const float GRID_RESOLUTION = 8.0;
             // Extend well below the largest possible height discontinuity between
             // neighboring patches so cracks remain hidden during LOD transitions.
             static const float SKIRT_DEPTH = 0.03;
@@ -61,18 +66,30 @@ Shader "Decel/Planet/Terrain"
             {
                 float3 p = normal * _NoiseParams.x;
                 float amplitude = 0.5;
-                float total = 0.0;
-                float weight = 0.0;
-                float frequency = 1.0;
                 float gain = saturate(_NoiseParams.z);
                 float lacunarity = max(1.5, _NoiseParams.y);
-                [unroll] for (int octave = 0; octave < 5; octave++)
+
+                // The base shape is always needed. The remaining three octaves
+                // are fully faded out on distant terrain, so do not evaluate
+                // their eight-corner value-noise samples in that case.
+                float total = ValueNoise(p) * amplitude;
+                float weight = amplitude;
+                float frequency = lacunarity;
+                amplitude *= gain;
+                total += ValueNoise(p * frequency) * amplitude;
+                weight += amplitude;
+                frequency *= lacunarity;
+                amplitude *= gain;
+
+                [branch] if (detailFade > 0.001)
                 {
-                    float octaveFade = octave < 2 ? 1.0 : detailFade;
-                    total += ValueNoise(p * frequency) * amplitude * octaveFade;
-                    weight += amplitude * octaveFade;
-                    frequency *= lacunarity;
-                    amplitude *= gain;
+                    [unroll] for (int octave = 0; octave < 3; octave++)
+                    {
+                        total += ValueNoise(p * frequency) * amplitude * detailFade;
+                        weight += amplitude * detailFade;
+                        frequency *= lacunarity;
+                        amplitude *= gain;
+                    }
                 }
                 return total / max(weight, 0.001);
             }
