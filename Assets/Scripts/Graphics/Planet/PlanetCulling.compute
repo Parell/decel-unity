@@ -1,43 +1,44 @@
-#pragma kernel MarkFirstCameraVisible
-#pragma kernel MarkVisible
-#pragma kernel CompactVisible
-#pragma kernel CullAndCompactFirstCamera
+#pragma kernel CullVisible
 
 struct Patch { float4 faceLevel; float4 uvBounds; float4 previousUvBounds; float4 centerRadius; };
 StructuredBuffer<Patch> _InputPatches;
 AppendStructuredBuffer<Patch> _VisiblePatches;
-RWStructuredBuffer<uint> _VisibilityFlags;
+struct CullingCamera
+{
+    float4 frustumPlane0;
+    float4 frustumPlane1;
+    float4 frustumPlane2;
+    float4 frustumPlane3;
+    float4 frustumPlane4;
+    float4 frustumPlane5;
+    // x/y = cosine/sine of the horizon angle, z = camera is outside the horizon sphere.
+    float4 horizonData;
+    float4 directionOnPlanet;
+};
+StructuredBuffer<CullingCamera> _CullingCameras;
 uint _PatchCount;
+uint _CameraCount;
 float _PlanetRadius;
 float _MaxHeight;
 float _CullingPadding;
-float4 _FrustumPlane0;
-float4 _FrustumPlane1;
-float4 _FrustumPlane2;
-float4 _FrustumPlane3;
-float4 _FrustumPlane4;
-float4 _FrustumPlane5;
-// x/y = cosine/sine of the horizon angle, z = camera is outside the horizon sphere.
-float4 _HorizonData;
 // x/y = cosine/sine of the user-specified horizon padding.
 float4 _HorizonPaddingSinCos;
-float3 _CameraDirectionOnPlanet;
 
-bool FrustumVisible(float3 p, float r)
+bool FrustumVisible(CullingCamera camera, float3 p, float r)
 {
     // Planes are normalized once on the CPU for the current camera. This avoids
     // six vector lengths in every culling thread.
-    return dot(_FrustumPlane0.xyz, p) + _FrustumPlane0.w >= -r &&
-        dot(_FrustumPlane1.xyz, p) + _FrustumPlane1.w >= -r &&
-        dot(_FrustumPlane2.xyz, p) + _FrustumPlane2.w >= -r &&
-        dot(_FrustumPlane3.xyz, p) + _FrustumPlane3.w >= -r &&
-        dot(_FrustumPlane4.xyz, p) + _FrustumPlane4.w >= -r &&
-        dot(_FrustumPlane5.xyz, p) + _FrustumPlane5.w >= -r;
+    return dot(camera.frustumPlane0.xyz, p) + camera.frustumPlane0.w >= -r &&
+        dot(camera.frustumPlane1.xyz, p) + camera.frustumPlane1.w >= -r &&
+        dot(camera.frustumPlane2.xyz, p) + camera.frustumPlane2.w >= -r &&
+        dot(camera.frustumPlane3.xyz, p) + camera.frustumPlane3.w >= -r &&
+        dot(camera.frustumPlane4.xyz, p) + camera.frustumPlane4.w >= -r &&
+        dot(camera.frustumPlane5.xyz, p) + camera.frustumPlane5.w >= -r;
 }
 
-bool HorizonVisible(float3 center, float cullingRadius)
+bool HorizonVisible(CullingCamera camera, float3 center, float cullingRadius)
 {
-    if (_HorizonData.z == 0) return true;
+    if (camera.horizonData.z == 0) return true;
     float horizonRadius = max(_PlanetRadius - _MaxHeight, 1);
     // Derive sin/cos(2 * asin(chord / 2R)) directly. The camera-side horizon
     // angle and padding are precomputed once per dispatch on the CPU.
@@ -46,44 +47,23 @@ bool HorizonVisible(float3 center, float cullingRadius)
     float patchSin = 2.0 * chordHalf * sqrt(saturate(1.0 - chordHalf * chordHalf));
     float angularCos = patchCos * _HorizonPaddingSinCos.x - patchSin * _HorizonPaddingSinCos.y;
     float angularSin = patchSin * _HorizonPaddingSinCos.x + patchCos * _HorizonPaddingSinCos.y;
-    float visibleDot = _HorizonData.x * angularCos - _HorizonData.y * angularSin;
-    return dot(_CameraDirectionOnPlanet, center / _PlanetRadius) >= visibleDot;
+    float visibleDot = camera.horizonData.x * angularCos - camera.horizonData.y * angularSin;
+    return dot(camera.directionOnPlanet.xyz, center / _PlanetRadius) >= visibleDot;
 }
 
-[numthreads(64,1,1)] void MarkVisible(uint id : SV_DispatchThreadID)
+[numthreads(64,1,1)] void CullVisible(uint id : SV_DispatchThreadID)
 {
     if (id >= _PatchCount) return;
     Patch p = _InputPatches[id];
     float3 center = p.centerRadius.xyz;
     float cullingRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
-    if (FrustumVisible(center, cullingRadius) && HorizonVisible(center, cullingRadius))
-        _VisibilityFlags[id] = 1;
-}
-
-// The first decision camera initializes the flags and culls in one dispatch.
-[numthreads(64,1,1)] void MarkFirstCameraVisible(uint id : SV_DispatchThreadID)
-{
-    if (id >= _PatchCount) return;
-    Patch p = _InputPatches[id];
-    float3 center = p.centerRadius.xyz;
-    float cullingRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
-    _VisibilityFlags[id] = FrustumVisible(center, cullingRadius) && HorizonVisible(center, cullingRadius) ? 1 : 0;
-}
-
-// The usual single-camera case can write visible patches directly, avoiding the
-// visibility-flags write and the separate full-buffer compaction dispatch.
-[numthreads(64,1,1)] void CullAndCompactFirstCamera(uint id : SV_DispatchThreadID)
-{
-    if (id >= _PatchCount) return;
-    Patch p = _InputPatches[id];
-    float3 center = p.centerRadius.xyz;
-    float cullingRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
-    if (FrustumVisible(center, cullingRadius) && HorizonVisible(center, cullingRadius))
-        _VisiblePatches.Append(p);
-}
-
-[numthreads(64,1,1)] void CompactVisible(uint id : SV_DispatchThreadID)
-{
-    if (id >= _PatchCount || _VisibilityFlags[id] == 0) return;
-    _VisiblePatches.Append(_InputPatches[id]);
+    [loop] for (uint cameraIndex = 0; cameraIndex < _CameraCount; cameraIndex++)
+    {
+        CullingCamera camera = _CullingCameras[cameraIndex];
+        if (FrustumVisible(camera, center, cullingRadius) && HorizonVisible(camera, center, cullingRadius))
+        {
+            _VisiblePatches.Append(p);
+            return;
+        }
+    }
 }

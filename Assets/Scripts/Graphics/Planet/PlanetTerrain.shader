@@ -23,7 +23,7 @@ Shader "Decel/Planet/Terrain"
             StructuredBuffer<Patch> _Patches;
             sampler2D _MainTex;
             float3 _CameraRelativePlanetCenter; float3 _CameraPositionOnPlanet; float3 _PlanetWorldPosition; float4x4 _PlanetObjectToWorld;
-            float _PlanetRadius; float _MaxHeight; float _Scale; float _LodTime; float4 _NoiseParams; fixed4 _Color;
+            float _PlanetRadius; float _MaxHeight; float _Scale; float _LodTime; float _LodTransitionInvDuration; float4 _NoiseParams; fixed4 _Color;
             static const float GRID_RESOLUTION = 10.0;
             // Extend well below the largest possible height discontinuity between
             // neighboring patches so cracks remain hidden during LOD transitions.
@@ -89,7 +89,7 @@ Shader "Decel/Planet/Terrain"
                 float skirtDepth = _PlanetRadius * SKIRT_DEPTH;
                 float3 currentLocal = currentN * (_PlanetRadius + currentH - (skirt && skirtBottom ? skirtDepth : 0.0));
                 float3 local = currentLocal;
-                float transition = saturate((_LodTime - patch.faceLevel.w) / 0.25);
+                float transition = saturate((_LodTime - patch.faceLevel.w) * _LodTransitionInvDuration);
                 // Settled patches are overwhelmingly common. Avoid a second
                 // direction transform, distance and five noise octaves for them.
                 [branch] if (transition < 1.0)

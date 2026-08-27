@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace Decel.Graphics.Planet
@@ -34,6 +36,13 @@ namespace Decel.Graphics.Planet
             public Vector4 previousUvBounds;
             public float previousLevel;
             public float transitionStart;
+        }
+
+        private struct PatchRegionHistory
+        {
+            public Vector4 previousUvBounds;
+            public Vector4 currentUvBounds;
+            public float sourceLevel;
         }
 
         private struct LodCameraData
@@ -102,11 +111,48 @@ namespace Decel.Graphics.Planet
             public Matrix4x4 viewProjection;
         }
 
+        private struct PatchGeometry
+        {
+            public Vector3 centerDirection;
+            public float normalizedRadius;
+        }
+
+        private struct TraversalNode
+        {
+            public PatchKey key;
+            public int level;
+        }
+
+        private struct GpuCullingCamera
+        {
+            public Vector4 frustumPlane0;
+            public Vector4 frustumPlane1;
+            public Vector4 frustumPlane2;
+            public Vector4 frustumPlane3;
+            public Vector4 frustumPlane4;
+            public Vector4 frustumPlane5;
+            public Vector4 horizonData;
+            public Vector4 directionOnPlanet;
+        }
+
         private const int GridResolution = 11;
         private const int PatchStride = 64;
         private const int PatchKeyResolution = 1 << 12;
-        private const int MaxCachedPatchRadii = 16384;
+        private const int MaxCachedPatchGeometry = 16384;
         private const float LodTransitionDuration = 0.25f;
+        private const int LodTraversalBudgetMicroseconds = 1000;
+        private const float LargeProjectionChange = 0.1f;
+        private const int CullingCameraStride = 128;
+        private static readonly ProfilerMarker CullingMarker = new ProfilerMarker("PlanetRenderer.Culling");
+        private static readonly ProfilerMarker CameraCollectionMarker = new ProfilerMarker("PlanetRenderer.CameraCollection");
+        private static readonly ProfilerMarker LodTraversalMarker = new ProfilerMarker("PlanetRenderer.LodTraversalHistory");
+        private static readonly ProfilerMarker LodTraversalWorkMarker = new ProfilerMarker("PlanetRenderer.LodTraversal.Work");
+        private static readonly ProfilerMarker LodTraversalCancelMarker = new ProfilerMarker("PlanetRenderer.LodTraversal.CancelRestart");
+        private static readonly ProfilerMarker LodTopologyCommitMarker = new ProfilerMarker("PlanetRenderer.LodTopologyCommit");
+        private static readonly ProfilerMarker PatchUploadMarker = new ProfilerMarker("PlanetRenderer.PatchUpload");
+        private static readonly ProfilerMarker CullingUploadMarker = new ProfilerMarker("PlanetRenderer.CullingUpload");
+        private static readonly ProfilerMarker ComputeDispatchMarker = new ProfilerMarker("PlanetRenderer.ComputeDispatch");
+        private static readonly ProfilerMarker DrawSubmissionMarker = new ProfilerMarker("PlanetRenderer.DrawSubmission");
         private static readonly int PatchBufferId = Shader.PropertyToID("_Patches");
         private static readonly int PatchCountId = Shader.PropertyToID("_PatchCount");
         private static readonly int CameraRelativeId = Shader.PropertyToID("_CameraRelativePlanetCenter");
@@ -114,20 +160,14 @@ namespace Decel.Graphics.Planet
         private static readonly int PlanetRadiusId = Shader.PropertyToID("_PlanetRadius");
         private static readonly int MaxHeightId = Shader.PropertyToID("_MaxHeight");
         private static readonly int CullingPaddingId = Shader.PropertyToID("_CullingPadding");
-        private static readonly int FrustumPlane0Id = Shader.PropertyToID("_FrustumPlane0");
-        private static readonly int FrustumPlane1Id = Shader.PropertyToID("_FrustumPlane1");
-        private static readonly int FrustumPlane2Id = Shader.PropertyToID("_FrustumPlane2");
-        private static readonly int FrustumPlane3Id = Shader.PropertyToID("_FrustumPlane3");
-        private static readonly int FrustumPlane4Id = Shader.PropertyToID("_FrustumPlane4");
-        private static readonly int FrustumPlane5Id = Shader.PropertyToID("_FrustumPlane5");
-        private static readonly int HorizonDataId = Shader.PropertyToID("_HorizonData");
         private static readonly int HorizonPaddingSinCosId = Shader.PropertyToID("_HorizonPaddingSinCos");
-        private static readonly int CameraDirectionOnPlanetId = Shader.PropertyToID("_CameraDirectionOnPlanet");
+        private static readonly int CullingCamerasId = Shader.PropertyToID("_CullingCameras");
+        private static readonly int CameraCountId = Shader.PropertyToID("_CameraCount");
         private static readonly int NoiseParamsId = Shader.PropertyToID("_NoiseParams");
         private static readonly int PlanetObjectToWorldId = Shader.PropertyToID("_PlanetObjectToWorld");
         private static readonly int PlanetWorldPositionId = Shader.PropertyToID("_PlanetWorldPosition");
-        private static readonly int VisibilityFlagsId = Shader.PropertyToID("_VisibilityFlags");
         private static readonly int LodTimeId = Shader.PropertyToID("_LodTime");
+        private static readonly int LodTransitionInvDurationId = Shader.PropertyToID("_LodTransitionInvDuration");
 
         [Header("Assets")]
         [SerializeField] private ComputeShader cullingShader;
@@ -149,19 +189,36 @@ namespace Decel.Graphics.Planet
         [SerializeField] private float horizonPadding = 0f;
         [Range(0f, 0.5f)][SerializeField] private float lodHysteresis = 0.15f;
 
-        private readonly List<Patch> leaves = new List<Patch>(4096);
+        private List<Patch> leaves = new List<Patch>(4096);
         // Kept in lockstep with leaves for CPU-side topology/history lookups.
         // The GPU patch layout stays unchanged.
-        private readonly List<PatchKey> leafKeys = new List<PatchKey>(4096);
+        private List<PatchKey> leafKeys = new List<PatchKey>(4096);
+        private List<Patch> candidateLeaves = new List<Patch>(4096);
+        private List<PatchKey> candidateLeafKeys = new List<PatchKey>(4096);
         private readonly List<Camera> decisionCameras = new List<Camera>(4);
         private readonly List<LodCameraData> lodCameras = new List<LodCameraData>(4);
+        private readonly List<LodCameraData> traversalCameras = new List<LodCameraData>(4);
         private readonly List<LodCameraState> cachedLodCameras = new List<LodCameraState>(4);
+        private readonly List<LodCameraState> observedLodCameras = new List<LodCameraState>(4);
         private readonly List<CullingCameraState> cachedCullingCameras = new List<CullingCameraState>(4);
         private Camera[] allCameras = new Camera[4];
-        private Vector3 lodPlanetPosition;
-        private float lodSplitThreshold;
-        private float existingLeafSplitThresholdInverse;
-        private float newLeafSplitThresholdInverse;
+        private GpuCullingCamera[] gpuCullingCameras = new GpuCullingCamera[4];
+        private int[] traversalCameraIds = new int[4];
+        private TraversalNode[] traversalStack = new TraversalNode[128];
+        private int traversalCount;
+        private int traversalVersion;
+        private int activeTraversalVersion;
+        private bool traversalActive;
+        private Vector3 traversalPlanetPosition;
+        private float traversalRadius;
+        private float traversalMaxHeight;
+        private int traversalMaxLod;
+        private float traversalScreenSpaceError;
+        private float traversalLodHysteresis;
+        private float traversalSplitThreshold;
+        private float traversalExistingLeafSplitThresholdInverse;
+        private float traversalNewLeafSplitThresholdInverse;
+        private float traversalSnapshotTime;
         private float lodTransitionTime;
         private bool lodStateInitialized;
         private Vector3 cachedLodPlanetPosition;
@@ -170,28 +227,35 @@ namespace Decel.Graphics.Planet
         private int cachedMaxLod;
         private float cachedScreenSpaceError;
         private float cachedLodHysteresis;
+        private Vector3 observedLodPlanetPosition;
+        private bool observedLodStateInitialized;
+        private float renderRadius;
+        private float renderMaxHeight;
+        private bool renderStateInitialized;
         private bool cullingStateInitialized;
         private Vector3 cachedCullingPlanetPosition;
         private float cachedCullingRadius;
         private float cachedCullingMaxHeight;
         private float cachedCullingPadding;
         private float cachedHorizonPadding;
-        // Rebuilt and swapped each frame so history for distant terrain does not accumulate indefinitely.
+        // Candidate history is swapped only after a complete traversal, so
+        // stale entries from distant terrain are discarded at commit time.
         private Dictionary<PatchKey, PatchHistory> patchHistory = new Dictionary<PatchKey, PatchHistory>(4096);
         private Dictionary<PatchKey, PatchHistory> nextPatchHistory = new Dictionary<PatchKey, PatchHistory>(4096);
-        private readonly Dictionary<PatchKey, Patch> previousPatchLookup = new Dictionary<PatchKey, Patch>(4096);
-        private readonly Dictionary<PatchKey, Vector3> patchCenterDirectionCache = new Dictionary<PatchKey, Vector3>(4096);
-        private readonly Dictionary<PatchKey, float> patchRadiusCache = new Dictionary<PatchKey, float>(4096);
+        private Dictionary<PatchKey, Patch> activeLeafLookup = new Dictionary<PatchKey, Patch>(4096);
+        private Dictionary<PatchKey, Patch> candidateLeafLookup = new Dictionary<PatchKey, Patch>(4096);
+        private Dictionary<PatchKey, PatchRegionHistory> activeRegionHistory =
+            new Dictionary<PatchKey, PatchRegionHistory>(8192);
+        private Dictionary<PatchKey, PatchRegionHistory> candidateRegionHistory =
+            new Dictionary<PatchKey, PatchRegionHistory>(8192);
+        private readonly Dictionary<PatchKey, PatchGeometry> patchGeometryCache = new Dictionary<PatchKey, PatchGeometry>(4096);
         private ComputeBuffer inputBuffer;
         private ComputeBuffer visibleBuffer;
-        private ComputeBuffer visibilityFlagsBuffer;
+        private ComputeBuffer cullingCameraBuffer;
         private ComputeBuffer argsBuffer;
         private Mesh gridMesh;
         private Material runtimeMaterial;
-        private int firstCameraVisibilityKernel;
-        private int markVisibleKernel;
-        private int compactVisibleKernel;
-        private int cullAndCompactFirstCameraKernel;
+        private int cullVisibleKernel;
         private bool initialized;
         private bool rendering;
         private bool materialStateInitialized;
@@ -221,31 +285,42 @@ namespace Decel.Graphics.Planet
             initialized = false;
             patchHistory.Clear();
             nextPatchHistory.Clear();
-            previousPatchLookup.Clear();
+            activeLeafLookup.Clear();
+            candidateLeafLookup.Clear();
+            activeRegionHistory.Clear();
+            candidateRegionHistory.Clear();
             leaves.Clear();
             leafKeys.Clear();
-            patchCenterDirectionCache.Clear();
-            patchRadiusCache.Clear();
+            candidateLeaves.Clear();
+            candidateLeafKeys.Clear();
+            patchGeometryCache.Clear();
+            traversalCameras.Clear();
+            traversalCount = 0;
+            traversalActive = false;
+            traversalVersion = 0;
+            activeTraversalVersion = 0;
             preparedFrame = -1;
             materialStateInitialized = false;
             cameraMaterialStateInitialized = false;
             lodStateInitialized = false;
             cullingStateInitialized = false;
             cachedLodCameras.Clear();
+            observedLodCameras.Clear();
             cachedCullingCameras.Clear();
+            observedLodStateInitialized = false;
+            renderStateInitialized = false;
+            lodTransitionTime = 0f;
         }
 
         private void Initialize()
         {
             if (initialized || cullingShader == null || terrainShader == null) return;
-            firstCameraVisibilityKernel = cullingShader.FindKernel("MarkFirstCameraVisible");
-            markVisibleKernel = cullingShader.FindKernel("MarkVisible");
-            compactVisibleKernel = cullingShader.FindKernel("CompactVisible");
-            cullAndCompactFirstCameraKernel = cullingShader.FindKernel("CullAndCompactFirstCamera");
+            cullVisibleKernel = cullingShader.FindKernel("CullVisible");
             gridMesh = BuildGridMesh();
             runtimeMaterial = terrainMaterial != null ? new Material(terrainMaterial) : new Material(terrainShader);
             runtimeMaterial.name = "Planet Terrain (Runtime)";
             runtimeMaterial.enableInstancing = true;
+            runtimeMaterial.SetFloat(LodTransitionInvDurationId, 1f / LodTransitionDuration);
             args[0] = gridMesh.GetIndexCount(0);
             args[1] = 0;
             args[2] = gridMesh.GetIndexStart(0);
@@ -278,82 +353,89 @@ namespace Decel.Graphics.Planet
             bool prepare = !Application.isPlaying || preparedFrame != Time.frameCount;
             if (prepare)
             {
-                Matrix4x4 planetObjectToWorld = transform.localToWorldMatrix;
-                GetDecisionCameras(camera);
-                UpdateLodCameras(decisionCameras, planetPosition);
-                bool rebuildLod = NeedsLodTopologyRebuild(planetPosition);
-                if (rebuildLod)
-                    BuildVisibleLeafList();
-                EnsureBuffers(Mathf.Max(1, leaves.Count));
-                if (leaves.Count > 0)
+                using (CullingMarker.Auto())
                 {
-                    if (rebuildLod)
-                        inputBuffer.SetData(leaves);
-                    if (rebuildLod || NeedsCullingRefresh(planetPosition))
+                    Matrix4x4 planetObjectToWorld = transform.localToWorldMatrix;
+                    float frameLodTime = CurrentLodTime();
+                    lodTransitionTime = frameLodTime;
+                    using (CameraCollectionMarker.Auto())
                     {
-                        int dispatchGroups = (leaves.Count + 63) / 64;
-                        BindCullingBuffers();
-                        cullingShader.SetInt(PatchCountId, leaves.Count);
-                        cullingShader.SetFloat(PlanetRadiusId, radius);
-                        // Include the full terrain envelope in culling. This expands the
-                        // geocentric horizon by the terrain height so elevated terrain does
-                        // not pop at the horizon.
-                        cullingShader.SetFloat(MaxHeightId, maxHeight);
-                        cullingShader.SetFloat(CullingPaddingId, cullingPadding);
-                        float horizonPaddingRadians = horizonPadding * Mathf.Deg2Rad;
-                        cullingShader.SetVector(HorizonPaddingSinCosId,
-                            new Vector4(Mathf.Cos(horizonPaddingRadians), Mathf.Sin(horizonPaddingRadians), 0f, 0f));
-                        if (lodCameras.Count == 1)
+                        GetDecisionCameras(camera);
+                        UpdateLodCameras(decisionCameras, planetPosition);
+                    }
+                    bool patchDataChanged;
+                    using (LodTraversalMarker.Auto())
+                        patchDataChanged = UpdateLodTraversal(planetPosition);
+                    if (patchDataChanged)
+                    {
+                        // A radius/height commit changes the horizon envelope used
+                        // by culling. Refresh the camera snapshot after the atomic
+                        // render-state swap before uploading culling data.
+                        using (CameraCollectionMarker.Auto())
+                            UpdateLodCameras(decisionCameras, planetPosition);
+                    }
+                    patchDataChanged |= EnsureBuffers(Mathf.Max(1, leaves.Count));
+                    EnsureCullingCameraBuffer(Mathf.Max(1, lodCameras.Count));
+                    if (leaves.Count > 0)
+                    {
+                        if (patchDataChanged)
                         {
-                            visibleBuffer.SetCounterValue(0);
-                            SetCullingCameraData(lodCameras[0]);
-                            cullingShader.Dispatch(cullAndCompactFirstCameraKernel, dispatchGroups, 1, 1);
+                            using (PatchUploadMarker.Auto())
+                                inputBuffer.SetData(leaves);
                         }
-                        else
+                        if (patchDataChanged || NeedsCullingRefresh(planetPosition))
                         {
-                            for (int i = 0; i < lodCameras.Count; i++)
+                            int dispatchGroups = (leaves.Count + 63) / 64;
+                            using (CullingUploadMarker.Auto())
                             {
-                                LodCameraData decisionCamera = lodCameras[i];
-                                SetCullingCameraData(decisionCamera);
-                                // Initialize flags while culling the first camera, avoiding
-                                // a separate full clear dispatch every frame.
-                                cullingShader.Dispatch(i == 0 ? firstCameraVisibilityKernel : markVisibleKernel,
-                                    dispatchGroups, 1, 1);
+                                UploadCullingCameras();
                             }
-                            visibleBuffer.SetCounterValue(0);
-                            cullingShader.Dispatch(compactVisibleKernel, dispatchGroups, 1, 1);
+                            using (ComputeDispatchMarker.Auto())
+                            {
+                                cullingShader.SetInt(PatchCountId, leaves.Count);
+                                cullingShader.SetInt(CameraCountId, lodCameras.Count);
+                                cullingShader.SetFloat(PlanetRadiusId, ActiveRenderRadius());
+                                // Include the full terrain envelope so elevated terrain cannot pop at the horizon.
+                                cullingShader.SetFloat(MaxHeightId, ActiveRenderMaxHeight());
+                                cullingShader.SetFloat(CullingPaddingId, cullingPadding);
+                                float paddingRadians = horizonPadding * Mathf.Deg2Rad;
+                                cullingShader.SetVector(HorizonPaddingSinCosId,
+                                    new Vector4(Mathf.Cos(paddingRadians), Mathf.Sin(paddingRadians), 0f, 0f));
+                                visibleBuffer.SetCounterValue(0);
+                                cullingShader.Dispatch(cullVisibleKernel, dispatchGroups, 1, 1);
+                                ComputeBuffer.CopyCount(visibleBuffer, argsBuffer, sizeof(uint));
+                            }
+                            CacheCullingState(planetPosition);
                         }
-                        ComputeBuffer.CopyCount(visibleBuffer, argsBuffer, sizeof(uint));
-                        CacheCullingState(planetPosition);
-                    }
 
-                    if (!materialStateInitialized || materialRadius != radius)
-                    {
-                        runtimeMaterial.SetFloat(PlanetRadiusId, radius);
-                        materialRadius = radius;
+                        if (!materialStateInitialized || materialRadius != ActiveRenderRadius())
+                        {
+                            runtimeMaterial.SetFloat(PlanetRadiusId, ActiveRenderRadius());
+                            materialRadius = ActiveRenderRadius();
+                        }
+                        if (!materialStateInitialized || materialMaxHeight != ActiveRenderMaxHeight())
+                        {
+                            runtimeMaterial.SetFloat(MaxHeightId, ActiveRenderMaxHeight());
+                            materialMaxHeight = ActiveRenderMaxHeight();
+                        }
+                        if (!materialStateInitialized || materialNoiseParams != noiseParams)
+                        {
+                            runtimeMaterial.SetVector(NoiseParamsId, noiseParams);
+                            materialNoiseParams = noiseParams;
+                        }
+                        if (!materialStateInitialized || materialPlanetPosition != planetPosition)
+                        {
+                            runtimeMaterial.SetVector(PlanetWorldPositionId, planetPosition);
+                            materialPlanetPosition = planetPosition;
+                        }
+                        if (!materialStateInitialized || materialObjectToWorld != planetObjectToWorld)
+                        {
+                            runtimeMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
+                            materialObjectToWorld = planetObjectToWorld;
+                        }
+                        runtimeMaterial.SetFloat(LodTimeId, frameLodTime);
+                        materialStateInitialized = true;
                     }
-                    if (!materialStateInitialized || materialMaxHeight != maxHeight)
-                    {
-                        runtimeMaterial.SetFloat(MaxHeightId, maxHeight);
-                        materialMaxHeight = maxHeight;
-                    }
-                    if (!materialStateInitialized || materialNoiseParams != noiseParams)
-                    {
-                        runtimeMaterial.SetVector(NoiseParamsId, noiseParams);
-                        materialNoiseParams = noiseParams;
-                    }
-                    if (!materialStateInitialized || materialPlanetPosition != planetPosition)
-                    {
-                        runtimeMaterial.SetVector(PlanetWorldPositionId, planetPosition);
-                        materialPlanetPosition = planetPosition;
-                    }
-                    if (!materialStateInitialized || materialObjectToWorld != planetObjectToWorld)
-                    {
-                        runtimeMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
-                        materialObjectToWorld = planetObjectToWorld;
-                    }
-                    runtimeMaterial.SetFloat(LodTimeId, CurrentLodTime());
-                    materialStateInitialized = true;
                 }
                 preparedFrame = Application.isPlaying ? Time.frameCount : -1;
             }
@@ -370,9 +452,13 @@ namespace Decel.Graphics.Planet
                 materialCameraPositionOnPlanet = cameraOnPlanet;
             }
             cameraMaterialStateInitialized = true;
-            var drawBounds = new Bounds(planetPosition, Vector3.one * (2f * (radius + maxHeight)));
-            global::UnityEngine.Graphics.DrawMeshInstancedIndirect(gridMesh, 0, runtimeMaterial, drawBounds, argsBuffer,
-                0, null, UnityEngine.Rendering.ShadowCastingMode.On, true, gameObject.layer, camera);
+            using (DrawSubmissionMarker.Auto())
+            {
+                var drawBounds = new Bounds(planetPosition,
+                    Vector3.one * (2f * (ActiveRenderRadius() + ActiveRenderMaxHeight())));
+                global::UnityEngine.Graphics.DrawMeshInstancedIndirect(gridMesh, 0, runtimeMaterial, drawBounds, argsBuffer,
+                    0, null, UnityEngine.Rendering.ShadowCastingMode.On, true, gameObject.layer, camera);
+            }
         }
 
         private void GetDecisionCameras(Camera observerCamera)
@@ -402,19 +488,18 @@ namespace Decel.Graphics.Planet
         private void UpdateLodCameras(List<Camera> cameras, Vector3 planetPosition)
         {
             lodCameras.Clear();
-            float horizonRadius = Mathf.Max(1f, radius - maxHeight);
+            float horizonRadius = Mathf.Max(1f, ActiveRenderRadius() - ActiveRenderMaxHeight());
             for (int i = 0; i < cameras.Count; i++)
                 lodCameras.Add(new LodCameraData(cameras[i], planetPosition, horizonRadius));
         }
 
-        private bool NeedsLodTopologyRebuild(Vector3 planetPosition)
+        private bool LodSnapshotMatchesCommitted(Vector3 planetPosition)
         {
-            if (!lodStateInitialized || cachedLodPlanetPosition != planetPosition || cachedLodRadius != radius ||
-                cachedLodMaxHeight != maxHeight || cachedMaxLod != maxLod ||
-                cachedScreenSpaceError != screenSpaceError || cachedLodHysteresis != lodHysteresis ||
-                cachedCullingPadding != cullingPadding || cachedHorizonPadding != horizonPadding ||
-                cachedLodCameras.Count != lodCameras.Count)
-                return true;
+            if (!lodStateInitialized || cachedLodPlanetPosition != planetPosition ||
+                cachedLodRadius != radius || cachedLodMaxHeight != maxHeight ||
+                cachedMaxLod != maxLod || cachedScreenSpaceError != screenSpaceError ||
+                cachedLodHysteresis != lodHysteresis || cachedLodCameras.Count != lodCameras.Count)
+                return false;
 
             for (int i = 0; i < lodCameras.Count; i++)
             {
@@ -422,30 +507,79 @@ namespace Decel.Graphics.Planet
                 LodCameraState cached = cachedLodCameras[i];
                 if (cached.instanceId != decisionCameras[i].GetInstanceID() ||
                     cached.position != camera.position || cached.projectionScale != camera.projectionScale)
+                    return false;
+            }
+            return true;
+        }
+
+        private bool LodSnapshotMatchesTraversal(Vector3 planetPosition)
+        {
+            if (!traversalActive || traversalPlanetPosition != planetPosition ||
+                traversalRadius != radius || traversalMaxHeight != maxHeight ||
+                traversalMaxLod != maxLod || traversalScreenSpaceError != screenSpaceError ||
+                traversalLodHysteresis != lodHysteresis || traversalCameras.Count != lodCameras.Count)
+                return false;
+
+            for (int i = 0; i < lodCameras.Count; i++)
+            {
+                LodCameraData camera = lodCameras[i];
+                if (traversalCameraIds[i] != decisionCameras[i].GetInstanceID() ||
+                    traversalCameras[i].position != camera.position ||
+                    traversalCameras[i].projectionScale != camera.projectionScale)
+                    return false;
+            }
+            return true;
+        }
+
+        private bool HasImmediateLodInvalidation(Vector3 planetPosition)
+        {
+            if (!lodStateInitialized) return true;
+            if (cachedLodRadius != radius || cachedLodMaxHeight != maxHeight ||
+                cachedMaxLod != maxLod || cachedScreenSpaceError != screenSpaceError ||
+                cachedLodHysteresis != lodHysteresis || cachedLodCameras.Count != lodCameras.Count)
+                return true;
+
+            float teleportDistance = Mathf.Max(1f, Mathf.Max(radius * 0.1f, maxHeight * 4f));
+            if ((cachedLodPlanetPosition - planetPosition).sqrMagnitude > teleportDistance * teleportDistance)
+                return true;
+
+            for (int i = 0; i < lodCameras.Count; i++)
+            {
+                LodCameraData camera = lodCameras[i];
+                LodCameraState cached = cachedLodCameras[i];
+                if (cached.instanceId != decisionCameras[i].GetInstanceID())
+                    return true;
+                if ((cached.position - camera.position).sqrMagnitude > teleportDistance * teleportDistance)
+                    return true;
+                float projectionDenominator = Mathf.Max(1f, Mathf.Abs(cached.projectionScale));
+                if (Mathf.Abs(camera.projectionScale - cached.projectionScale) /
+                    projectionDenominator >= LargeProjectionChange)
                     return true;
             }
             return false;
         }
 
-        private void SetCullingCameraData(LodCameraData camera)
+        private void UploadCullingCameras()
         {
-            cullingShader.SetVector(FrustumPlane0Id, camera.frustumPlane0);
-            cullingShader.SetVector(FrustumPlane1Id, camera.frustumPlane1);
-            cullingShader.SetVector(FrustumPlane2Id, camera.frustumPlane2);
-            cullingShader.SetVector(FrustumPlane3Id, camera.frustumPlane3);
-            cullingShader.SetVector(FrustumPlane4Id, camera.frustumPlane4);
-            cullingShader.SetVector(FrustumPlane5Id, camera.frustumPlane5);
-
-            if (!camera.horizonEnabled)
+            for (int i = 0; i < lodCameras.Count; i++)
             {
-                cullingShader.SetVector(HorizonDataId, Vector4.zero);
-                cullingShader.SetVector(CameraDirectionOnPlanetId, Vector3.zero);
-                return;
+                LodCameraData camera = lodCameras[i];
+                gpuCullingCameras[i] = new GpuCullingCamera
+                {
+                    frustumPlane0 = camera.frustumPlane0,
+                    frustumPlane1 = camera.frustumPlane1,
+                    frustumPlane2 = camera.frustumPlane2,
+                    frustumPlane3 = camera.frustumPlane3,
+                    frustumPlane4 = camera.frustumPlane4,
+                    frustumPlane5 = camera.frustumPlane5,
+                    horizonData = camera.horizonEnabled
+                        ? new Vector4(camera.horizonCos, camera.horizonSin, 1f, 0f)
+                        : Vector4.zero,
+                    directionOnPlanet = new Vector4(camera.directionOnPlanet.x, camera.directionOnPlanet.y,
+                        camera.directionOnPlanet.z, 0f)
+                };
             }
-
-            cullingShader.SetVector(HorizonDataId,
-                new Vector4(camera.horizonCos, camera.horizonSin, 1f, 0f));
-            cullingShader.SetVector(CameraDirectionOnPlanetId, camera.directionOnPlanet);
+            cullingCameraBuffer.SetData(gpuCullingCameras, 0, 0, lodCameras.Count);
         }
 
         private static Vector4 NormalizePlane(Vector4 plane)
@@ -457,7 +591,7 @@ namespace Decel.Graphics.Planet
         private bool NeedsCullingRefresh(Vector3 planetPosition)
         {
             if (!cullingStateInitialized || cachedCullingPlanetPosition != planetPosition ||
-                cachedCullingRadius != radius || cachedCullingMaxHeight != maxHeight ||
+                cachedCullingRadius != ActiveRenderRadius() || cachedCullingMaxHeight != ActiveRenderMaxHeight() ||
                 cachedCullingPadding != cullingPadding || cachedHorizonPadding != horizonPadding ||
                 cachedCullingCameras.Count != lodCameras.Count)
                 return true;
@@ -477,8 +611,8 @@ namespace Decel.Graphics.Planet
         private void CacheCullingState(Vector3 planetPosition)
         {
             cachedCullingPlanetPosition = planetPosition;
-            cachedCullingRadius = radius;
-            cachedCullingMaxHeight = maxHeight;
+            cachedCullingRadius = ActiveRenderRadius();
+            cachedCullingMaxHeight = ActiveRenderMaxHeight();
             cachedCullingPadding = cullingPadding;
             cachedHorizonPadding = horizonPadding;
             cachedCullingCameras.Clear();
@@ -495,31 +629,263 @@ namespace Decel.Graphics.Planet
             cullingStateInitialized = true;
         }
 
-        private void BuildVisibleLeafList()
+        private bool UpdateLodTraversal(Vector3 planetPosition)
         {
-            lodPlanetPosition = transform.position;
-            lodSplitThreshold = screenSpaceError * GridResolution * 2f;
-            existingLeafSplitThresholdInverse = 1f / (lodSplitThreshold * (1f + lodHysteresis));
-            newLeafSplitThresholdInverse = 1f / (lodSplitThreshold * (1f - lodHysteresis));
-            lodTransitionTime = CurrentLodTime();
-            nextPatchHistory.Clear();
-            previousPatchLookup.Clear();
-            for (int i = 0; i < leaves.Count; i++)
+            bool matchesTraversal = LodSnapshotMatchesTraversal(planetPosition);
+            if (traversalActive && !matchesTraversal)
             {
-                Patch patch = leaves[i];
-                previousPatchLookup[leafKeys[i]] = patch;
+                using (LodTraversalCancelMarker.Auto())
+                    CancelLodTraversal();
+                StartLodTraversal(planetPosition);
             }
-            leaves.Clear();
-            leafKeys.Clear();
+            else if (!traversalActive && (!LodSnapshotMatchesCommitted(planetPosition) ||
+                HasImmediateLodInvalidation(planetPosition)))
+            {
+                StartLodTraversal(planetPosition);
+            }
+
+            if (!traversalActive) return false;
+            return ProcessLodTraversalJob();
+        }
+
+        private void StartLodTraversal(Vector3 planetPosition)
+        {
+            traversalVersion++;
+            activeTraversalVersion = traversalVersion;
+            traversalActive = true;
+            traversalPlanetPosition = planetPosition;
+            traversalRadius = radius;
+            traversalMaxHeight = maxHeight;
+            traversalMaxLod = maxLod;
+            traversalScreenSpaceError = screenSpaceError;
+            traversalLodHysteresis = lodHysteresis;
+            traversalSplitThreshold = traversalScreenSpaceError * GridResolution * 2f;
+            traversalExistingLeafSplitThresholdInverse =
+                1f / (traversalSplitThreshold * (1f + traversalLodHysteresis));
+            traversalNewLeafSplitThresholdInverse =
+                1f / (traversalSplitThreshold * (1f - traversalLodHysteresis));
+            traversalSnapshotTime = CurrentLodTime();
+
+            traversalCameras.Clear();
+            if (traversalCameraIds.Length < lodCameras.Count)
+                Array.Resize(ref traversalCameraIds, Mathf.NextPowerOfTwo(lodCameras.Count));
+            for (int i = 0; i < lodCameras.Count; i++)
+            {
+                traversalCameras.Add(lodCameras[i]);
+                traversalCameraIds[i] = decisionCameras[i].GetInstanceID();
+            }
+
+            // Give the renderer a valid coarse topology on the first frame. It
+            // remains the committed source while the first detailed traversal
+            // is spread across subsequent frames.
+            if (!lodStateInitialized && leaves.Count == 0)
+                SeedRootTopology();
+
+            // Everything below is candidate state. The active topology and its
+            // lookup tables remain renderable until this job reaches the commit.
+            candidateLeaves.Clear();
+            candidateLeafKeys.Clear();
+            nextPatchHistory.Clear();
+            candidateLeafLookup.Clear();
+            candidateRegionHistory.Clear();
+            traversalCount = 0;
+            for (int face = 5; face >= 0; face--)
+                PushTraversal(new TraversalNode
+                {
+                    key = new PatchKey { face = face, x = 0, y = 0, size = PatchKeyResolution },
+                    level = 0
+                });
+        }
+
+        private void SeedRootTopology()
+        {
+            float now = CurrentLodTime();
             for (int face = 0; face < 6; face++)
             {
-                Subdivide(face, Vector2.zero, 1f, 0,
-                    new PatchKey { face = face, x = 0, y = 0, size = PatchKeyResolution });
+                PatchKey key = new PatchKey { face = face, x = 0, y = 0, size = PatchKeyResolution };
+                PatchGeometry geometry = GetPatchGeometry(key, Vector2.zero, 1f);
+                Vector4 bounds = new Vector4(0f, 0f, 1f, 1f);
+                Patch patch = new Patch
+                {
+                    faceLevel = new Vector4(face, 0f, 0f, now),
+                    uvBounds = bounds,
+                    previousUvBounds = bounds,
+                    centerRadius = new Vector4(geometry.centerDirection.x * traversalRadius,
+                        geometry.centerDirection.y * traversalRadius,
+                        geometry.centerDirection.z * traversalRadius,
+                        geometry.normalizedRadius * traversalRadius)
+                };
+                leaves.Add(patch);
+                leafKeys.Add(key);
+                activeLeafLookup[key] = patch;
+                patchHistory[key] = new PatchHistory
+                {
+                    previousUvBounds = bounds,
+                    previousLevel = 0f,
+                    transitionStart = now
+                };
+                AddRegionHistory(activeRegionHistory, key, bounds, bounds, 0f);
             }
-            Dictionary<PatchKey, PatchHistory> oldHistory = patchHistory;
-            patchHistory = nextPatchHistory;
-            nextPatchHistory = oldHistory;
+            renderRadius = traversalRadius;
+            renderMaxHeight = traversalMaxHeight;
+            renderStateInitialized = true;
+        }
+
+        private void CancelLodTraversal()
+        {
+            traversalVersion++;
+            activeTraversalVersion = traversalVersion;
+            traversalActive = false;
+            traversalCount = 0;
+            candidateLeaves.Clear();
+            candidateLeafKeys.Clear();
+            nextPatchHistory.Clear();
+            candidateLeafLookup.Clear();
+            candidateRegionHistory.Clear();
+        }
+
+        private bool ProcessLodTraversalJob()
+        {
+            int version = activeTraversalVersion;
+            long startTimestamp = Stopwatch.GetTimestamp();
+            long budgetTicks = Math.Max(1L,
+                (Stopwatch.Frequency * (long)LodTraversalBudgetMicroseconds) / 1000000L);
+            using (LodTraversalWorkMarker.Auto())
+            {
+                while (traversalCount > 0 && Stopwatch.GetTimestamp() - startTimestamp < budgetTicks)
+                    ProcessTraversalNode();
+            }
+
+            if (version != activeTraversalVersion || version != traversalVersion || traversalCount > 0)
+                return false;
+            return CommitLodTraversal(version);
+        }
+
+        private void ProcessTraversalNode()
+        {
+            TraversalNode node = traversalStack[--traversalCount];
+            PatchKey key = node.key;
+            float size = (float)key.size / PatchKeyResolution;
+            Vector2 min = new Vector2((float)key.x / PatchKeyResolution,
+                (float)key.y / PatchKeyResolution);
+            PatchGeometry geometry = GetPatchGeometry(key, min, size);
+            float patchSize = traversalRadius * size * 1.45f;
+            bool wasLeaf = activeLeafLookup.ContainsKey(key);
+            float splitDistanceScale = patchSize *
+                (wasLeaf ? traversalExistingLeafSplitThresholdInverse : traversalNewLeafSplitThresholdInverse);
+            Vector3 patchCenter = traversalPlanetPosition + geometry.centerDirection * traversalRadius;
+            bool split = false;
+            for (int i = 0; i < traversalCameras.Count; i++)
+            {
+                LodCameraData camera = traversalCameras[i];
+                float splitDistance = splitDistanceScale * camera.projectionScale + traversalMaxHeight;
+                Vector3 delta = camera.position - patchCenter;
+                if (delta.sqrMagnitude < splitDistance * splitDistance)
+                {
+                    split = true;
+                    break;
+                }
+            }
+            split &= node.level < traversalMaxLod;
+            if (!split)
+            {
+                AddCandidateLeaf(min, size, node.level, geometry, key);
+                return;
+            }
+
+            int half = key.size / 2;
+            int childLevel = node.level + 1;
+            PushTraversal(new TraversalNode { key = new PatchKey { face = key.face, x = key.x + half, y = key.y + half, size = half }, level = childLevel });
+            PushTraversal(new TraversalNode { key = new PatchKey { face = key.face, x = key.x, y = key.y + half, size = half }, level = childLevel });
+            PushTraversal(new TraversalNode { key = new PatchKey { face = key.face, x = key.x + half, y = key.y, size = half }, level = childLevel });
+            PushTraversal(new TraversalNode { key = new PatchKey { face = key.face, x = key.x, y = key.y, size = half }, level = childLevel });
+        }
+
+        private bool CommitLodTraversal(int version)
+        {
+            if (!traversalActive || version != activeTraversalVersion || version != traversalVersion)
+                return false;
+
+            bool topologyChanged = leafKeys.Count != candidateLeafKeys.Count;
+            if (!topologyChanged)
+                for (int i = 0; i < leafKeys.Count; i++)
+                    if (!leafKeys[i].Equals(candidateLeafKeys[i])) { topologyChanged = true; break; }
+            bool geometryChanged = !lodStateInitialized || cachedLodRadius != traversalRadius ||
+                cachedLodMaxHeight != traversalMaxHeight;
+            bool patchDataChanged = topologyChanged || geometryChanged;
+
+            if (patchDataChanged)
+            {
+                using (LodTopologyCommitMarker.Auto())
+                {
+                    float commitTime = CurrentLodTime();
+                    FinalizeCandidateTransitionStarts(commitTime);
+
+                    List<Patch> oldLeaves = leaves;
+                    leaves = candidateLeaves;
+                    candidateLeaves = oldLeaves;
+                    candidateLeaves.Clear();
+                    List<PatchKey> oldLeafKeys = leafKeys;
+                    leafKeys = candidateLeafKeys;
+                    candidateLeafKeys = oldLeafKeys;
+                    candidateLeafKeys.Clear();
+
+                    Dictionary<PatchKey, PatchHistory> oldHistory = patchHistory;
+                    patchHistory = nextPatchHistory;
+                    nextPatchHistory = oldHistory;
+                    nextPatchHistory.Clear();
+                    Dictionary<PatchKey, Patch> oldLeafLookup = activeLeafLookup;
+                    activeLeafLookup = candidateLeafLookup;
+                    candidateLeafLookup = oldLeafLookup;
+                    candidateLeafLookup.Clear();
+                    Dictionary<PatchKey, PatchRegionHistory> oldRegionHistory = activeRegionHistory;
+                    activeRegionHistory = candidateRegionHistory;
+                    candidateRegionHistory = oldRegionHistory;
+                    candidateRegionHistory.Clear();
+
+                    renderRadius = traversalRadius;
+                    renderMaxHeight = traversalMaxHeight;
+                    renderStateInitialized = true;
+                    lodTransitionTime = commitTime;
+                }
+            }
+            else
+            {
+                candidateLeaves.Clear();
+                candidateLeafKeys.Clear();
+                nextPatchHistory.Clear();
+                candidateLeafLookup.Clear();
+                candidateRegionHistory.Clear();
+            }
+
             CacheLodState();
+            traversalActive = false;
+            traversalCount = 0;
+            return patchDataChanged;
+        }
+
+        private void FinalizeCandidateTransitionStarts(float commitTime)
+        {
+            for (int i = 0; i < candidateLeafKeys.Count; i++)
+            {
+                PatchKey key = candidateLeafKeys[i];
+                PatchHistory history = nextPatchHistory[key];
+                if (history.transitionStart < 0f)
+                {
+                    history.transitionStart = commitTime;
+                    nextPatchHistory[key] = history;
+                    Patch patch = candidateLeaves[i];
+                    patch.faceLevel.w = commitTime;
+                    candidateLeaves[i] = patch;
+                }
+            }
+        }
+
+        private void PushTraversal(TraversalNode node)
+        {
+            if (traversalCount == traversalStack.Length)
+                Array.Resize(ref traversalStack, traversalStack.Length * 2);
+            traversalStack[traversalCount++] = node;
         }
 
         private static float CurrentLodTime()
@@ -527,21 +893,31 @@ namespace Decel.Graphics.Planet
             return Application.isPlaying ? Time.time : Time.realtimeSinceStartup;
         }
 
+        private float ActiveRenderRadius()
+        {
+            return renderStateInitialized ? renderRadius : radius;
+        }
+
+        private float ActiveRenderMaxHeight()
+        {
+            return renderStateInitialized ? renderMaxHeight : maxHeight;
+        }
+
         private void CacheLodState()
         {
-            cachedLodPlanetPosition = lodPlanetPosition;
-            cachedLodRadius = radius;
-            cachedLodMaxHeight = maxHeight;
-            cachedMaxLod = maxLod;
-            cachedScreenSpaceError = screenSpaceError;
-            cachedLodHysteresis = lodHysteresis;
+            cachedLodPlanetPosition = traversalPlanetPosition;
+            cachedLodRadius = traversalRadius;
+            cachedLodMaxHeight = traversalMaxHeight;
+            cachedMaxLod = traversalMaxLod;
+            cachedScreenSpaceError = traversalScreenSpaceError;
+            cachedLodHysteresis = traversalLodHysteresis;
             cachedLodCameras.Clear();
-            for (int i = 0; i < lodCameras.Count; i++)
+            for (int i = 0; i < traversalCameras.Count; i++)
             {
-                LodCameraData camera = lodCameras[i];
+                LodCameraData camera = traversalCameras[i];
                 cachedLodCameras.Add(new LodCameraState
                 {
-                    instanceId = decisionCameras[i].GetInstanceID(),
+                    instanceId = traversalCameraIds[i],
                     position = camera.position,
                     projectionScale = camera.projectionScale
                 });
@@ -549,105 +925,95 @@ namespace Decel.Graphics.Planet
             lodStateInitialized = true;
         }
 
-        private void Subdivide(int face, Vector2 min, float size, int level, PatchKey key)
-        {
-            Vector3 centerDir = GetPatchCenterDirection(key, face, min, size);
-            float patchSize = radius * size * 1.45f;
-            bool split = false;
-            bool wasLeaf = previousPatchLookup.ContainsKey(key);
-            // The hysteresis-adjusted threshold is shared by all patches in this
-            // rebuild. Its inverse is prepared once, keeping division out of the
-            // recursive LOD hot path entirely.
-            float splitDistanceScale = patchSize * (wasLeaf ? existingLeafSplitThresholdInverse : newLeafSplitThresholdInverse);
-            Vector3 patchCenter = lodPlanetPosition + centerDir * radius;
-            for (int i = 0; i < lodCameras.Count; i++)
-            {
-                LodCameraData camera = lodCameras[i];
-                // A leaf needs extra projected error before splitting, while a
-                // previously split region is retained until its error drops
-                // below the lower side of the band. This prevents a camera
-                // hovering near a boundary from changing topology every frame.
-                float splitDistance = splitDistanceScale * camera.projectionScale + maxHeight;
-                Vector3 delta = camera.position - patchCenter;
-                split |= delta.sqrMagnitude < splitDistance * splitDistance;
-                if (split) break;
-            }
-            split &= level < maxLod;
-            if (!split)
-            {
-                AddLeaf(face, min, size, level, centerDir, key);
-                return;
-            }
-            float half = size * 0.5f;
-            int halfKeySize = key.size / 2;
-            Subdivide(face, min, half, level + 1,
-                new PatchKey { face = face, x = key.x, y = key.y, size = halfKeySize });
-            Subdivide(face, min + new Vector2(half, 0f), half, level + 1,
-                new PatchKey { face = face, x = key.x + halfKeySize, y = key.y, size = halfKeySize });
-            Subdivide(face, min + new Vector2(0f, half), half, level + 1,
-                new PatchKey { face = face, x = key.x, y = key.y + halfKeySize, size = halfKeySize });
-            Subdivide(face, min + new Vector2(half, half), half, level + 1,
-                new PatchKey { face = face, x = key.x + halfKeySize, y = key.y + halfKeySize, size = halfKeySize });
-        }
-
-        private void AddLeaf(int face, Vector2 min, float size, int level, Vector3 centerDir, PatchKey key)
+        private void AddCandidateLeaf(Vector2 min, float size, int level, PatchGeometry geometry, PatchKey key)
         {
             Vector4 currentBounds = new Vector4(min.x, min.y, min.x + size, min.y + size);
-            float patchRadius;
-            if (!patchRadiusCache.TryGetValue(key, out patchRadius))
-            {
-                patchRadius = PatchRadius(face, min, size, centerDir);
-                if (patchRadiusCache.Count < MaxCachedPatchRadii)
-                    patchRadiusCache.Add(key, patchRadius);
-            }
-            patchRadius *= radius;
-            float now = lodTransitionTime;
             PatchHistory history;
+            bool geometryChanged = !lodStateInitialized || cachedLodRadius != traversalRadius ||
+                cachedLodMaxHeight != traversalMaxHeight;
             // A history entry is only reusable while this exact patch remains in
             // the leaf set. If the patch disappeared because of a split/merge,
-            // rebuild its transition from the previous frame's current geometry.
-            if (!patchHistory.TryGetValue(key, out history))
+            // rebuild its transition from the active topology's current geometry.
+            if (!patchHistory.TryGetValue(key, out history) || geometryChanged)
             {
                 history.previousUvBounds = FindPreviousPlacement(key, currentBounds, out float sourceLevel);
                 history.previousLevel = sourceLevel;
-                history.transitionStart = now;
+                // The exact start time is assigned at commit, so a traversal
+                // spanning multiple frames cannot make early leaves animate first.
+                history.transitionStart = -1f;
             }
-            else if (history.previousUvBounds == Vector4.zero)
-            {
-                history.previousUvBounds = currentBounds;
-                history.previousLevel = level;
-                history.transitionStart = now;
-            }
-            // Retain history for current leaves only. The dictionaries are swapped
-            // after the rebuild, naturally discarding stale entries.
             nextPatchHistory[key] = history;
-            leaves.Add(new Patch
+            Patch candidate = new Patch
             {
-                // w stores transition start, not progress. The shader advances it
-                // without rewriting this buffer every frame.
-                faceLevel = new Vector4(face, level, history.previousLevel, history.transitionStart),
+                faceLevel = new Vector4(key.face, level, history.previousLevel, history.transitionStart),
                 uvBounds = currentBounds,
                 previousUvBounds = history.previousUvBounds,
-                centerRadius = new Vector4(centerDir.x * radius, centerDir.y * radius, centerDir.z * radius, patchRadius)
-            });
-            leafKeys.Add(key);
+                centerRadius = new Vector4(geometry.centerDirection.x * traversalRadius,
+                    geometry.centerDirection.y * traversalRadius,
+                    geometry.centerDirection.z * traversalRadius,
+                    geometry.normalizedRadius * traversalRadius)
+            };
+            candidateLeaves.Add(candidate);
+            candidateLeafKeys.Add(key);
+            candidateLeafLookup[key] = candidate;
+            AddCandidateRegionHistory(key, history.previousUvBounds, currentBounds, history.previousLevel);
         }
 
-        private Vector3 GetPatchCenterDirection(PatchKey key, int face, Vector2 min, float size)
+        private void AddCandidateRegionHistory(PatchKey leafKey, Vector4 previousUvBounds,
+            Vector4 currentUvBounds, float sourceLevel)
         {
-            Vector3 centerDirection;
-            if (patchCenterDirectionCache.TryGetValue(key, out centerDirection))
-                return centerDirection;
-
-            centerDirection = CubeToSphere(face, min + Vector2.one * (size * 0.5f));
-            if (patchCenterDirectionCache.Count < MaxCachedPatchRadii)
-                patchCenterDirectionCache.Add(key, centerDirection);
-            return centerDirection;
+            AddRegionHistory(candidateRegionHistory, leafKey, previousUvBounds, currentUvBounds, sourceLevel);
         }
 
-        private Vector4 GetCurrentUvBounds(Patch patch)
+        private static void AddRegionHistory(Dictionary<PatchKey, PatchRegionHistory> regionHistory,
+            PatchKey leafKey, Vector4 previousUvBounds, Vector4 currentUvBounds, float sourceLevel)
         {
-            float transition = Mathf.Clamp01((lodTransitionTime - patch.faceLevel.w) / LodTransitionDuration);
+            PatchKey region = leafKey;
+            while (true)
+            {
+                PatchRegionHistory aggregate;
+                if (!regionHistory.TryGetValue(region, out aggregate))
+                {
+                    aggregate.previousUvBounds = previousUvBounds;
+                    aggregate.currentUvBounds = currentUvBounds;
+                    aggregate.sourceLevel = sourceLevel;
+                }
+                else
+                {
+                    aggregate.previousUvBounds = UnionBounds(aggregate.previousUvBounds, previousUvBounds);
+                    aggregate.currentUvBounds = UnionBounds(aggregate.currentUvBounds, currentUvBounds);
+                    aggregate.sourceLevel = Mathf.Max(aggregate.sourceLevel, sourceLevel);
+                }
+                regionHistory[region] = aggregate;
+                if (region.size >= PatchKeyResolution) break;
+                int parentSize = region.size * 2;
+                region.x = (region.x / parentSize) * parentSize;
+                region.y = (region.y / parentSize) * parentSize;
+                region.size = parentSize;
+            }
+        }
+
+        private static Vector4 UnionBounds(Vector4 a, Vector4 b)
+        {
+            return new Vector4(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y),
+                Mathf.Max(a.z, b.z), Mathf.Max(a.w, b.w));
+        }
+
+        private PatchGeometry GetPatchGeometry(PatchKey key, Vector2 min, float size)
+        {
+            PatchGeometry geometry;
+            if (patchGeometryCache.TryGetValue(key, out geometry))
+                return geometry;
+            geometry.centerDirection = CubeToSphere(key.face, min + Vector2.one * (size * 0.5f));
+            geometry.normalizedRadius = PatchRadius(key.face, min, size, geometry.centerDirection);
+            if (patchGeometryCache.Count < MaxCachedPatchGeometry)
+                patchGeometryCache.Add(key, geometry);
+            return geometry;
+        }
+
+        private Vector4 GetCurrentUvBounds(Patch patch, float time)
+        {
+            float transition = Mathf.Clamp01((time - patch.faceLevel.w) / LodTransitionDuration);
             return Vector4.Lerp(patch.previousUvBounds, patch.uvBounds, transition);
         }
 
@@ -662,7 +1028,7 @@ namespace Decel.Graphics.Planet
                 y = (y / (size * 2)) * (size * 2);
                 size *= 2;
                 PatchKey ancestor = new PatchKey { face = key.face, x = x, y = y, size = size };
-                if (previousPatchLookup.TryGetValue(ancestor, out source))
+                if (activeLeafLookup.TryGetValue(ancestor, out source))
                 {
                     return true;
                 }
@@ -671,51 +1037,23 @@ namespace Decel.Graphics.Planet
             return false;
         }
 
-        private void AccumulatePreviousDescendants(PatchKey region, ref Vector4 union,
-            ref float descendantLevel, ref bool found)
-        {
-            Patch candidate;
-            if (previousPatchLookup.TryGetValue(region, out candidate))
-            {
-                Vector4 candidateBounds = GetCurrentUvBounds(candidate);
-                if (!found) union = candidateBounds;
-                else
-                {
-                    union.x = Mathf.Min(union.x, candidateBounds.x);
-                    union.y = Mathf.Min(union.y, candidateBounds.y);
-                    union.z = Mathf.Max(union.z, candidateBounds.z);
-                    union.w = Mathf.Max(union.w, candidateBounds.w);
-                }
-                descendantLevel = candidate.faceLevel.y;
-                found = true;
-                return;
-            }
-
-            if (region.size <= 1) return;
-            int half = region.size / 2;
-            AccumulatePreviousDescendants(new PatchKey { face = region.face, x = region.x, y = region.y, size = half }, ref union, ref descendantLevel, ref found);
-            AccumulatePreviousDescendants(new PatchKey { face = region.face, x = region.x + half, y = region.y, size = half }, ref union, ref descendantLevel, ref found);
-            AccumulatePreviousDescendants(new PatchKey { face = region.face, x = region.x, y = region.y + half, size = half }, ref union, ref descendantLevel, ref found);
-            AccumulatePreviousDescendants(new PatchKey { face = region.face, x = region.x + half, y = region.y + half, size = half }, ref union, ref descendantLevel, ref found);
-        }
-
         private Vector4 FindPreviousPlacement(PatchKey key, Vector4 fallback, out float sourceLevel)
         {
             Patch source;
             if (TryGetPreviousAncestor(key, out source))
             {
                 sourceLevel = source.faceLevel.y;
-                return GetCurrentUvBounds(source);
+                return GetCurrentUvBounds(source, traversalSnapshotTime);
             }
 
-            bool foundDescendants = false;
-            Vector4 union = new Vector4(1f, 1f, 0f, 0f);
-            float descendantLevel = 0f;
-            AccumulatePreviousDescendants(key, ref union, ref descendantLevel, ref foundDescendants);
-            if (foundDescendants)
+            PatchRegionHistory aggregate;
+            if (activeRegionHistory.TryGetValue(key, out aggregate))
             {
-                sourceLevel = descendantLevel;
-                return union;
+                sourceLevel = aggregate.sourceLevel;
+                // The exact per-leaf transition times can differ. The union of
+                // both endpoints is conservative and keeps a merge covered
+                // while the new parent transitions in.
+                return UnionBounds(aggregate.previousUvBounds, aggregate.currentUvBounds);
             }
 
             sourceLevel = 0f;
@@ -736,29 +1074,35 @@ namespace Decel.Graphics.Planet
             }
         }
 
-        private void EnsureBuffers(int count)
+        private bool EnsureBuffers(int count)
         {
-            if (inputBuffer != null && inputBuffer.count >= count) return;
+            if (inputBuffer != null && inputBuffer.count >= count) return false;
             ReleasePatchBuffers();
             int capacity = Mathf.NextPowerOfTwo(count);
             inputBuffer = new ComputeBuffer(capacity, PatchStride, ComputeBufferType.Structured);
             visibleBuffer = new ComputeBuffer(capacity, PatchStride, ComputeBufferType.Append);
-            visibilityFlagsBuffer = new ComputeBuffer(capacity, sizeof(uint), ComputeBufferType.Structured);
             runtimeMaterial.SetBuffer(PatchBufferId, visibleBuffer);
+            BindCullingBuffers();
+            return true;
+        }
+
+        private void EnsureCullingCameraBuffer(int count)
+        {
+            if (gpuCullingCameras.Length < count)
+                Array.Resize(ref gpuCullingCameras, Mathf.NextPowerOfTwo(count));
+            if (cullingCameraBuffer != null && cullingCameraBuffer.count >= count) return;
+            if (cullingCameraBuffer != null) cullingCameraBuffer.Release();
+            cullingCameraBuffer = new ComputeBuffer(Mathf.NextPowerOfTwo(count), CullingCameraStride,
+                ComputeBufferType.Structured);
             BindCullingBuffers();
         }
 
         private void BindCullingBuffers()
         {
-            cullingShader.SetBuffer(firstCameraVisibilityKernel, "_InputPatches", inputBuffer);
-            cullingShader.SetBuffer(firstCameraVisibilityKernel, VisibilityFlagsId, visibilityFlagsBuffer);
-            cullingShader.SetBuffer(markVisibleKernel, "_InputPatches", inputBuffer);
-            cullingShader.SetBuffer(markVisibleKernel, VisibilityFlagsId, visibilityFlagsBuffer);
-            cullingShader.SetBuffer(compactVisibleKernel, "_InputPatches", inputBuffer);
-            cullingShader.SetBuffer(compactVisibleKernel, VisibilityFlagsId, visibilityFlagsBuffer);
-            cullingShader.SetBuffer(compactVisibleKernel, "_VisiblePatches", visibleBuffer);
-            cullingShader.SetBuffer(cullAndCompactFirstCameraKernel, "_InputPatches", inputBuffer);
-            cullingShader.SetBuffer(cullAndCompactFirstCameraKernel, "_VisiblePatches", visibleBuffer);
+            if (inputBuffer != null) cullingShader.SetBuffer(cullVisibleKernel, "_InputPatches", inputBuffer);
+            if (visibleBuffer != null) cullingShader.SetBuffer(cullVisibleKernel, "_VisiblePatches", visibleBuffer);
+            if (cullingCameraBuffer != null)
+                cullingShader.SetBuffer(cullVisibleKernel, CullingCamerasId, cullingCameraBuffer);
         }
 
         private Mesh BuildGridMesh()
@@ -825,9 +1169,12 @@ namespace Decel.Graphics.Planet
         {
             if (inputBuffer != null) { inputBuffer.Release(); inputBuffer = null; }
             if (visibleBuffer != null) { visibleBuffer.Release(); visibleBuffer = null; }
-            if (visibilityFlagsBuffer != null) { visibilityFlagsBuffer.Release(); visibilityFlagsBuffer = null; }
         }
         private void ReleaseBuffers()
-        { ReleasePatchBuffers(); if (argsBuffer != null) { argsBuffer.Release(); argsBuffer = null; } }
+        {
+            ReleasePatchBuffers();
+            if (cullingCameraBuffer != null) { cullingCameraBuffer.Release(); cullingCameraBuffer = null; }
+            if (argsBuffer != null) { argsBuffer.Release(); argsBuffer = null; }
+        }
     }
 }
