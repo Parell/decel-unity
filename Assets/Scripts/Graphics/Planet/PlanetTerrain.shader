@@ -25,8 +25,10 @@ Shader "Decel/Planet/Terrain"
             struct Patch { float4 faceLevel; float4 uvBounds; float4 centerRadius; };
             StructuredBuffer<Patch> _Patches;
             sampler2D _MainTex;
+            UNITY_DECLARE_TEX2DARRAY(_TerrainHeightmap);
             float3 _CameraRelativePlanetCenter; float4x4 _PlanetObjectToWorld;
-            float _PlanetRadius; float _MaxHeight; float _Scale; float4 _NoiseParams; float4 _SkirtSettings; fixed4 _Color;
+            float _PlanetRadius; float _MaxHeight; float _Scale; float _DetailMaxHeight;
+            float4 _NoiseParams; float4 _DetailNoiseParams; float4 _SkirtSettings; float4 _TerrainCacheSettings; fixed4 _Color;
             // Must match PlanetRenderer.GridResolution - 1 so the reusable grid
             // and shader agree on patch vertex spacing.
             static const float GRID_RESOLUTION = 8.0;
@@ -51,6 +53,33 @@ Shader "Decel/Planet/Terrain"
                 [branch] if(detailFade > 0.001) { [unroll] for(int octave=0; octave<3; octave++) { total+=ValueNoise(p*frequency)*amplitude*detailFade; weight+=amplitude*detailFade; frequency*=lacunarity; amplitude*=gain; } }
                 return total / max(weight,0.001);
             }
+            float CachedTerrainNoise(float3 normal, int face, float2 uv, int lod, float distanceToCamera)
+            {
+                float lodMip = max(0.0, 5.0 - lod);
+                float distanceMip = max(0.0, log2(max(distanceToCamera / max(_PlanetRadius, 0.001), 1.0)));
+                float mip = min(_TerrainCacheSettings.y, lodMip + distanceMip);
+                return UNITY_SAMPLE_TEX2DARRAY_LOD(_TerrainHeightmap, float3(uv, face), mip).r;
+            }
+            float DetailNoise(float3 normal)
+            {
+                float frequency = max(0.0001, _DetailNoiseParams.x);
+                float lacunarity = max(1.5, _DetailNoiseParams.y);
+                float gain = saturate(_DetailNoiseParams.z);
+                int octaves = clamp((int)_DetailNoiseParams.w, 1, 8);
+                float amplitude = 1.0;
+                float total = 0.0;
+                float weight = 0.0;
+                [unroll]
+                for (int octave = 0; octave < 8; octave++)
+                {
+                    float enabled = octave < octaves ? 1.0 : 0.0;
+                    total += ValueNoise(normal * frequency) * amplitude * enabled;
+                    weight += amplitude * enabled;
+                    frequency *= lacunarity;
+                    amplitude *= gain;
+                }
+                return total / max(weight, 0.0001) - 0.5;
+            }
             v2f vert(appdata v)
             {
                 Patch patch = _Patches[v.instance];
@@ -61,7 +90,23 @@ Shader "Decel/Planet/Terrain"
                 float3 currentN = normalize(FacePoint((int)patch.faceLevel.x, uv));
                 float distanceToCamera = length(currentN * _PlanetRadius + _CameraRelativePlanetCenter);
                 float detailFade = saturate(_PlanetRadius / max(distanceToCamera, _PlanetRadius));
-                float currentH = (TerrainNoise(currentN, detailFade) - 0.5) * _MaxHeight * _NoiseParams.w;
+                float cacheMip = min(_TerrainCacheSettings.y,
+                    max(0.0, 5.0 - lod) + max(0.0,
+                        log2(max(distanceToCamera / max(_PlanetRadius, 0.001), 1.0))));
+                float terrainValue = _TerrainCacheSettings.z > 0.5
+                    ? CachedTerrainNoise(currentN, (int)patch.faceLevel.x, uv, lod, distanceToCamera)
+                    : TerrainNoise(currentN, detailFade);
+                float currentH = (terrainValue - 0.5) * _MaxHeight * _NoiseParams.w;
+                // Once a patch samples more mesh intervals than the selected
+                // heightmap mip has texels, add procedural detail to fill the
+                // undersampled spatial frequencies. The one-mip ramp avoids a
+                // hard transition at the cache's resolution limit.
+                float cacheTexelLog2 = log2(max(_TerrainCacheSettings.x, 1.0));
+                float meshDensityLog2 = lod + cacheMip + log2(GRID_RESOLUTION);
+                float oversampleFade = smoothstep(0.0, 1.0,
+                    meshDensityLog2 - cacheTexelLog2);
+                float detailHeight = DetailNoise(currentN) * _DetailMaxHeight * oversampleFade;
+                currentH += detailHeight;
                 // The top and bottom skirt vertices use the same computed edge
                 // position. Only the bottom is then extruded, so the skirt top
                 // is an exact copy of the terrain edge before depth is applied.

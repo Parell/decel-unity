@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Serialization;
 
 namespace Decel.Graphics.Planet
@@ -27,6 +28,7 @@ namespace Decel.Graphics.Planet
         private struct LodCameraData
         {
             public Vector3 position;
+            public Quaternion rotation;
             public Vector3 directionOnPlanet;
             public Vector4 frustumPlane0;
             public Vector4 frustumPlane1;
@@ -37,10 +39,19 @@ namespace Decel.Graphics.Planet
             public float horizonCos;
             public float horizonSin;
             public bool horizonEnabled;
+            public bool orthographic;
+            public float orthographicSize;
+            public float fieldOfView;
+            public int pixelHeight;
 
             public LodCameraData(Camera camera, Vector3 planetPosition, float horizonRadius)
             {
                 position = camera.transform.position;
+                rotation = camera.transform.rotation;
+                orthographic = camera.orthographic;
+                orthographicSize = camera.orthographicSize;
+                fieldOfView = camera.fieldOfView;
+                pixelHeight = camera.pixelHeight;
                 Vector3 positionOnPlanet = position - planetPosition;
                 Matrix4x4 projection = camera.projectionMatrix;
                 Matrix4x4 viewProjection = projection * camera.worldToCameraMatrix *
@@ -104,24 +115,41 @@ namespace Decel.Graphics.Planet
         private static readonly int HorizonDataId = Shader.PropertyToID("_HorizonData");
         private static readonly int DirectionOnPlanetId = Shader.PropertyToID("_DirectionOnPlanet");
         private static readonly int NoiseParamsId = Shader.PropertyToID("_NoiseParams");
+        private static readonly int DetailNoiseParamsId = Shader.PropertyToID("_DetailNoiseParams");
+        private static readonly int DetailMaxHeightId = Shader.PropertyToID("_DetailMaxHeight");
         private static readonly int PlanetObjectToWorldId = Shader.PropertyToID("_PlanetObjectToWorld");
         private static readonly int SkirtSettingsId = Shader.PropertyToID("_SkirtSettings");
-
         [Header("Assets")]
-        [FormerlySerializedAs("cullingShader")][SerializeField] private ComputeShader visibilityCompute;
+        [FormerlySerializedAs("visibilityCompute")][SerializeField] private ComputeShader cullingCompute;
         [SerializeField] private Material terrainMaterial;
 
         [Header("Planet")]
         [FormerlySerializedAs("radius")][Min(1f)][SerializeField] private float planetRadius = 1000f;
         [FormerlySerializedAs("maxHeight")][Min(0f)][SerializeField] private float terrainMaxHeight = 30f;
         [FormerlySerializedAs("noiseParams")][SerializeField] private Vector4 terrainNoise = new Vector4(2.5f, 4f, 0.5f, 1f);
+        [Tooltip("Resolution of each face in the generated mipmapped terrain height cache.")]
+        [Range(32, 512)][SerializeField] private int terrainHeightmapResolution = 256;
+
+        [Header("High-Frequency Detail")]
+        [Tooltip("Maximum additional vertex displacement generated after the cached terrain height.")]
+        [Min(0f)][SerializeField] private float detailMaxHeight = 3f;
+        [Tooltip("Base frequency of the supplemental detail noise on the unit sphere.")]
+        [Min(0.0001f)][SerializeField] private float detailFrequency = 32f;
+        [Tooltip("Frequency multiplier between supplemental detail octaves.")]
+        [Min(1.5f)][SerializeField] private float detailLacunarity = 2f;
+        [Tooltip("Amplitude multiplier between supplemental detail octaves.")]
+        [Range(0f, 1f)][SerializeField] private float detailGain = 0.5f;
+        [Tooltip("Number of supplemental detail octaves evaluated by the vertex shader.")]
+        [Range(1, 8)][SerializeField] private int detailOctaves = 4;
 
         [Header("LOD")]
         [FormerlySerializedAs("maximumLod")][Range(0, 30)][SerializeField] private int maxLod = 8;
-        [Tooltip("Distance at which LOD 0 splits. Zero uses twice the planet radius.")]
-        [Min(0f)][SerializeField] private float lodBaseDistance = 0f;
-        [Tooltip("Smallest split distance allowed for the exponential LOD curve.")]
-        [Min(0f)][SerializeField] private float lodMinimumDistance = 1f;
+        [Tooltip("Approximate projected patch error in pixels at which the patch splits.")]
+        [Min(0.01f)][SerializeField] private float screenSpaceErrorPixels = 2f;
+        [Tooltip("Minimum camera movement in world units before the LOD traversal is rebuilt.")]
+        [Min(0.01f)][SerializeField] private float lodUpdateDistance = 10f;
+        [Tooltip("Minimum camera rotation in degrees before the LOD traversal is rebuilt.")]
+        [Range(0f, 180f)][SerializeField] private float lodUpdateRotationDegrees = 2f;
         [FormerlySerializedAs("drawInEditMode")][SerializeField] private bool renderInEditMode;
 
         [Header("Culling")]
@@ -156,10 +184,25 @@ namespace Decel.Graphics.Planet
         private ComputeBuffer argsBuffer;
         private Mesh gridMesh;
         private Material runtimeMaterial;
+        private Texture2DArray terrainHeightmap;
         private int cullVisibleKernel;
         private bool initialized;
         private bool rendering;
         private int preparedFrame = -1;
+        private bool lodTraversalInitialized;
+        private Vector3 lastLodTraversalPosition;
+        private Quaternion lastLodTraversalRotation;
+        private Vector3 lastLodTraversalPlanetPosition;
+        private float lastLodTraversalPlanetRadius;
+        private float lastLodTraversalTerrainMaxHeight;
+        private float lastLodTraversalScreenSpaceErrorPixels;
+        private int lastLodTraversalMaxLod;
+        private bool lastLodTraversalOrthographic;
+        private float lastLodTraversalOrthographicSize;
+        private float lastLodTraversalFieldOfView;
+        private int lastLodTraversalPixelHeight;
+        private Vector4 lastTerrainCacheNoise;
+        private int lastTerrainCacheResolution;
         private readonly uint[] args = new uint[5];
 
         private void OnEnable()
@@ -174,20 +217,23 @@ namespace Decel.Graphics.Planet
             ReleaseBuffers();
             if (gridMesh != null) DestroyImmediate(gridMesh);
             if (runtimeMaterial != null) DestroyImmediate(runtimeMaterial);
+            if (terrainHeightmap != null) DestroyImmediate(terrainHeightmap);
             initialized = false;
             patches.Clear();
             traversalCount = 0;
             preparedFrame = -1;
+            lodTraversalInitialized = false;
         }
 
         private void Initialize()
         {
-            if (initialized || visibilityCompute == null || terrainMaterial == null) return;
-            cullVisibleKernel = visibilityCompute.FindKernel("CullVisible");
+            if (initialized || cullingCompute == null || terrainMaterial == null) return;
+            cullVisibleKernel = cullingCompute.FindKernel("CullVisible");
             gridMesh = BuildGridMesh();
             runtimeMaterial = new Material(terrainMaterial);
             runtimeMaterial.name = "Planet Terrain (Runtime)";
             runtimeMaterial.enableInstancing = true;
+            EnsureTerrainHeightmap();
             args[0] = gridMesh.GetIndexCount(0);
             args[1] = 0;
             args[2] = gridMesh.GetIndexStart(0);
@@ -235,10 +281,15 @@ namespace Decel.Graphics.Planet
             bool prepare = isStateCamera && (!Application.isPlaying || preparedFrame != Time.frameCount);
             if (prepare)
             {
+                EnsureTerrainHeightmap();
                 Matrix4x4 planetObjectToWorld = transform.localToWorldMatrix;
                 lodCamera = new LodCameraData(stateCamera, planetPosition,
                     Mathf.Max(1f, planetRadius - terrainMaxHeight));
-                RebuildLod();
+                if (ShouldRebuildLod(planetPosition))
+                {
+                    RebuildLod();
+                    CacheLodTraversalState(planetPosition);
+                }
                 EnsureBuffers(Mathf.Max(1, patches.Count));
                 BindCullingBuffers();
                 if (patches.Count > 0)
@@ -248,26 +299,33 @@ namespace Decel.Graphics.Planet
                     // camera each frame.
                     int dispatchGroups = (patches.Count + 63) / 64;
                     SetCullingCamera();
-                    visibilityCompute.SetInt(PatchCountId, patches.Count);
-                    visibilityCompute.SetFloat(PlanetRadiusId, planetRadius);
+                    cullingCompute.SetInt(PatchCountId, patches.Count);
+                    cullingCompute.SetFloat(PlanetRadiusId, planetRadius);
                     // Include the full terrain envelope so elevated terrain cannot pop at the horizon.
-                    visibilityCompute.SetFloat(MaxHeightId, terrainMaxHeight);
-                    visibilityCompute.SetFloat(CullingPaddingId, visibilityPadding);
+                    cullingCompute.SetFloat(MaxHeightId, terrainMaxHeight + Mathf.Max(0f, detailMaxHeight));
+                    cullingCompute.SetFloat(CullingPaddingId, visibilityPadding);
                     float cameraAltitude = Mathf.Max(0f,
                         (lodCamera.position - planetPosition).magnitude - planetRadius);
                     float horizonPaddingDegrees = cameraAltitude < horizonPaddingSwitchAltitude
                         ? nearHorizonPaddingDegrees
                         : farHorizonPaddingDegrees;
                     float paddingRadians = horizonPaddingDegrees * Mathf.Deg2Rad;
-                    visibilityCompute.SetVector(HorizonPaddingSinCosId,
+                    cullingCompute.SetVector(HorizonPaddingSinCosId,
                         new Vector4(Mathf.Cos(paddingRadians), Mathf.Sin(paddingRadians), 0f, 0f));
                     visibleBuffer.SetCounterValue(0);
-                    visibilityCompute.Dispatch(cullVisibleKernel, dispatchGroups, 1, 1);
+                    cullingCompute.Dispatch(cullVisibleKernel, dispatchGroups, 1, 1);
                     ComputeBuffer.CopyCount(visibleBuffer, argsBuffer, sizeof(uint));
 
                     runtimeMaterial.SetFloat(PlanetRadiusId, planetRadius);
                     runtimeMaterial.SetFloat(MaxHeightId, terrainMaxHeight);
                     runtimeMaterial.SetVector(NoiseParamsId, terrainNoise);
+                    runtimeMaterial.SetVector(DetailNoiseParamsId, new Vector4(detailFrequency,
+                        detailLacunarity, detailGain, detailOctaves));
+                    runtimeMaterial.SetFloat(DetailMaxHeightId, Mathf.Max(0f, detailMaxHeight));
+                    runtimeMaterial.SetTexture("_TerrainHeightmap", terrainHeightmap);
+                    runtimeMaterial.SetVector("_TerrainCacheSettings", new Vector4(
+                        terrainHeightmapResolution, Mathf.Max(1, Mathf.FloorToInt(Mathf.Log(terrainHeightmapResolution, 2f))),
+                        terrainHeightmap != null ? 1f : 0f, 0f));
                     runtimeMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
                     runtimeMaterial.SetVector(SkirtSettingsId, new Vector4(skirtsDisabledAtLod,
                         0f, skirtMaxTerrainError, skirtLodScale));
@@ -278,24 +336,24 @@ namespace Decel.Graphics.Planet
 
             runtimeMaterial.SetVector(CameraRelativeId, relativeCenter);
             var drawBounds = new Bounds(planetPosition,
-                    Vector3.one * (2f * (planetRadius + terrainMaxHeight)));
+                    Vector3.one * (2f * (planetRadius + terrainMaxHeight + Mathf.Max(0f, detailMaxHeight))));
             global::UnityEngine.Graphics.DrawMeshInstancedIndirect(gridMesh, 0, runtimeMaterial, drawBounds, argsBuffer,
-                      0, null, castShadows ? UnityEngine.Rendering.ShadowCastingMode.On :
-                      UnityEngine.Rendering.ShadowCastingMode.Off, receiveShadows, gameObject.layer, camera);
+                      0, null, castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off,
+                      receiveShadows, gameObject.layer, camera);
         }
 
         private void SetCullingCamera()
         {
-            visibilityCompute.SetVector(FrustumPlane0Id, lodCamera.frustumPlane0);
-            visibilityCompute.SetVector(FrustumPlane1Id, lodCamera.frustumPlane1);
-            visibilityCompute.SetVector(FrustumPlane2Id, lodCamera.frustumPlane2);
-            visibilityCompute.SetVector(FrustumPlane3Id, lodCamera.frustumPlane3);
-            visibilityCompute.SetVector(FrustumPlane4Id, lodCamera.frustumPlane4);
-            visibilityCompute.SetVector(FrustumPlane5Id, lodCamera.frustumPlane5);
-            visibilityCompute.SetVector(HorizonDataId, lodCamera.horizonEnabled
+            cullingCompute.SetVector(FrustumPlane0Id, lodCamera.frustumPlane0);
+            cullingCompute.SetVector(FrustumPlane1Id, lodCamera.frustumPlane1);
+            cullingCompute.SetVector(FrustumPlane2Id, lodCamera.frustumPlane2);
+            cullingCompute.SetVector(FrustumPlane3Id, lodCamera.frustumPlane3);
+            cullingCompute.SetVector(FrustumPlane4Id, lodCamera.frustumPlane4);
+            cullingCompute.SetVector(FrustumPlane5Id, lodCamera.frustumPlane5);
+            cullingCompute.SetVector(HorizonDataId, lodCamera.horizonEnabled
                 ? new Vector4(lodCamera.horizonCos, lodCamera.horizonSin, 1f, 0f)
                 : Vector4.zero);
-            visibilityCompute.SetVector(DirectionOnPlanetId, lodCamera.directionOnPlanet);
+            cullingCompute.SetVector(DirectionOnPlanetId, lodCamera.directionOnPlanet);
         }
 
         private static Vector4 NormalizePlane(Vector4 plane)
@@ -318,6 +376,44 @@ namespace Decel.Graphics.Planet
                 ProcessTraversalNode();
         }
 
+        private bool ShouldRebuildLod(Vector3 planetPosition)
+        {
+            if (!lodTraversalInitialized)
+                return true;
+
+            float updateDistance = Mathf.Max(0.01f, lodUpdateDistance);
+            if ((lodCamera.position - lastLodTraversalPosition).sqrMagnitude >= updateDistance * updateDistance)
+                return true;
+            if (Quaternion.Angle(lodCamera.rotation, lastLodTraversalRotation) >= lodUpdateRotationDegrees)
+                return true;
+            if (planetPosition != lastLodTraversalPlanetPosition ||
+                !Mathf.Approximately(planetRadius, lastLodTraversalPlanetRadius) ||
+                !Mathf.Approximately(terrainMaxHeight, lastLodTraversalTerrainMaxHeight) ||
+                !Mathf.Approximately(screenSpaceErrorPixels, lastLodTraversalScreenSpaceErrorPixels) ||
+                maxLod != lastLodTraversalMaxLod)
+                return true;
+            return lodCamera.orthographic != lastLodTraversalOrthographic ||
+                !Mathf.Approximately(lodCamera.orthographicSize, lastLodTraversalOrthographicSize) ||
+                !Mathf.Approximately(lodCamera.fieldOfView, lastLodTraversalFieldOfView) ||
+                lodCamera.pixelHeight != lastLodTraversalPixelHeight;
+        }
+
+        private void CacheLodTraversalState(Vector3 planetPosition)
+        {
+            lodTraversalInitialized = true;
+            lastLodTraversalPosition = lodCamera.position;
+            lastLodTraversalRotation = lodCamera.rotation;
+            lastLodTraversalPlanetPosition = planetPosition;
+            lastLodTraversalPlanetRadius = planetRadius;
+            lastLodTraversalTerrainMaxHeight = terrainMaxHeight;
+            lastLodTraversalScreenSpaceErrorPixels = screenSpaceErrorPixels;
+            lastLodTraversalMaxLod = maxLod;
+            lastLodTraversalOrthographic = lodCamera.orthographic;
+            lastLodTraversalOrthographicSize = lodCamera.orthographicSize;
+            lastLodTraversalFieldOfView = lodCamera.fieldOfView;
+            lastLodTraversalPixelHeight = lodCamera.pixelHeight;
+        }
+
         private void ProcessTraversalNode()
         {
             TraversalNode node = traversalStack[--traversalCount];
@@ -327,9 +423,14 @@ namespace Decel.Graphics.Planet
                 (float)coordinate.y / CoordinateResolution);
             PatchGeometry geometry = GetPatchGeometry(coordinate.face, min, size);
             Vector3 patchCenter = transform.position + geometry.centerDirection * planetRadius;
-            bool split = node.level < maxLod &&
-                (lodCamera.position - patchCenter).sqrMagnitude <
-                LodSplitDistance(node.level) * LodSplitDistance(node.level);
+            // The projected error must shrink with the patch footprint. Do not
+            // add the planet's full terrain height here: that is a constant
+            // envelope, and would force every patch to split at low thresholds.
+            float patchWorldRadius = geometry.normalizedRadius * planetRadius;
+            float screenSpaceError = CalculateScreenSpaceError(patchWorldRadius,
+                (lodCamera.position - patchCenter).magnitude, lodCamera.orthographic,
+                lodCamera.orthographicSize, lodCamera.fieldOfView, lodCamera.pixelHeight);
+            bool split = node.level < maxLod && screenSpaceError > screenSpaceErrorPixels;
             if (!split)
             {
                 AddLeaf(min, size, node.level, geometry, coordinate);
@@ -343,11 +444,21 @@ namespace Decel.Graphics.Planet
             PushTraversal(new TraversalNode { coordinate = new PatchCoordinate { face = coordinate.face, x = coordinate.x, y = coordinate.y, size = half }, level = childLevel });
         }
 
-        private float LodSplitDistance(int level)
+        public static float CalculateScreenSpaceError(float patchWorldRadius, float cameraDistance,
+            bool orthographic, float orthographicSize, float fieldOfView, int pixelHeight)
         {
-            float baseDistance = lodBaseDistance > 0f ? lodBaseDistance : planetRadius * 2f;
-            float exponentialDistance = baseDistance * Mathf.Pow(0.5f, level);
-            return Mathf.Max(0f, lodMinimumDistance, exponentialDistance);
+            if (patchWorldRadius <= 0f || pixelHeight <= 0)
+                return 0f;
+
+            if (orthographic)
+            {
+                float orthographicHeight = Mathf.Max(0.0001f, orthographicSize * 2f);
+                return patchWorldRadius * 2f / orthographicHeight * pixelHeight;
+            }
+
+            float angularDiameter = 2f * Mathf.Atan2(patchWorldRadius, Mathf.Max(0.0001f, cameraDistance));
+            float verticalFieldOfView = Mathf.Max(0.0001f, fieldOfView * Mathf.Deg2Rad);
+            return angularDiameter / verticalFieldOfView * pixelHeight;
         }
 
         private void PushTraversal(TraversalNode node)
@@ -409,10 +520,10 @@ namespace Decel.Graphics.Planet
 
         private void BindCullingBuffers()
         {
-            if (inputBuffer != null) visibilityCompute.SetBuffer(cullVisibleKernel, "_InputPatches", inputBuffer);
+            if (inputBuffer != null) cullingCompute.SetBuffer(cullVisibleKernel, "_InputPatches", inputBuffer);
             if (visibleBuffer != null)
             {
-                visibilityCompute.SetBuffer(cullVisibleKernel, "_VisiblePatches", visibleBuffer);
+                cullingCompute.SetBuffer(cullVisibleKernel, "_VisiblePatches", visibleBuffer);
             }
         }
 
@@ -474,6 +585,92 @@ namespace Decel.Graphics.Planet
                 }
             }
             mesh.vertices = vertices; mesh.uv = uv; mesh.SetIndices(indices, MeshTopology.Triangles, 0); mesh.UploadMeshData(true); return mesh;
+        }
+
+        private void EnsureTerrainHeightmap()
+        {
+            int resolution = Mathf.ClosestPowerOfTwo(Mathf.Clamp(terrainHeightmapResolution, 32, 512));
+            if (terrainHeightmap != null && resolution == lastTerrainCacheResolution &&
+                terrainNoise == lastTerrainCacheNoise)
+                return;
+
+            if (terrainHeightmap != null)
+                DestroyImmediate(terrainHeightmap);
+            terrainHeightmapResolution = resolution;
+            terrainHeightmap = new Texture2DArray(resolution, resolution, 6, TextureFormat.RHalf, true, true)
+            {
+                name = "Planet Terrain Height Clipmap",
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Clamp,
+                anisoLevel = 0
+            };
+
+            Color[] pixels = new Color[resolution * resolution];
+            for (int face = 0; face < 6; face++)
+            {
+                for (int y = 0; y < resolution; y++)
+                {
+                    for (int x = 0; x < resolution; x++)
+                    {
+                        Vector2 uv = new Vector2((x + 0.5f) / resolution, (y + 0.5f) / resolution);
+                        pixels[y * resolution + x] = new Color(CachedTerrainNoise(CubeToSphere(face, uv)), 0f, 0f, 1f);
+                    }
+                }
+                terrainHeightmap.SetPixels(pixels, face, 0);
+            }
+            terrainHeightmap.Apply(true, true);
+            lastTerrainCacheNoise = terrainNoise;
+            lastTerrainCacheResolution = resolution;
+        }
+
+        private float CachedTerrainNoise(Vector3 normal)
+        {
+            float frequency = Mathf.Max(0.0001f, terrainNoise.x);
+            float lacunarity = Mathf.Max(1.5f, terrainNoise.y);
+            float gain = Mathf.Clamp01(terrainNoise.z);
+            float amplitude = 0.5f;
+            float total = ValueNoise(normal * frequency) * amplitude;
+            float weight = amplitude;
+            frequency *= lacunarity;
+            amplitude *= gain;
+            total += ValueNoise(normal * frequency) * amplitude;
+            weight += amplitude;
+            for (int octave = 0; octave < 3; octave++)
+            {
+                frequency *= lacunarity;
+                amplitude *= gain;
+                total += ValueNoise(normal * frequency) * amplitude;
+                weight += amplitude;
+            }
+            return total / Mathf.Max(weight, 0.001f);
+        }
+
+        private static float ValueNoise(Vector3 p)
+        {
+            Vector3 cell = new Vector3(Mathf.Floor(p.x), Mathf.Floor(p.y), Mathf.Floor(p.z));
+            Vector3 f = p - cell;
+            f = Vector3.Scale(f, Vector3.one * 1f);
+            f.x = f.x * f.x * (3f - 2f * f.x);
+            f.y = f.y * f.y * (3f - 2f * f.y);
+            f.z = f.z * f.z * (3f - 2f * f.z);
+            float n000 = Hash(cell), n100 = Hash(cell + Vector3.right);
+            float n010 = Hash(cell + Vector3.up), n110 = Hash(cell + Vector3.right + Vector3.up);
+            float n001 = Hash(cell + Vector3.forward), n101 = Hash(cell + Vector3.right + Vector3.forward);
+            float n011 = Hash(cell + Vector3.up + Vector3.forward), n111 = Hash(cell + Vector3.one);
+            return Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(n000, n100, f.x), Mathf.Lerp(n010, n110, f.x), f.y),
+                Mathf.Lerp(Mathf.Lerp(n001, n101, f.x), Mathf.Lerp(n011, n111, f.x), f.y), f.z);
+        }
+
+        private static float Hash(Vector3 p)
+        {
+            p = new Vector3(Frac(p.x * 0.3183099f + 0.1f), Frac(p.y * 0.3183099f + 0.1f),
+                Frac(p.z * 0.3183099f + 0.1f)) * 17f;
+            return Frac(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        private static float Frac(float value)
+        {
+            return value - Mathf.Floor(value);
         }
 
         private static float PatchRadius(int face, Vector2 min, float size, Vector3 centerDirection)
