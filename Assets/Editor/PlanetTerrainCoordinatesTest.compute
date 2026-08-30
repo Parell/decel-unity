@@ -1,0 +1,59 @@
+#pragma kernel Canonicalize
+#pragma kernel ProjectParent
+
+#include "../Scripts/Graphics/Planet/PlanetTerrainCoordinates.cginc"
+
+// x = local face, yz = local UV, w = LOD.
+StructuredBuffer<float4> _CoordinateInputs;
+// x = canonical face, yz = canonical UV, w = selected cache mip.
+RWStructuredBuffer<float4> _CoordinateOutputs;
+uint _CoordinateCount;
+float _DistanceToCamera;
+float _PlanetRadius;
+float _MaximumMip;
+
+// xyz = projected parent-surface position.
+RWStructuredBuffer<float4> _ProjectionOutputs;
+// xyz = barycentric weights, w = selected triangle (0 = lower-left, 1 = upper-right).
+RWStructuredBuffer<float4> _TriangleOutputs;
+
+[numthreads(64, 1, 1)]
+void Canonicalize(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _CoordinateCount) return;
+    float4 input = _CoordinateInputs[id.x];
+    int cacheFace;
+    float2 cacheUv;
+    PlanetTerrainCacheCoordinates((int)input.x, input.yz, cacheFace, cacheUv);
+    float mip = PlanetTerrainCacheMip((int)input.w, _DistanceToCamera,
+        _PlanetRadius, _MaximumMip);
+    _CoordinateOutputs[id.x] = float4(cacheFace, cacheUv, mip);
+}
+
+float3 TestSurfaceVertex(int face, float2 uv)
+{
+    float3 normal = normalize(PlanetTerrainFacePoint(face, uv));
+    // Direction-based detail is face-independent, so boundary projections can
+    // verify physical equivalence without requiring a terrain texture binding.
+    float height = dot(normal, float3(7.0, -11.0, 5.0));
+    return normal * (_PlanetRadius + height);
+}
+
+[numthreads(64, 1, 1)]
+void ProjectParent(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _CoordinateCount) return;
+    float4 input = _CoordinateInputs[id.x];
+    float2 uv0;
+    float2 uv1;
+    float2 uv2;
+    float3 barycentric;
+    uint triangleIndex;
+    PlanetTerrainParentTriangle(input.yz, (int)input.w, 8.0,
+        uv0, uv1, uv2, barycentric, triangleIndex);
+    float3 projected = TestSurfaceVertex((int)input.x, uv0) * barycentric.x +
+        TestSurfaceVertex((int)input.x, uv1) * barycentric.y +
+        TestSurfaceVertex((int)input.x, uv2) * barycentric.z;
+    _ProjectionOutputs[id.x] = float4(projected, 1.0);
+    _TriangleOutputs[id.x] = float4(barycentric, triangleIndex);
+}

@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Decel.Graphics.Planet.Editor.Tests
 {
@@ -21,7 +22,7 @@ namespace Decel.Graphics.Planet.Editor.Tests
                 RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
             {
                 dimension = UnityEngine.Rendering.TextureDimension.Tex2DArray,
-                volumeDepth = PlanetTerrainBakeAsset.FaceCount,
+                volumeDepth = 6,
                 useMipMap = true,
                 autoGenerateMips = false,
                 enableRandomWrite = true
@@ -31,7 +32,7 @@ namespace Decel.Graphics.Planet.Editor.Tests
                 RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
             {
                 dimension = UnityEngine.Rendering.TextureDimension.Tex2DArray,
-                volumeDepth = PlanetTerrainBakeAsset.FaceCount,
+                volumeDepth = 6,
                 useMipMap = true,
                 autoGenerateMips = false,
                 enableRandomWrite = true
@@ -46,40 +47,40 @@ namespace Decel.Graphics.Planet.Editor.Tests
                 compute.SetVector("_NoiseParams", new Vector4(2.5f, 4f, 0.5f, 1f));
                 compute.SetTexture(kernel, "_Heightmap", generated);
                 compute.Dispatch(kernel, resolution / 8, resolution / 8,
-                    PlanetTerrainBakeAsset.FaceCount);
+                    6);
                 generated.GenerateMips();
 
                 heightmap = new Texture2DArray(resolution, resolution,
-                    PlanetTerrainBakeAsset.FaceCount, TextureFormat.RGBAFloat, true, true);
-                PlanetRendererEditor.ReadbackTextureArray(generated, heightmap, heightmap.mipmapCount);
+                    6, TextureFormat.RGBAFloat, true, true);
+                ReadbackTextureArray(generated, heightmap, heightmap.mipmapCount);
 
                 int baseKernel = compute.FindKernel("GenerateMinMaxBase");
                 compute.SetInt("_Resolution", resolution);
                 compute.SetTexture(baseKernel, "_HeightmapSource", generated, 0);
                 compute.SetTexture(baseKernel, "_MinMaxPyramid", generatedMinMax, 0);
                 compute.Dispatch(baseKernel, resolution / 8, resolution / 8,
-                    PlanetTerrainBakeAsset.FaceCount);
+                    6);
                 int reduceKernel = compute.FindKernel("ReduceMinMax");
                 for (int mip = 1, size = resolution / 2; mip < heightmap.mipmapCount; mip++, size /= 2)
                 {
                     compute.SetInt("_Resolution", size);
                     compute.SetTexture(reduceKernel, "_MinMaxSource", generatedMinMax, mip - 1);
                     compute.SetTexture(reduceKernel, "_MinMaxPyramid", generatedMinMax, mip);
-                    compute.Dispatch(reduceKernel, Mathf.CeilToInt(size / 8f),
-                        Mathf.CeilToInt(size / 8f), PlanetTerrainBakeAsset.FaceCount);
+                        compute.Dispatch(reduceKernel, Mathf.CeilToInt(size / 8f),
+                        Mathf.CeilToInt(size / 8f), 6);
                 }
                 minMaxPyramid = new Texture2DArray(resolution, resolution,
-                    PlanetTerrainBakeAsset.FaceCount, TextureFormat.RGBAFloat, true, true);
-                PlanetRendererEditor.ReadbackTextureArray(generatedMinMax, minMaxPyramid,
+                    6, TextureFormat.RGBAFloat, true, true);
+                ReadbackTextureArray(generatedMinMax, minMaxPyramid,
                     minMaxPyramid.mipmapCount);
 
                 Assert.AreEqual(resolution, heightmap.width);
                 Assert.AreEqual(resolution, heightmap.height);
-                Assert.AreEqual(PlanetTerrainBakeAsset.FaceCount, heightmap.depth);
+                Assert.AreEqual(6, heightmap.depth);
                 Assert.AreEqual(6, heightmap.mipmapCount);
                 Assert.AreEqual(TextureFormat.RGBAFloat, heightmap.format);
                 Assert.AreEqual(TextureFormat.RGBAFloat, minMaxPyramid.format);
-                for (int face = 0; face < PlanetTerrainBakeAsset.FaceCount; face++)
+                for (int face = 0; face < 6; face++)
                 {
                     Color[] heights = heightmap.GetPixels(face, 0);
                     float minimumHeight = float.PositiveInfinity;
@@ -121,6 +122,23 @@ namespace Decel.Graphics.Planet.Editor.Tests
                 generatedMinMax.Release();
                 Object.DestroyImmediate(generatedMinMax);
             }
+        }
+
+        private static void ReadbackTextureArray(RenderTexture source, Texture2DArray destination, int mipCount)
+        {
+            for (int mip = 0; mip < mipCount; mip++)
+            {
+                int size = Mathf.Max(1, source.width >> mip);
+                for (int face = 0; face < 6; face++)
+                {
+                    AsyncGPUReadbackRequest request = AsyncGPUReadback.Request(source, mip,
+                        0, size, 0, size, face, 1, TextureFormat.RGBAFloat);
+                    request.WaitForCompletion();
+                    Assert.IsFalse(request.hasError);
+                    destination.SetPixelData(request.GetData<Color>(), mip, face);
+                }
+            }
+            destination.Apply(false, false);
         }
     }
 }

@@ -1,6 +1,14 @@
 #pragma kernel CullVisible
 
-struct Patch { float4 faceLevel; float4 uvBounds; float4 centerRadius; };
+// faceLevel.z carries the 4-bit coarser-neighbor edge mask unchanged through culling.
+// Keep this layout identical to PlanetRenderer.TerrainPatch and the terrain
+// material. The buffer stride is 48 bytes; centerRadius begins at byte 32.
+struct Patch
+{
+    float4 faceLevel;
+    float4 uvBounds;
+    float4 centerRadius;
+};
 StructuredBuffer<Patch> _InputPatches;
 AppendStructuredBuffer<Patch> _VisiblePatches;
 
