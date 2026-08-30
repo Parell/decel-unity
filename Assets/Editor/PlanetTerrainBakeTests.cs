@@ -42,10 +42,10 @@ namespace Decel.Graphics.Planet.Editor.Tests
             Texture2DArray minMaxPyramid = null;
             try
             {
-                int kernel = compute.FindKernel("GenerateHeightmap");
+                int kernel = compute.FindKernel("GenerateTilePool");
                 compute.SetInt("_Resolution", resolution);
                 compute.SetVector("_NoiseParams", new Vector4(2.5f, 4f, 0.5f, 1f));
-                compute.SetTexture(kernel, "_Heightmap", generated);
+                compute.SetTexture(kernel, "_TilePool", generated);
                 compute.Dispatch(kernel, resolution / 8, resolution / 8,
                     6);
                 generated.GenerateMips();
@@ -56,7 +56,7 @@ namespace Decel.Graphics.Planet.Editor.Tests
 
                 int baseKernel = compute.FindKernel("GenerateMinMaxBase");
                 compute.SetInt("_Resolution", resolution);
-                compute.SetTexture(baseKernel, "_HeightmapSource", generated, 0);
+                compute.SetTexture(baseKernel, "_TilePoolSource", generated, 0);
                 compute.SetTexture(baseKernel, "_MinMaxPyramid", generatedMinMax, 0);
                 compute.Dispatch(baseKernel, resolution / 8, resolution / 8,
                     6);

@@ -1,9 +1,9 @@
-#pragma kernel GenerateHeightmap
+#pragma kernel GenerateTilePool
 #pragma kernel GenerateMinMaxBase
 #pragma kernel ReduceMinMax
 
-RWTexture2DArray<float4> _Heightmap;
-Texture2DArray<float4> _HeightmapSource;
+RWTexture2DArray<float4> _TilePool;
+Texture2DArray<float4> _TilePoolSource;
 Texture2DArray<float4> _MinMaxSource;
 RWTexture2DArray<float4> _MinMaxPyramid;
 uint _Resolution;
@@ -77,18 +77,18 @@ float TerrainHeight(float3 normal)
 }
 
 [numthreads(8, 8, 1)]
-void GenerateHeightmap(uint3 id : SV_DispatchThreadID)
+void GenerateTilePool(uint3 id : SV_DispatchThreadID)
 {
     if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
     float2 uv = (float2(id.xy) + 0.5) / _Resolution;
-    _Heightmap[id] = float4(TerrainHeight(CubeToSphere(id.z, uv)), 0, 0, 1);
+    _TilePool[id] = float4(TerrainHeight(CubeToSphere(id.z, uv)), 0, 0, 1);
 }
 
 [numthreads(8, 8, 1)]
 void GenerateMinMaxBase(uint3 id : SV_DispatchThreadID)
 {
     if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
-    float height = _HeightmapSource.Load(int4(id.x, id.y, id.z, 0)).r;
+    float height = _TilePoolSource.Load(int4(id.x, id.y, id.z, 0)).r;
     _MinMaxPyramid[id] = float4(height, height, 0, 1);
 }
 

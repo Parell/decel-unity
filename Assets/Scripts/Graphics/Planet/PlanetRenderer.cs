@@ -161,7 +161,8 @@ namespace Decel.Graphics.Planet
         private static readonly int HorizonDataId = Shader.PropertyToID("_HorizonData");
         private static readonly int DirectionOnPlanetId = Shader.PropertyToID("_DirectionOnPlanet");
         private static readonly int PlanetObjectToWorldId = Shader.PropertyToID("_PlanetObjectToWorld");
-        private static readonly int TerrainHeightmapId = Shader.PropertyToID("_TerrainHeightmap");
+        private static readonly int TerrainTilePoolId = Shader.PropertyToID("_TerrainTilePool");
+        private static readonly int TerrainMinMaxPyramidId = Shader.PropertyToID("_TerrainMinMaxPyramid");
         private static readonly int TerrainMipCountId = Shader.PropertyToID("_TerrainMipCount");
         [Header("Assets")]
         [FormerlySerializedAs("visibilityCompute")][SerializeField] private ComputeShader cullingCompute;
@@ -172,8 +173,9 @@ namespace Decel.Graphics.Planet
         [FormerlySerializedAs("radius")][Min(1f)][SerializeField] private float planetRadius = 1000f;
         [FormerlySerializedAs("maxHeight")][Min(0f)][SerializeField] private float terrainMaxHeight = 30f;
         [FormerlySerializedAs("noiseParams")][SerializeField] private Vector4 terrainNoise = new Vector4(2.5f, 4f, 0.5f, 1f);
-        [Tooltip("Resolution of each face in the generated mipmapped terrain height cache.")]
-        [Min(32)][Max(512)][SerializeField] private int terrainHeightmapResolution = 256;
+        [Tooltip("Resolution of each cube-face tile in the generated mipmapped terrain tile pool.")]
+        [FormerlySerializedAs("terrainHeightmapResolution")]
+        [Min(32)][Max(512)][SerializeField] private int terrainTileResolution = 256;
 
         [Header("LOD")]
         [FormerlySerializedAs("maximumLod")][Min(0)][Max(30)][SerializeField] private int maxLod = 8;
@@ -211,10 +213,10 @@ namespace Decel.Graphics.Planet
         private ComputeBuffer indirectArgumentsBuffer;
         private Mesh gridMesh;
         private Material terrainDrawMaterial;
-        private Texture generatedHeightmap;
-        private RenderTexture generatedMinMaxPyramid;
+        private readonly PlanetTerrainTilePool terrainTilePool = new PlanetTerrainTilePool();
+        private RenderTexture terrainMinMaxPyramid;
         private int cullKernel;
-        private int generateHeightmapKernel;
+        private int generateTilePoolKernel;
         private int generateMinMaxBaseKernel;
         private int reduceMinMaxKernel;
         private bool initialized;
@@ -278,7 +280,7 @@ namespace Decel.Graphics.Planet
             if (initialized || terrainGenerationRoutine != null || cullingCompute == null || terrainSurfaceMaterial == null) return;
             if (terrainGenerationCompute == null) return;
             cullKernel = cullingCompute.FindKernel("CullVisible");
-            generateHeightmapKernel = terrainGenerationCompute.FindKernel("GenerateHeightmap");
+            generateTilePoolKernel = terrainGenerationCompute.FindKernel("GenerateTilePool");
             generateMinMaxBaseKernel = terrainGenerationCompute.FindKernel("GenerateMinMaxBase");
             reduceMinMaxKernel = terrainGenerationCompute.FindKernel("ReduceMinMax");
             BeginTerrainGeneration();
@@ -381,6 +383,8 @@ namespace Decel.Graphics.Planet
                     cullingCompute.SetFloat(PlanetRadiusId, planetRadius);
                     // Include the full terrain envelope so elevated terrain cannot pop at the horizon.
                     cullingCompute.SetFloat(MaxHeightId, terrainMaxHeight);
+                    cullingCompute.SetTexture(cullKernel, TerrainMinMaxPyramidId, terrainMinMaxPyramid);
+                    cullingCompute.SetInt(TerrainMipCountId, terrainMipCount);
                     cullingCompute.SetFloat(CullingPaddingId, visibilityPadding);
                     float cameraAltitude = Mathf.Max(0f,
                         (lodCamera.position - planetPosition).magnitude - planetRadius);
@@ -396,7 +400,7 @@ namespace Decel.Graphics.Planet
 
                     terrainDrawMaterial.SetFloat(PlanetRadiusId, planetRadius);
                     terrainDrawMaterial.SetFloat(MaxHeightId, terrainMaxHeight);
-                    terrainDrawMaterial.SetTexture(TerrainHeightmapId, generatedHeightmap);
+                    terrainDrawMaterial.SetTexture(TerrainTilePoolId, terrainTilePool.Texture);
                     terrainDrawMaterial.SetFloat(TerrainMipCountId, terrainMipCount);
                     terrainDrawMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
                 }
@@ -841,8 +845,11 @@ namespace Decel.Graphics.Planet
         {
             int resolution = GetTerrainResolution();
             terrainMipCount = Mathf.Max(1, MipCount(resolution) - 1);
-            generatedHeightmap = CreateArrayTexture(resolution, 6, true, FilterMode.Trilinear, "Runtime Terrain Heightmap");
-            generatedMinMaxPyramid = CreateArrayTexture(resolution, 6, true, FilterMode.Point, "Runtime Terrain MinMax");
+            terrainTilePool.Create(resolution, PlanetTerrainTilePool.CubeFaceTileCount,
+                FilterMode.Trilinear, "Runtime Terrain Tile Pool");
+            terrainMinMaxPyramid = CreateArrayTexture(resolution,
+                PlanetTerrainTilePool.CubeFaceTileCount, true, FilterMode.Point,
+                "Runtime Terrain Min Max Pyramid");
             terrainGenerationCompute.SetInt("_Resolution", resolution);
             terrainGenerationCompute.SetVector("_NoiseParams", terrainNoise);
         }
@@ -850,29 +857,30 @@ namespace Decel.Graphics.Planet
         private IEnumerator GenerateTerrainResourcesAsync()
         {
             int resolution = GetTerrainResolution();
-            terrainGenerationCompute.SetTexture(generateHeightmapKernel, "_Heightmap", generatedHeightmap);
-            terrainGenerationCompute.Dispatch(generateHeightmapKernel, Groups(resolution), Groups(resolution), 6);
+            terrainGenerationCompute.SetTexture(generateTilePoolKernel, "_TilePool", terrainTilePool.Texture);
+            terrainGenerationCompute.Dispatch(generateTilePoolKernel, Groups(resolution), Groups(resolution),
+                PlanetTerrainTilePool.CubeFaceTileCount);
             yield return null;
 
             // The terrain shader selects a mip based on patch LOD and camera
-            // distance. Populate the generated heightmap's mip chain before
+            // distance. Populate the tile pool's mip chain before
             // any draw can sample an undefined coarse level.
-            RenderTexture runtimeHeightmap = generatedHeightmap as RenderTexture;
-            if (runtimeHeightmap != null)
-                runtimeHeightmap.GenerateMips();
+            terrainTilePool.Texture.GenerateMips();
             yield return null;
 
-            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_HeightmapSource", generatedHeightmap);
-            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_MinMaxPyramid", generatedMinMaxPyramid);
-            terrainGenerationCompute.Dispatch(generateMinMaxBaseKernel, Groups(resolution), Groups(resolution), 6);
+            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_TilePoolSource", terrainTilePool.Texture);
+            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_MinMaxPyramid", terrainMinMaxPyramid);
+            terrainGenerationCompute.Dispatch(generateMinMaxBaseKernel, Groups(resolution), Groups(resolution),
+                PlanetTerrainTilePool.CubeFaceTileCount);
             yield return null;
 
             for (int mip = 1, size = resolution >> 1; mip < MipCount(resolution); mip++, size >>= 1)
             {
                 terrainGenerationCompute.SetInt("_Resolution", size);
-                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxSource", generatedMinMaxPyramid, mip - 1);
-                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxPyramid", generatedMinMaxPyramid, mip);
-                terrainGenerationCompute.Dispatch(reduceMinMaxKernel, Groups(size), Groups(size), 6);
+                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxSource", terrainMinMaxPyramid, mip - 1);
+                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxPyramid", terrainMinMaxPyramid, mip);
+                terrainGenerationCompute.Dispatch(reduceMinMaxKernel, Groups(size), Groups(size),
+                    PlanetTerrainTilePool.CubeFaceTileCount);
                 yield return null;
             }
 
@@ -882,7 +890,7 @@ namespace Decel.Graphics.Planet
 
         private int GetTerrainResolution()
         {
-            return Mathf.ClosestPowerOfTwo(Mathf.Clamp(terrainHeightmapResolution, 32, 512));
+            return Mathf.ClosestPowerOfTwo(Mathf.Clamp(terrainTileResolution, 32, 512));
         }
 
         private static int Groups(int size)
@@ -897,13 +905,20 @@ namespace Decel.Graphics.Planet
             return count;
         }
 
-        private static RenderTexture CreateArrayTexture(int size, int slices, bool mipMap, FilterMode filter, string name)
+        private static RenderTexture CreateArrayTexture(int size, int slices, bool mipMap,
+            FilterMode filter, string name)
         {
-            var texture = new RenderTexture(size, size, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
+            var texture = new RenderTexture(size, size, 0,
+                RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
             {
-                name = name, dimension = TextureDimension.Tex2DArray, volumeDepth = slices,
-                useMipMap = mipMap, autoGenerateMips = false, enableRandomWrite = true,
-                filterMode = filter, wrapMode = TextureWrapMode.Clamp
+                name = name,
+                dimension = TextureDimension.Tex2DArray,
+                volumeDepth = slices,
+                useMipMap = mipMap,
+                autoGenerateMips = false,
+                enableRandomWrite = true,
+                filterMode = filter,
+                wrapMode = TextureWrapMode.Clamp
             };
             texture.Create();
             return texture;
@@ -922,10 +937,13 @@ namespace Decel.Graphics.Planet
 
         private void ReleaseTerrainResources()
         {
-            RenderTexture runtimeHeightmap = generatedHeightmap as RenderTexture;
-            if (runtimeHeightmap != null) { runtimeHeightmap.Release(); DestroyImmediate(runtimeHeightmap); }
-            generatedHeightmap = null;
-            if (generatedMinMaxPyramid != null) { generatedMinMaxPyramid.Release(); DestroyImmediate(generatedMinMaxPyramid); generatedMinMaxPyramid = null; }
+            terrainTilePool.Release();
+            if (terrainMinMaxPyramid != null)
+            {
+                terrainMinMaxPyramid.Release();
+                DestroyImmediate(terrainMinMaxPyramid);
+                terrainMinMaxPyramid = null;
+            }
         }
 
         private void ReleasePatchBuffers()

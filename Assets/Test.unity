@@ -260,21 +260,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cullingCompute: {fileID: 7200000, guid: 95f1d9d13e48293478c80ff7363a2772, type: 3}
-  terrainCompute: {fileID: 7200000, guid: 819ebc586ce5ff34c84aa2ee23184e89, type: 3}
-  terrainMaterial: {fileID: 2100000, guid: accbb5e40d333c7479395b19b3867776, type: 2}
+  terrainGenerationCompute: {fileID: 7200000, guid: 819ebc586ce5ff34c84aa2ee23184e89, type: 3}
+  terrainSurfaceMaterial: {fileID: 2100000, guid: accbb5e40d333c7479395b19b3867776, type: 2}
   planetRadius: 1000
   terrainMaxHeight: 500
   terrainNoise: {x: 1, y: 2.45, z: 0.8, w: 1.06}
-  terrainHeightmapResolution: 512
+  terrainTileResolution: 512
   maxLod: 20
   screenSpaceErrorPixels: 100
   lodUpdateDistance: 10
   lodUpdateRotationDegrees: 2
-  renderInEditMode: 0
+  renderInEditor: 0
   visibilityPadding: -400
-  nearHorizonPaddingDegrees: -20
+  nearHorizonPaddingDegrees: 0
   horizonPaddingSwitchAltitude: 100
-  farHorizonPaddingDegrees: -20
+  farHorizonPaddingDegrees: 0
   castShadows: 0
   receiveShadows: 0
 --- !u!1 &1227079542

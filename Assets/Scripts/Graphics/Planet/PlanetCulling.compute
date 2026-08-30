@@ -19,6 +19,8 @@ uint _PatchCount;
 float _PlanetRadius;
 float _MaxHeight;
 float _CullingPadding;
+Texture2DArray<float4> _TerrainMinMaxPyramid;
+uint _TerrainMipCount;
 float4 _HorizonPaddingSinCos;
 
 bool FrustumVisible(float3 p, float r)
@@ -47,7 +49,14 @@ bool HorizonVisible(float3 center, float cullingRadius)
 {
     if (id >= _PatchCount) return;
     Patch p = _InputPatches[id];
-    float cullingRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
+    uint mip = min((uint)p.faceLevel.y, max(_TerrainMipCount - 1, 0));
+    uint mipSize;
+    uint unused;
+    _TerrainMinMaxPyramid.GetDimensions(mip, mipSize, unused);
+    uint2 texel = min((uint2)(((p.uvBounds.xy + p.uvBounds.zw) * 0.5) * mipSize), mipSize - 1);
+    float maximumTerrainHeight = _TerrainMinMaxPyramid.Load(int4(texel, (int)p.faceLevel.x, (int)mip)).g;
+    maximumTerrainHeight = max(0.0, (maximumTerrainHeight - 0.5) * _MaxHeight);
+    float cullingRadius = p.centerRadius.w + maximumTerrainHeight + _CullingPadding;
     if (FrustumVisible(p.centerRadius.xyz, cullingRadius) && HorizonVisible(p.centerRadius.xyz, cullingRadius))
     {
         _VisiblePatches.Append(p);

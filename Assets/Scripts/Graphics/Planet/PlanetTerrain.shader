@@ -17,7 +17,7 @@ Shader "Decel/Planet/Terrain"
             #include "PlanetTerrainCoordinates.cginc"
             struct Patch { float4 faceLevel; float4 uvBounds; float4 centerRadius; };
             StructuredBuffer<Patch> _Patches;
-            sampler2D _MainTex; UNITY_DECLARE_TEX2DARRAY(_TerrainHeightmap);
+            sampler2D _MainTex; UNITY_DECLARE_TEX2DARRAY(_TerrainTilePool);
             float3 _CameraRelativePlanetCenter; float4x4 _PlanetObjectToWorld; float _PlanetRadius; float _MaxHeight; float _Scale; float _TerrainMipCount; fixed4 _Color;
             static const float GRID_RESOLUTION = 8.0;
             struct appdata { float3 vertex : POSITION; float2 uv : TEXCOORD0; uint instance : SV_InstanceID; };
@@ -25,10 +25,9 @@ Shader "Decel/Planet/Terrain"
             float3 FaceNormal(int face, float2 uv) { return normalize(PlanetTerrainFacePoint(face, uv)); }
             float4 SampleTerrain(int face, float2 uv, float3 radial, int lod)
             {
-                int cacheFace = 0; float2 cacheUv = 0.0;
-                PlanetTerrainCacheCoordinates(face, uv, cacheFace, cacheUv);
+                PlanetTerrainTileSample tile = PlanetTerrainTileForFace(face, uv);
                 float mip = PlanetTerrainCacheMip(lod, length(radial * _PlanetRadius + _CameraRelativePlanetCenter), _PlanetRadius, _TerrainMipCount);
-                return UNITY_SAMPLE_TEX2DARRAY_LOD(_TerrainHeightmap, float3(cacheUv, cacheFace), mip);
+                return UNITY_SAMPLE_TEX2DARRAY_LOD(_TerrainTilePool, float3(tile.uv, tile.slice), mip);
             }
             float Height(float4 sample) { return (saturate(sample.r) - 0.5) * _MaxHeight; }
             void EvaluateSurfaceVertex(Patch patch, float2 uv, int lod, out float3 local, out float3 normal)

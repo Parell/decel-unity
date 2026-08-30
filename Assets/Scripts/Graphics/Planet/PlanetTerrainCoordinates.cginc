@@ -1,6 +1,14 @@
 #ifndef DECEL_PLANET_TERRAIN_COORDINATES_INCLUDED
 #define DECEL_PLANET_TERRAIN_COORDINATES_INCLUDED
 
+// Keep face-to-array addressing in the same shared abstraction as the cube
+// coordinate conversion used by the editor compute tests.
+struct PlanetTerrainTileSample
+{
+    int slice;
+    float2 uv;
+};
+
 float3 PlanetTerrainFacePoint(int face, float2 uv)
 {
     float2 p = uv * 2.0 - 1.0;
@@ -69,6 +77,13 @@ void PlanetTerrainCacheCoordinates(int localFace, float2 localUv,
     if (boundary)
         PlanetTerrainCanonicalCacheCoordinates(
             PlanetTerrainFacePoint(localFace, localUv), cacheFace, cacheUv);
+}
+
+PlanetTerrainTileSample PlanetTerrainTileForFace(int face, float2 faceUv)
+{
+    PlanetTerrainTileSample tile;
+    PlanetTerrainCacheCoordinates(face, faceUv, tile.slice, tile.uv);
+    return tile;
 }
 
 float PlanetTerrainCacheMip(int lod, float distanceToCamera,
