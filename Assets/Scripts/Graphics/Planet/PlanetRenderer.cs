@@ -122,6 +122,7 @@ namespace Decel.Graphics.Planet
         [Header("Assets")]
         [FormerlySerializedAs("visibilityCompute")][SerializeField] private ComputeShader cullingCompute;
         [SerializeField] private Material terrainMaterial;
+        [SerializeField] private PlanetTerrainBakeAsset terrainBakeAsset;
 
         [Header("Planet")]
         [FormerlySerializedAs("radius")][Min(1f)][SerializeField] private float planetRadius = 1000f;
@@ -201,8 +202,7 @@ namespace Decel.Graphics.Planet
         private float lastLodTraversalOrthographicSize;
         private float lastLodTraversalFieldOfView;
         private int lastLodTraversalPixelHeight;
-        private Vector4 lastTerrainCacheNoise;
-        private int lastTerrainCacheResolution;
+        private bool terrainAssetErrorReported;
         private readonly uint[] args = new uint[5];
 
         private void OnEnable()
@@ -217,8 +217,9 @@ namespace Decel.Graphics.Planet
             ReleaseBuffers();
             if (gridMesh != null) DestroyImmediate(gridMesh);
             if (runtimeMaterial != null) DestroyImmediate(runtimeMaterial);
-            if (terrainHeightmap != null) DestroyImmediate(terrainHeightmap);
+            terrainHeightmap = null;
             initialized = false;
+            terrainAssetErrorReported = false;
             patches.Clear();
             traversalCount = 0;
             preparedFrame = -1;
@@ -228,12 +229,12 @@ namespace Decel.Graphics.Planet
         private void Initialize()
         {
             if (initialized || cullingCompute == null || terrainMaterial == null) return;
+            if (!TryLoadTerrainHeightmap()) return;
             cullVisibleKernel = cullingCompute.FindKernel("CullVisible");
             gridMesh = BuildGridMesh();
             runtimeMaterial = new Material(terrainMaterial);
             runtimeMaterial.name = "Planet Terrain (Runtime)";
             runtimeMaterial.enableInstancing = true;
-            EnsureTerrainHeightmap();
             args[0] = gridMesh.GetIndexCount(0);
             args[1] = 0;
             args[2] = gridMesh.GetIndexStart(0);
@@ -281,7 +282,6 @@ namespace Decel.Graphics.Planet
             bool prepare = isStateCamera && (!Application.isPlaying || preparedFrame != Time.frameCount);
             if (prepare)
             {
-                EnsureTerrainHeightmap();
                 Matrix4x4 planetObjectToWorld = transform.localToWorldMatrix;
                 lodCamera = new LodCameraData(stateCamera, planetPosition,
                     Mathf.Max(1f, planetRadius - terrainMaxHeight));
@@ -318,14 +318,15 @@ namespace Decel.Graphics.Planet
 
                     runtimeMaterial.SetFloat(PlanetRadiusId, planetRadius);
                     runtimeMaterial.SetFloat(MaxHeightId, terrainMaxHeight);
-                    runtimeMaterial.SetVector(NoiseParamsId, terrainNoise);
+                    runtimeMaterial.SetVector(NoiseParamsId, terrainBakeAsset.NoiseParameters);
                     runtimeMaterial.SetVector(DetailNoiseParamsId, new Vector4(detailFrequency,
                         detailLacunarity, detailGain, detailOctaves));
                     runtimeMaterial.SetFloat(DetailMaxHeightId, Mathf.Max(0f, detailMaxHeight));
                     runtimeMaterial.SetTexture("_TerrainHeightmap", terrainHeightmap);
                     runtimeMaterial.SetVector("_TerrainCacheSettings", new Vector4(
-                        terrainHeightmapResolution, Mathf.Max(1, Mathf.FloorToInt(Mathf.Log(terrainHeightmapResolution, 2f))),
-                        terrainHeightmap != null ? 1f : 0f, 0f));
+                        terrainBakeAsset.Resolution,
+                        Mathf.Max(1, Mathf.FloorToInt(Mathf.Log(terrainBakeAsset.Resolution, 2f))),
+                        1f, 0f));
                     runtimeMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
                     runtimeMaterial.SetVector(SkirtSettingsId, new Vector4(skirtsDisabledAtLod,
                         0f, skirtMaxTerrainError, skirtLodScale));
@@ -587,90 +588,30 @@ namespace Decel.Graphics.Planet
             mesh.vertices = vertices; mesh.uv = uv; mesh.SetIndices(indices, MeshTopology.Triangles, 0); mesh.UploadMeshData(true); return mesh;
         }
 
-        private void EnsureTerrainHeightmap()
+        private bool TryLoadTerrainHeightmap()
         {
-            int resolution = Mathf.ClosestPowerOfTwo(Mathf.Clamp(terrainHeightmapResolution, 32, 512));
-            if (terrainHeightmap != null && resolution == lastTerrainCacheResolution &&
-                terrainNoise == lastTerrainCacheNoise)
-                return;
-
-            if (terrainHeightmap != null)
-                DestroyImmediate(terrainHeightmap);
-            terrainHeightmapResolution = resolution;
-            terrainHeightmap = new Texture2DArray(resolution, resolution, 6, TextureFormat.RHalf, true, true)
+            if (terrainBakeAsset == null)
             {
-                name = "Planet Terrain Height Clipmap",
-                filterMode = FilterMode.Trilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                anisoLevel = 0
-            };
-
-            Color[] pixels = new Color[resolution * resolution];
-            for (int face = 0; face < 6; face++)
-            {
-                for (int y = 0; y < resolution; y++)
-                {
-                    for (int x = 0; x < resolution; x++)
-                    {
-                        Vector2 uv = new Vector2((x + 0.5f) / resolution, (y + 0.5f) / resolution);
-                        pixels[y * resolution + x] = new Color(CachedTerrainNoise(CubeToSphere(face, uv)), 0f, 0f, 1f);
-                    }
-                }
-                terrainHeightmap.SetPixels(pixels, face, 0);
+                ReportTerrainAssetError("No PlanetTerrainBakeAsset is assigned. Assign a baked terrain asset before rendering.");
+                return false;
             }
-            terrainHeightmap.Apply(true, true);
-            lastTerrainCacheNoise = terrainNoise;
-            lastTerrainCacheResolution = resolution;
-        }
 
-        private float CachedTerrainNoise(Vector3 normal)
-        {
-            float frequency = Mathf.Max(0.0001f, terrainNoise.x);
-            float lacunarity = Mathf.Max(1.5f, terrainNoise.y);
-            float gain = Mathf.Clamp01(terrainNoise.z);
-            float amplitude = 0.5f;
-            float total = ValueNoise(normal * frequency) * amplitude;
-            float weight = amplitude;
-            frequency *= lacunarity;
-            amplitude *= gain;
-            total += ValueNoise(normal * frequency) * amplitude;
-            weight += amplitude;
-            for (int octave = 0; octave < 3; octave++)
+            string validationError;
+            if (!terrainBakeAsset.TryValidate(out validationError))
             {
-                frequency *= lacunarity;
-                amplitude *= gain;
-                total += ValueNoise(normal * frequency) * amplitude;
-                weight += amplitude;
+                ReportTerrainAssetError("PlanetTerrainBakeAsset '" + terrainBakeAsset.name + "' is incompatible: " + validationError);
+                return false;
             }
-            return total / Mathf.Max(weight, 0.001f);
+
+            terrainHeightmap = terrainBakeAsset.Heightmap;
+            return true;
         }
 
-        private static float ValueNoise(Vector3 p)
+        private void ReportTerrainAssetError(string message)
         {
-            Vector3 cell = new Vector3(Mathf.Floor(p.x), Mathf.Floor(p.y), Mathf.Floor(p.z));
-            Vector3 f = p - cell;
-            f = Vector3.Scale(f, Vector3.one * 1f);
-            f.x = f.x * f.x * (3f - 2f * f.x);
-            f.y = f.y * f.y * (3f - 2f * f.y);
-            f.z = f.z * f.z * (3f - 2f * f.z);
-            float n000 = Hash(cell), n100 = Hash(cell + Vector3.right);
-            float n010 = Hash(cell + Vector3.up), n110 = Hash(cell + Vector3.right + Vector3.up);
-            float n001 = Hash(cell + Vector3.forward), n101 = Hash(cell + Vector3.right + Vector3.forward);
-            float n011 = Hash(cell + Vector3.up + Vector3.forward), n111 = Hash(cell + Vector3.one);
-            return Mathf.Lerp(Mathf.Lerp(Mathf.Lerp(n000, n100, f.x), Mathf.Lerp(n010, n110, f.x), f.y),
-                Mathf.Lerp(Mathf.Lerp(n001, n101, f.x), Mathf.Lerp(n011, n111, f.x), f.y), f.z);
-        }
-
-        private static float Hash(Vector3 p)
-        {
-            p = new Vector3(Frac(p.x * 0.3183099f + 0.1f), Frac(p.y * 0.3183099f + 0.1f),
-                Frac(p.z * 0.3183099f + 0.1f)) * 17f;
-            return Frac(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
-
-        private static float Frac(float value)
-        {
-            return value - Mathf.Floor(value);
+            if (terrainAssetErrorReported) return;
+            Debug.LogError("PlanetRenderer on '" + name + "': " + message, this);
+            terrainAssetErrorReported = true;
         }
 
         private static float PatchRadius(int face, Vector2 min, float size, Vector3 centerDirection)

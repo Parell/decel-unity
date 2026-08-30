@@ -45,6 +45,16 @@ namespace Decel
         [SerializeField] private bool receiveShadows;
         [SerializeField] private bool drawInEditMode = true;
 
+        [Header("Billboard LOD")]
+        [SerializeField] private bool useBillboardLod = true;
+        [SerializeField, Min(0f)] private float lod1Distance = 2500f;
+        [SerializeField, Min(0f)] private float lod2Distance = 7500f;
+        [SerializeField, Min(0f)] private float billboardMaxDistance = 30000f;
+        [SerializeField, Range(0f, 1f)] private float lod1Density = 0.65f;
+        [SerializeField, Range(0f, 1f)] private float lod2Density = 0.3f;
+        [SerializeField, Min(0.01f)] private float lod1SizeMultiplier = 1.1f;
+        [SerializeField, Min(0.01f)] private float lod2SizeMultiplier = 1.25f;
+
         [Header("Build")]
         [SerializeField] private bool autoRebuildOnValidate = true;
         [SerializeField, HideInInspector] private CloudCard[] cards = Array.Empty<CloudCard>();
@@ -181,6 +191,9 @@ namespace Decel
             EnsureBuffers(cards.Length);
 
             float scaleMultiplier = isScaledSpace ? Constant.INVERSE_SCALE : 1f;
+            float lod1DistanceSquared = SquareDistance(lod1Distance * scaleMultiplier);
+            float lod2DistanceSquared = SquareDistance(lod2Distance * scaleMultiplier);
+            float maxDistanceSquared = SquareDistance(billboardMaxDistance * scaleMultiplier);
             Vector3 axis = weatherAxis.sqrMagnitude > 1e-6f ? weatherAxis.normalized : Vector3.up;
             float currentAngle = Application.isPlaying
                 ? driftAngle
@@ -211,9 +224,28 @@ namespace Decel
                     continue;
                 }
 
+                int lod = GetBillboardLod(sqrDistance, lod1DistanceSquared, lod2DistanceSquared);
+                if (useBillboardLod)
+                {
+                    if (maxDistanceSquared > 0f && sqrDistance > maxDistanceSquared)
+                    {
+                        continue;
+                    }
+
+                    float density = lod == 0 ? 1f : (lod == 1 ? lod1Density : lod2Density);
+                    if (density <= 0f || StableCardValue(i) > density)
+                    {
+                        continue;
+                    }
+                }
+
+                float lodSizeMultiplier = useBillboardLod
+                    ? (lod == 0 ? 1f : (lod == 1 ? lod1SizeMultiplier : lod2SizeMultiplier))
+                    : 1f;
+
                 Quaternion facing = Quaternion.LookRotation(toCamera, direction) * Quaternion.Euler(0f, 0f, card.roll);
 
-                matrices[visibleCount] = Matrix4x4.TRS(position, facing, Vector3.one * size);
+                matrices[visibleCount] = Matrix4x4.TRS(position, facing, Vector3.one * (size * lodSizeMultiplier));
                 sortKeys[visibleCount] = -sqrDistance;
                 sortOrder[visibleCount] = visibleCount;
                 visibleCount++;
@@ -375,6 +407,42 @@ namespace Decel
             coverageNoiseScale = Mathf.Max(0.01f, coverageNoiseScale);
             cardSizeRange.x = Mathf.Max(0.01f, cardSizeRange.x);
             cardSizeRange.y = Mathf.Max(cardSizeRange.x, cardSizeRange.y);
+            lod1Distance = Mathf.Max(0f, lod1Distance);
+            lod2Distance = Mathf.Max(lod1Distance, lod2Distance);
+            billboardMaxDistance = Mathf.Max(0f, billboardMaxDistance);
+            lod1Density = Mathf.Clamp01(lod1Density);
+            lod2Density = Mathf.Clamp01(lod2Density);
+            lod1SizeMultiplier = Mathf.Max(0.01f, lod1SizeMultiplier);
+            lod2SizeMultiplier = Mathf.Max(0.01f, lod2SizeMultiplier);
+        }
+
+        private int GetBillboardLod(float sqrDistance, float lod1DistanceSquared, float lod2DistanceSquared)
+        {
+            if (!useBillboardLod || sqrDistance < lod1DistanceSquared)
+            {
+                return 0;
+            }
+
+            return sqrDistance < lod2DistanceSquared ? 1 : 2;
+        }
+
+        private static float SquareDistance(float distance)
+        {
+            return distance * distance;
+        }
+
+        private static float StableCardValue(int index)
+        {
+            unchecked
+            {
+                uint value = (uint)index + 0x9E3779B9u;
+                value ^= value >> 16;
+                value *= 0x85EBCA6Bu;
+                value ^= value >> 13;
+                value *= 0xC2B2AE35u;
+                value ^= value >> 16;
+                return value / (float)uint.MaxValue;
+            }
         }
 
         private void CacheReferences()

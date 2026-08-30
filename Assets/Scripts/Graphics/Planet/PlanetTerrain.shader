@@ -44,15 +44,6 @@ Shader "Decel/Planet/Terrain"
                 float n001=Hash(cell+float3(0,0,1)), n101=Hash(cell+float3(1,0,1)), n011=Hash(cell+float3(0,1,1)), n111=Hash(cell+float3(1,1,1));
                 return lerp(lerp(lerp(n000,n100,f.x),lerp(n010,n110,f.x),f.y),lerp(lerp(n001,n101,f.x),lerp(n011,n111,f.x),f.y),f.z);
             }
-            float TerrainNoise(float3 normal, float detailFade)
-            {
-                float3 p = normal * _NoiseParams.x; float amplitude=0.5; float gain=saturate(_NoiseParams.z);
-                float lacunarity=max(1.5,_NoiseParams.y); float total=ValueNoise(p)*amplitude; float weight=amplitude;
-                float frequency=lacunarity; amplitude*=gain; total+=ValueNoise(p*frequency)*amplitude; weight+=amplitude;
-                frequency*=lacunarity; amplitude*=gain;
-                [branch] if(detailFade > 0.001) { [unroll] for(int octave=0; octave<3; octave++) { total+=ValueNoise(p*frequency)*amplitude*detailFade; weight+=amplitude*detailFade; frequency*=lacunarity; amplitude*=gain; } }
-                return total / max(weight,0.001);
-            }
             float CachedTerrainNoise(float3 normal, int face, float2 uv, int lod, float distanceToCamera)
             {
                 float lodMip = max(0.0, 5.0 - lod);
@@ -89,13 +80,10 @@ Shader "Decel/Planet/Terrain"
                 float2 uv = lerp(patch.uvBounds.xy, patch.uvBounds.zw, v.vertex.xy);
                 float3 currentN = normalize(FacePoint((int)patch.faceLevel.x, uv));
                 float distanceToCamera = length(currentN * _PlanetRadius + _CameraRelativePlanetCenter);
-                float detailFade = saturate(_PlanetRadius / max(distanceToCamera, _PlanetRadius));
                 float cacheMip = min(_TerrainCacheSettings.y,
                     max(0.0, 5.0 - lod) + max(0.0,
                         log2(max(distanceToCamera / max(_PlanetRadius, 0.001), 1.0))));
-                float terrainValue = _TerrainCacheSettings.z > 0.5
-                    ? CachedTerrainNoise(currentN, (int)patch.faceLevel.x, uv, lod, distanceToCamera)
-                    : TerrainNoise(currentN, detailFade);
+                float terrainValue = saturate(CachedTerrainNoise(currentN, (int)patch.faceLevel.x, uv, lod, distanceToCamera));
                 float currentH = (terrainValue - 0.5) * _MaxHeight * _NoiseParams.w;
                 // Once a patch samples more mesh intervals than the selected
                 // heightmap mip has texels, add procedural detail to fill the

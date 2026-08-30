@@ -1,0 +1,106 @@
+#pragma kernel GenerateHeightmap
+#pragma kernel GenerateMinMaxBase
+#pragma kernel ReduceMinMax
+
+RWTexture2DArray<float4> _Heightmap;
+Texture2DArray<float4> _HeightmapSource;
+Texture2DArray<float4> _MinMaxSource;
+RWTexture2DArray<float4> _MinMaxPyramid;
+uint _Resolution;
+uint _SourceResolution;
+float4 _NoiseParams;
+
+float Fraction(float value)
+{
+    return value - floor(value);
+}
+
+float3 Fraction(float3 value)
+{
+    return value - floor(value);
+}
+
+float Hash(float3 p)
+{
+    p = Fraction(p * 0.3183099 + 0.1) * 17.0;
+    return Fraction(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float ValueNoise(float3 p)
+{
+    float3 cell = floor(p);
+    float3 f = p - cell;
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = Hash(cell);
+    float n100 = Hash(cell + float3(1, 0, 0));
+    float n010 = Hash(cell + float3(0, 1, 0));
+    float n110 = Hash(cell + float3(1, 1, 0));
+    float n001 = Hash(cell + float3(0, 0, 1));
+    float n101 = Hash(cell + float3(1, 0, 1));
+    float n011 = Hash(cell + float3(0, 1, 1));
+    float n111 = Hash(cell + float3(1, 1, 1));
+    return lerp(lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y),
+        lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y), f.z);
+}
+
+float3 CubeToSphere(uint face, float2 uv)
+{
+    float2 p = uv * 2.0 - 1.0;
+    if (face == 0) return normalize(float3(1, p.y, -p.x));
+    if (face == 1) return normalize(float3(-1, p.y, p.x));
+    if (face == 2) return normalize(float3(p.x, 1, -p.y));
+    if (face == 3) return normalize(float3(p.x, -1, p.y));
+    if (face == 4) return normalize(float3(p.x, p.y, 1));
+    return normalize(float3(-p.x, p.y, -1));
+}
+
+float TerrainHeight(float3 normal)
+{
+    float frequency = max(0.0001, _NoiseParams.x);
+    float lacunarity = max(1.5, _NoiseParams.y);
+    float gain = saturate(_NoiseParams.z);
+    float amplitude = 0.5;
+    float total = ValueNoise(normal * frequency) * amplitude;
+    float weight = amplitude;
+    frequency *= lacunarity;
+    amplitude *= gain;
+    total += ValueNoise(normal * frequency) * amplitude;
+    weight += amplitude;
+    [unroll] for (uint octave = 0; octave < 3; octave++)
+    {
+        frequency *= lacunarity;
+        amplitude *= gain;
+        total += ValueNoise(normal * frequency) * amplitude;
+        weight += amplitude;
+    }
+    return total / max(weight, 0.001);
+}
+
+[numthreads(8, 8, 1)]
+void GenerateHeightmap(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
+    float2 uv = (float2(id.xy) + 0.5) / _Resolution;
+    _Heightmap[id] = float4(TerrainHeight(CubeToSphere(id.z, uv)), 0, 0, 1);
+}
+
+[numthreads(8, 8, 1)]
+void GenerateMinMaxBase(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
+    float height = _HeightmapSource.Load(int4(id.x, id.y, id.z, 0)).r;
+    _MinMaxPyramid[id] = float4(height, height, 0, 1);
+}
+
+[numthreads(8, 8, 1)]
+void ReduceMinMax(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
+    uint2 child = id.xy * 2;
+    float4 a = _MinMaxSource.Load(int4(child.x, child.y, id.z, 0));
+    float4 b = _MinMaxSource.Load(int4(child.x + 1, child.y, id.z, 0));
+    float4 c = _MinMaxSource.Load(int4(child.x, child.y + 1, id.z, 0));
+    float4 d = _MinMaxSource.Load(int4(child.x + 1, child.y + 1, id.z, 0));
+    _MinMaxPyramid[id] = float4(min(min(a.x, b.x), min(c.x, d.x)),
+        max(max(a.y, b.y), max(c.y, d.y)), 0, 1);
+}
