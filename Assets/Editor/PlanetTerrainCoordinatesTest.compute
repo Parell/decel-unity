@@ -1,7 +1,9 @@
 #pragma kernel Canonicalize
 #pragma kernel ProjectParent
+#pragma kernel EvaluateNormalizedHeights
 
 #include "../Scripts/Graphics/Planet/PlanetTerrainCoordinates.cginc"
+#include "../Scripts/Graphics/Planet/PlanetTerrainNoise.cginc"
 
 // x = local face, yz = local UV, w = LOD.
 StructuredBuffer<float4> _CoordinateInputs;
@@ -10,12 +12,16 @@ RWStructuredBuffer<float4> _CoordinateOutputs;
 uint _CoordinateCount;
 float _DistanceToCamera;
 float _PlanetRadius;
-float _MaximumMip;
+float _MipLevels;
 
 // xyz = projected parent-surface position.
 RWStructuredBuffer<float4> _ProjectionOutputs;
 // xyz = barycentric weights, w = selected triangle (0 = lower-left, 1 = upper-right).
 RWStructuredBuffer<float4> _TriangleOutputs;
+
+// Normalized noise height for the face/UV supplied in _CoordinateInputs.
+RWStructuredBuffer<float> _HeightOutputs;
+float4 _NoiseParams;
 
 [numthreads(64, 1, 1)]
 void Canonicalize(uint3 id : SV_DispatchThreadID)
@@ -25,8 +31,8 @@ void Canonicalize(uint3 id : SV_DispatchThreadID)
     int cacheFace;
     float2 cacheUv;
     PlanetTerrainCacheCoordinates((int)input.x, input.yz, cacheFace, cacheUv);
-    float mip = PlanetTerrainCacheMip((int)input.w, _DistanceToCamera,
-        _PlanetRadius, _MaximumMip);
+    float mip = PlanetTerrainCacheMip((int)input.w, (int)input.w,
+        _DistanceToCamera, _PlanetRadius, _MipLevels);
     _CoordinateOutputs[id.x] = float4(cacheFace, cacheUv, mip);
 }
 
@@ -56,4 +62,13 @@ void ProjectParent(uint3 id : SV_DispatchThreadID)
         TestSurfaceVertex((int)input.x, uv2) * barycentric.z;
     _ProjectionOutputs[id.x] = float4(projected, 1.0);
     _TriangleOutputs[id.x] = float4(barycentric, triangleIndex);
+}
+
+[numthreads(64, 1, 1)]
+void EvaluateNormalizedHeights(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _CoordinateCount) return;
+    float4 input = _CoordinateInputs[id.x];
+    float3 direction = normalize(PlanetTerrainFacePoint((int)input.x, input.yz));
+    _HeightOutputs[id.x] = PlanetTerrainNormalizedHeight(direction, _NoiseParams);
 }

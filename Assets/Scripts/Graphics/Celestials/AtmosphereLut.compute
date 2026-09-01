@@ -1,0 +1,14 @@
+#pragma kernel Generate
+RWTexture2D<float4> _OpticalDepthLut;
+float2 _Planet; // ground radius, atmosphere radius
+float2 _ScaleHeights;
+
+// .r and .g are separate Rayleigh and Mie density optical depths.
+[numthreads(8,8,1)]
+void Generate(uint3 id:SV_DispatchThreadID)
+{
+    uint width,height;_OpticalDepthLut.GetDimensions(width,height);if(id.x>=width||id.y>=height)return;
+    float mu=lerp(-1,1,(id.x+.5)/width),radius=lerp(_Planet.x,_Planet.y,(id.y+.5)/height);float b=radius*mu,c=radius*radius-_Planet.y*_Planet.y,disc=b*b-c;float distance=disc>0?-b+sqrt(disc):0;float groundDisc=b*b-(radius*radius-_Planet.x*_Planet.x);bool blocked=groundDisc>0&&(-b-sqrt(groundDisc))>0&&(-b-sqrt(groundDisc))<distance;if(blocked){_OpticalDepthLut[id.xy]=float4(1e4,1e4,0,1);return;}float dr=0,dm=0,step=distance/32;
+    for(int i=0;i<32;i++){float t=(i+.5)*step,r=sqrt(radius*radius+2*b*t+t*t),h=max(r-_Planet.x,0);dr+=exp(-h/max(_ScaleHeights.x,.001))*step;dm+=exp(-h/max(_ScaleHeights.y,.001))*step;}
+    _OpticalDepthLut[id.xy]=float4(dr,dm,0,1);
+}

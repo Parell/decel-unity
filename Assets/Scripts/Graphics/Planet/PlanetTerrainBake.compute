@@ -1,47 +1,24 @@
-#pragma kernel GenerateTilePool
-#pragma kernel GenerateMinMaxBase
-#pragma kernel ReduceMinMax
+#pragma kernel BakeHeightTiles
+#pragma kernel ReduceTilePoolMip
+#pragma kernel BuildMinMaxBase
+#pragma kernel ReduceMinMaxPyramid
 
-RWTexture2DArray<float4> _TilePool;
-Texture2DArray<float4> _TilePoolSource;
+#include "PlanetTerrainNoise.cginc"
+
+RWTexture2DArray<float> _TilePool;
+Texture2DArray<float> _TilePoolSource;
 Texture2DArray<float4> _MinMaxSource;
 RWTexture2DArray<float4> _MinMaxPyramid;
+struct TileRequest { uint face; uint level; uint x; uint y; uint slot; };
+StructuredBuffer<TileRequest> _TileRequests;
+uint _TileRequestCount;
 uint _Resolution;
 uint _SourceResolution;
 float4 _NoiseParams;
 
-float Fraction(float value)
-{
-    return value - floor(value);
-}
-
-float3 Fraction(float3 value)
-{
-    return value - floor(value);
-}
-
-float Hash(float3 p)
-{
-    p = Fraction(p * 0.3183099 + 0.1) * 17.0;
-    return Fraction(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float ValueNoise(float3 p)
-{
-    float3 cell = floor(p);
-    float3 f = p - cell;
-    f = f * f * (3.0 - 2.0 * f);
-    float n000 = Hash(cell);
-    float n100 = Hash(cell + float3(1, 0, 0));
-    float n010 = Hash(cell + float3(0, 1, 0));
-    float n110 = Hash(cell + float3(1, 1, 0));
-    float n001 = Hash(cell + float3(0, 0, 1));
-    float n101 = Hash(cell + float3(1, 0, 1));
-    float n011 = Hash(cell + float3(0, 1, 1));
-    float n111 = Hash(cell + float3(1, 1, 1));
-    return lerp(lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y),
-        lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y), f.z);
-}
+// Tile requests store quadtree coordinates in the renderer's integer face
+// coordinate space (0..2^30), rather than normalized face UVs.
+static const float FACE_COORDINATE_RESOLUTION = 1073741824.0;
 
 float3 CubeToSphere(uint face, float2 uv)
 {
@@ -54,53 +31,59 @@ float3 CubeToSphere(uint face, float2 uv)
     return normalize(float3(-p.x, p.y, -1));
 }
 
-float TerrainHeight(float3 normal)
+[numthreads(8, 8, 1)]
+void BakeHeightTiles(uint3 id : SV_DispatchThreadID)
 {
-    float frequency = max(0.0001, _NoiseParams.x);
-    float lacunarity = max(1.5, _NoiseParams.y);
-    float gain = saturate(_NoiseParams.z);
-    float amplitude = 0.5;
-    float total = ValueNoise(normal * frequency) * amplitude;
-    float weight = amplitude;
-    frequency *= lacunarity;
-    amplitude *= gain;
-    total += ValueNoise(normal * frequency) * amplitude;
-    weight += amplitude;
-    [unroll] for (uint octave = 0; octave < 3; octave++)
-    {
-        frequency *= lacunarity;
-        amplitude *= gain;
-        total += ValueNoise(normal * frequency) * amplitude;
-        weight += amplitude;
-    }
-    return total / max(weight, 0.001);
+    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
+    TileRequest request;
+    if (_TileRequestCount == 0) { request.face = id.z; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
+    else request = _TileRequests[id.z];
+    float scale = exp2((float)request.level);
+    float2 tileUv = (float2(id.xy) + 0.5) / _Resolution;
+    float2 uv = float2(request.x, request.y) / FACE_COORDINATE_RESOLUTION + tileUv / scale;
+    _TilePool[uint3(id.xy, request.slot)] = PlanetTerrainNormalizedHeight(
+        CubeToSphere(request.face, uv), _NoiseParams);
 }
 
 [numthreads(8, 8, 1)]
-void GenerateTilePool(uint3 id : SV_DispatchThreadID)
+void ReduceTilePoolMip(uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
-    float2 uv = (float2(id.xy) + 0.5) / _Resolution;
-    _TilePool[id] = float4(TerrainHeight(CubeToSphere(id.z, uv)), 0, 0, 1);
-}
-
-[numthreads(8, 8, 1)]
-void GenerateMinMaxBase(uint3 id : SV_DispatchThreadID)
-{
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
-    float height = _TilePoolSource.Load(int4(id.x, id.y, id.z, 0)).r;
-    _MinMaxPyramid[id] = float4(height, height, 0, 1);
-}
-
-[numthreads(8, 8, 1)]
-void ReduceMinMax(uint3 id : SV_DispatchThreadID)
-{
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= 6) return;
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= _TileRequestCount) return;
+    TileRequest request = _TileRequests[id.z];
     uint2 child = id.xy * 2;
-    float4 a = _MinMaxSource.Load(int4(child.x, child.y, id.z, 0));
-    float4 b = _MinMaxSource.Load(int4(child.x + 1, child.y, id.z, 0));
-    float4 c = _MinMaxSource.Load(int4(child.x, child.y + 1, id.z, 0));
-    float4 d = _MinMaxSource.Load(int4(child.x + 1, child.y + 1, id.z, 0));
-    _MinMaxPyramid[id] = float4(min(min(a.x, b.x), min(c.x, d.x)),
+    float a = _TilePoolSource.Load(int4(child.x, child.y, request.slot, 0));
+    float b = _TilePoolSource.Load(int4(child.x + 1, child.y, request.slot, 0));
+    float c = _TilePoolSource.Load(int4(child.x, child.y + 1, request.slot, 0));
+    float d = _TilePoolSource.Load(int4(child.x + 1, child.y + 1, request.slot, 0));
+    _TilePool[uint3(id.xy, request.slot)] = (a + b + c + d) * 0.25;
+}
+
+[numthreads(8, 8, 1)]
+void BuildMinMaxBase(uint3 id : SV_DispatchThreadID)
+{
+    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
+    TileRequest request;
+    if (_TileRequestCount == 0) { request.face = 0; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
+    else request = _TileRequests[id.z];
+    float height = _TilePoolSource.Load(int4(id.x, id.y, request.slot, 0));
+    _MinMaxPyramid[uint3(id.xy, request.slot)] = float4(height, height, 0, 1);
+}
+
+[numthreads(8, 8, 1)]
+void ReduceMinMaxPyramid(uint3 id : SV_DispatchThreadID)
+{
+    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
+    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
+    TileRequest request;
+    if (_TileRequestCount == 0) { request.face = 0; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
+    else request = _TileRequests[id.z];
+    uint2 child = id.xy * 2;
+    float4 a = _MinMaxSource.Load(int4(child.x, child.y, request.slot, 0));
+    float4 b = _MinMaxSource.Load(int4(child.x + 1, child.y, request.slot, 0));
+    float4 c = _MinMaxSource.Load(int4(child.x, child.y + 1, request.slot, 0));
+    float4 d = _MinMaxSource.Load(int4(child.x + 1, child.y + 1, request.slot, 0));
+    _MinMaxPyramid[uint3(id.xy, request.slot)] = float4(min(min(a.x, b.x), min(c.x, d.x)),
         max(max(a.y, b.y), max(c.y, d.y)), 0, 1);
 }

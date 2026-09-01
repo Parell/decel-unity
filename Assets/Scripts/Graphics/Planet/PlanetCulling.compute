@@ -1,13 +1,14 @@
-#pragma kernel CullVisible
+#pragma kernel CullTerrainPatches
 
 // faceLevel.z carries the 4-bit coarser-neighbor edge mask unchanged through culling.
 // Keep this layout identical to PlanetRenderer.TerrainPatch and the terrain
-// material. The buffer stride is 48 bytes; centerRadius begins at byte 32.
+// material. The buffer stride is 64 bytes; tileData begins at byte 48.
 struct Patch
 {
     float4 faceLevel;
     float4 uvBounds;
     float4 centerRadius;
+    float4 tileData;
 };
 StructuredBuffer<Patch> _InputPatches;
 AppendStructuredBuffer<Patch> _VisiblePatches;
@@ -34,7 +35,10 @@ bool FrustumVisible(float3 p, float r)
 }
 bool HorizonVisible(float3 center, float cullingRadius)
 {
-    if (_HorizonData.z == 0) return true;
+    // Horizon culling is disabled for near-planet cameras. This value is
+    // uniform for the dispatch, so keep the fast path as a real branch and
+    // avoid the trigonometric work for every patch in that mode.
+    [branch] if (_HorizonData.z == 0) return true;
     float horizonRadius = max(_PlanetRadius - _MaxHeight, 1);
     float chordHalf = saturate(cullingRadius / (2.0 * horizonRadius));
     float patchCos = 1.0 - 2.0 * chordHalf * chordHalf;
@@ -45,16 +49,21 @@ bool HorizonVisible(float3 center, float cullingRadius)
     return dot(_DirectionOnPlanet.xyz, center / _PlanetRadius) >= visibleDot;
 }
 
-[numthreads(64,1,1)] void CullVisible(uint id : SV_DispatchThreadID)
+[numthreads(64,1,1)] void CullTerrainPatches(uint id : SV_DispatchThreadID)
 {
     if (id >= _PatchCount) return;
     Patch p = _InputPatches[id];
-    uint mip = min((uint)p.faceLevel.y, max(_TerrainMipCount - 1, 0));
-    uint mipSize;
-    uint unused;
-    _TerrainMinMaxPyramid.GetDimensions(mip, mipSize, unused);
-    uint2 texel = min((uint2)(((p.uvBounds.xy + p.uvBounds.zw) * 0.5) * mipSize), mipSize - 1);
-    float maximumTerrainHeight = _TerrainMinMaxPyramid.Load(int4(texel, (int)p.faceLevel.x, (int)mip)).g;
+
+    // Reject obviously invisible patches before touching the terrain pyramid.
+    // The conservative radius preserves correctness; surviving patches still
+    // get the tighter, height-aware test below.
+    float conservativeRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
+    if (!FrustumVisible(p.centerRadius.xyz, conservativeRadius) ||
+        !HorizonVisible(p.centerRadius.xyz, conservativeRadius))
+        return;
+
+    uint mip = max(_TerrainMipCount - 1, 0);
+    float maximumTerrainHeight = _TerrainMinMaxPyramid.Load(int4(0, 0, (int)p.tileData.x, (int)mip)).g;
     maximumTerrainHeight = max(0.0, (maximumTerrainHeight - 0.5) * _MaxHeight);
     float cullingRadius = p.centerRadius.w + maximumTerrainHeight + _CullingPadding;
     if (FrustumVisible(p.centerRadius.xyz, cullingRadius) && HorizonVisible(p.centerRadius.xyz, cullingRadius))

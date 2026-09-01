@@ -86,13 +86,18 @@ PlanetTerrainTileSample PlanetTerrainTileForFace(int face, float2 faceUv)
     return tile;
 }
 
-float PlanetTerrainCacheMip(int lod, float distanceToCamera,
-    float planetRadius, float maximumMip)
+// Select a mip from the screen-space-selected LOD and the resident tile level.
+// A streamed ancestor is sampled at the requested footprint: using that
+// ancestor's coarsest mip would collapse every child patch into a square.
+// A more detailed resident tile is allowed to provide a finer sample.
+float PlanetTerrainCacheMip(int lod, int availableTileLevel,
+    float distanceToCamera, float planetRadius, float mipLevels)
 {
-    float lodMip = max(0.0, 5.0 - lod);
+    float effectiveLevel = max((float)lod, (float)availableTileLevel);
+    float lodMip = max(0.0, mipLevels - effectiveLevel);
     float distanceMip = max(0.0,
         log2(max(distanceToCamera / max(planetRadius, 0.001), 1.0)));
-    return min(maximumMip, lodMip + distanceMip);
+    return lodMip + distanceMip;
 }
 
 void PlanetTerrainParentTriangle(float2 uv, int parentLod, float gridResolution,

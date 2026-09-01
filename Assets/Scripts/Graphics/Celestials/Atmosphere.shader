@@ -1,33 +1,10 @@
 Shader "Decel/Celestials/Atmosphere"
 {
-    Properties
-    {
-        _PlanetCenter ("Planet Center", Vector) = (0,0,0,0)
-        _GroundRadius ("Ground Radius (m)", Float) = 6371000
-        _AtmosphereHeight ("Atmosphere Height (m)", Float) = 100000
-        _SunDirection ("Sun Direction", Vector) = (0,1,0,0)
-        _SunRadiance ("Sun Radiance", Color) = (20,20,20,1)
-        _RayleighScattering ("Rayleigh Scattering", Vector) = (0.0000058,0.0000135,0.0000331,0)
-        _MieScattering ("Mie Scattering", Vector) = (0.000003996,0.000003996,0.000003996,0)
-        _MieAbsorption ("Mie Absorption", Vector) = (0.0000044,0.0000044,0.0000044,0)
-        _OzoneAbsorption ("Ozone Absorption", Vector) = (0.00000065,0.000001881,0.000000085,0)
-        _RayleighScaleHeight ("Rayleigh Scale Height", Float) = 8000
-        _MieScaleHeight ("Mie Scale Height", Float) = 1200
-        _OzoneCenter ("Ozone Layer Center", Float) = 25000
-        _OzoneHalfWidth ("Ozone Layer Half Width", Float) = 15000
-        _MieAnisotropy ("Mie Anisotropy", Range(-0.999,0.999)) = 0.8
-        _ViewSamples ("View Samples", Range(4,64)) = 32
-        _LightSamples ("Light Samples", Range(2,16)) = 8
-        _Exposure ("Exposure", Float) = 1
-    }
-
+    Properties { _Color ("Color", Color) = (1,1,1,1) }
     SubShader
     {
-        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" }
-        Cull Front
-        ZWrite Off
-        Blend One One
-
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" }
+        Cull Front ZWrite Off Blend One One
         Pass
         {
             HLSLPROGRAM
@@ -36,152 +13,30 @@ Shader "Decel/Celestials/Atmosphere"
             #pragma fragment frag
             #include "UnityCG.cginc"
 
-            float3 _PlanetCenter;
-            float _GroundRadius, _AtmosphereHeight;
-            float3 _SunDirection, _SunRadiance;
-            float3 _RayleighScattering, _MieScattering, _MieAbsorption, _OzoneAbsorption;
-            float _RayleighScaleHeight, _MieScaleHeight, _OzoneCenter, _OzoneHalfWidth;
-            float _MieAnisotropy, _ViewSamples, _LightSamples, _Exposure;
+            sampler2D _OpticalDepthLut;
+            float3 _PlanetCenter, _SunDirection, _RayleighScattering, _MieScattering, _MieAbsorption, _SunRadiance;
+            float _GroundRadius, _AtmosphereHeight, _RayleighScaleHeight, _MieScaleHeight, _MieAnisotropy, _ViewSamples, _Exposure;
+            struct Attributes { float4 vertex : POSITION; };
+            struct Varyings { float4 position : SV_POSITION; float3 world : TEXCOORD0; };
+            Varyings vert(Attributes v) { Varyings o; o.world=mul(unity_ObjectToWorld,v.vertex).xyz; o.position=UnityObjectToClipPos(v.vertex); return o; }
 
-            struct appdata { float4 vertex : POSITION; };
-            struct v2f { float4 position : SV_POSITION; float3 worldPosition : TEXCOORD0; };
+            // b=dot(o,d), c=dot(o,o)-r²; solve t²+2bt+c=0.
+            bool RaySphere(float3 o,float3 d,float r,out float n,out float f) { float b=dot(o,d),c=dot(o,o)-r*r,q=b*b-c; if(q<0){n=f=0;return false;} q=sqrt(q);n=-b-q;f=-b+q;return true; }
+            float RhoR(float h) { return h>=0&&h<=_AtmosphereHeight?exp(-h/max(_RayleighScaleHeight,.001)):0; }
+            float RhoM(float h) { return h>=0&&h<=_AtmosphereHeight?exp(-h/max(_MieScaleHeight,.001)):0; }
+            float2 LutDepth(float3 p,float3 d) { float3 q=p-_PlanetCenter;float r=length(q);float h=r-_GroundRadius;float mu=dot(q/r,d);return tex2Dlod(_OpticalDepthLut,float4(saturate(h/_AtmosphereHeight),mu*.5+.5,0,0)).rg; }
+            float3 T(float2 depth) { return exp(-_RayleighScattering*depth.x-(_MieScattering+_MieAbsorption)*depth.y); }
+            float PhaseR(float c) { return 3.0/(16.0*UNITY_PI)*(1+c*c); }
+            float PhaseM(float c) { float g=clamp(_MieAnisotropy,-.999,.999);float d=pow(max(1+g*g-2*g*c,1e-4),1.5);return 3.0/(8.0*UNITY_PI)*(1-g*g)*(1+c*c)/((2+g*g)*d); }
 
-            v2f vert(appdata v)
+            fixed4 frag(Varyings i):SV_Target
             {
-                v2f o;
-                o.worldPosition = mul(unity_ObjectToWorld, v.vertex).xyz;
-                o.position = UnityObjectToClipPos(v.vertex);
-                return o;
-            }
-
-            bool RaySphere(float3 origin, float3 direction, float radius, out float nearHit, out float farHit)
-            {
-                float b = dot(origin, direction);
-                float c = dot(origin, origin) - radius * radius;
-                float discriminant = b * b - c;
-                if (discriminant < 0.0) { nearHit = 0.0; farHit = 0.0; return false; }
-                float root = sqrt(discriminant);
-                nearHit = -b - root;
-                farHit = -b + root;
-                return true;
-            }
-
-            float RayleighDensity(float altitude)
-            {
-                return altitude >= 0.0 && altitude <= _AtmosphereHeight
-                    ? exp(-altitude / max(_RayleighScaleHeight, 0.01)) : 0.0;
-            }
-
-            float MieDensity(float altitude)
-            {
-                return altitude >= 0.0 && altitude <= _AtmosphereHeight
-                    ? exp(-altitude / max(_MieScaleHeight, 0.01)) : 0.0;
-            }
-
-            float OzoneDensity(float altitude)
-            {
-                if (altitude < 0.0 || altitude > _AtmosphereHeight) return 0.0;
-                return saturate(1.0 - abs(altitude - _OzoneCenter) / max(_OzoneHalfWidth, 0.01));
-            }
-
-            float3 Extinction(float3 position)
-            {
-                float altitude = length(position - _PlanetCenter) - _GroundRadius;
-                float rayleigh = RayleighDensity(altitude);
-                float mie = MieDensity(altitude);
-                return _RayleighScattering * rayleigh
-                    + (_MieScattering + _MieAbsorption) * mie
-                    + _OzoneAbsorption * OzoneDensity(altitude);
-            }
-
-            float3 Scattering(float3 position)
-            {
-                float altitude = length(position - _PlanetCenter) - _GroundRadius;
-                return _RayleighScattering * RayleighDensity(altitude)
-                    + _MieScattering * MieDensity(altitude);
-            }
-
-            float3 Transmittance(float3 origin, float3 direction, float distance, int samples)
-            {
-                float3 opticalDepth = 0.0;
-                float stepLength = distance / max(samples, 1);
-                [loop]
-                for (int i = 0; i < 16; i++)
-                {
-                    if (i >= samples) break;
-                    float t = (i + 0.5) * stepLength;
-                    opticalDepth += Extinction(origin + direction * t) * stepLength;
-                }
-                return exp(-opticalDepth);
-            }
-
-            float3 TransmittanceToSpace(float3 position, float3 direction)
-            {
-                float3 local = position - _PlanetCenter;
-                float topRadius = _GroundRadius + _AtmosphereHeight;
-                float topNear, topFar;
-                if (!RaySphere(local, direction, topRadius, topNear, topFar) || topFar <= 0.0) return 1.0;
-                float groundNear, groundFar;
-                if (RaySphere(local, direction, _GroundRadius, groundNear, groundFar)
-                    && groundNear > 0.001 && groundNear < topFar) return 0.0;
-                return Transmittance(position, direction, topFar, (int)clamp(_LightSamples, 2.0, 16.0));
-            }
-
-            float PhaseRayleigh(float cosTheta)
-            {
-                return 3.0 / (16.0 * UNITY_PI) * (1.0 + cosTheta * cosTheta);
-            }
-
-            float PhaseMie(float cosTheta)
-            {
-                float g = clamp(_MieAnisotropy, -0.999, 0.999);
-                float denominator = pow(max(1.0 + g * g - 2.0 * g * cosTheta, 1e-4), 1.5);
-                return 3.0 / (8.0 * UNITY_PI) * ((1.0 - g * g) * (1.0 + cosTheta * cosTheta))
-                    / ((2.0 + g * g) * denominator);
-            }
-
-            fixed4 frag(v2f input) : SV_Target
-            {
-                float3 rayOrigin = _WorldSpaceCameraPos;
-                float3 rayDirection = normalize(input.worldPosition - rayOrigin);
-                float3 localOrigin = rayOrigin - _PlanetCenter;
-                float topRadius = _GroundRadius + _AtmosphereHeight;
-                float nearHit, farHit;
-                if (!RaySphere(localOrigin, rayDirection, topRadius, nearHit, farHit) || farHit <= 0.0) discard;
-
-                float start = max(nearHit, 0.0);
-                float end = farHit;
-                float groundNear, groundFar;
-                if (RaySphere(localOrigin, rayDirection, _GroundRadius, groundNear, groundFar))
-                {
-                    if (groundNear > start) end = min(end, groundNear);
-                    if (groundNear <= start && groundFar > start) discard;
-                }
-                if (end <= start) discard;
-
-                int viewSamples = (int)clamp(_ViewSamples, 4.0, 64.0);
-                int lightSamples = (int)clamp(_LightSamples, 2.0, 16.0);
-                float stepLength = (end - start) / viewSamples;
-                float3 sunDirection = normalize(_SunDirection);
-                float cosTheta = dot(-rayDirection, sunDirection);
-                float rayleighPhase = PhaseRayleigh(cosTheta);
-                float miePhase = PhaseMie(cosTheta);
-                float3 radiance = 0.0;
-
-                [loop]
-                for (int i = 0; i < 64; i++)
-                {
-                    if (i >= viewSamples) break;
-                    float t = start + (i + 0.5) * stepLength;
-                    float3 samplePosition = rayOrigin + rayDirection * t;
-                    float3 viewTransmittance = Transmittance(rayOrigin, rayDirection, t, lightSamples);
-                    float3 lightTransmittance = TransmittanceToSpace(samplePosition, sunDirection);
-                    float altitude = length(samplePosition - _PlanetCenter) - _GroundRadius;
-                    float3 source = _RayleighScattering * RayleighDensity(altitude) * rayleighPhase
-                        + _MieScattering * MieDensity(altitude) * miePhase;
-                    radiance += viewTransmittance * lightTransmittance * source * stepLength;
-                }
-                return fixed4(radiance * _SunRadiance * max(_Exposure, 0.0), 1.0);
+                float3 view=normalize(i.world-_WorldSpaceCameraPos),origin=_WorldSpaceCameraPos-_PlanetCenter;float top=_GroundRadius+_AtmosphereHeight,n,f;
+                if(!RaySphere(origin,view,top,n,f)||f<=0)discard;float start=max(n,0),end=f,gn,gf;
+                if(RaySphere(origin,view,_GroundRadius,gn,gf)){if(gn>start)end=min(end,gn);else if(gf>start)discard;}if(end<=start)discard;
+                int count=(int)clamp(_ViewSamples,8,16);float step=(end-start)/count;float2 viewTau=0;float3 result=0;float3 sun=normalize(_SunDirection);float cosTheta=dot(-view,sun);
+                [loop]for(int k=0;k<16;k++){if(k>=count)break;float t=start+(k+.5)*step;float3 p=_WorldSpaceCameraPos+view*t;float h=length(p-_PlanetCenter)-_GroundRadius;float3 sunT=T(LutDepth(p,sun));float2 segment=float2(RhoR(h),RhoM(h))*step;viewTau+=segment;float3 source=_RayleighScattering*RhoR(h)*PhaseR(cosTheta)+_MieScattering*RhoM(h)*PhaseM(cosTheta);result+=T(viewTau)*sunT*source*step;}
+                return fixed4(result*_SunRadiance*max(_Exposure,0),1);
             }
             ENDHLSL
         }

@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -7,6 +8,16 @@ namespace Decel.Graphics.Planet.Editor.Tests
 {
     public sealed class PlanetTerrainBakeTests
     {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct TileRequest
+        {
+            public uint face;
+            public uint level;
+            public uint x;
+            public uint y;
+            public uint slot;
+        }
+
         [Test]
         public void ComputeBakeProducesFiniteSixFaceRgbaFloatPyramids()
         {
@@ -40,11 +51,20 @@ namespace Decel.Graphics.Planet.Editor.Tests
             generatedMinMax.Create();
             Texture2DArray heightmap = null;
             Texture2DArray minMaxPyramid = null;
+            ComputeBuffer requests = null;
             try
             {
-                int kernel = compute.FindKernel("GenerateTilePool");
+                requests = new ComputeBuffer(6, sizeof(uint) * 5);
+                var requestData = new TileRequest[6];
+                for (uint face = 0; face < requestData.Length; face++)
+                    requestData[face] = new TileRequest { face = face, slot = face };
+                requests.SetData(requestData);
+
+                int kernel = compute.FindKernel("BakeHeightTiles");
                 compute.SetInt("_Resolution", resolution);
+                compute.SetInt("_TileRequestCount", requestData.Length);
                 compute.SetVector("_NoiseParams", new Vector4(2.5f, 4f, 0.5f, 1f));
+                compute.SetBuffer(kernel, "_TileRequests", requests);
                 compute.SetTexture(kernel, "_TilePool", generated);
                 compute.Dispatch(kernel, resolution / 8, resolution / 8,
                     6);
@@ -54,19 +74,23 @@ namespace Decel.Graphics.Planet.Editor.Tests
                     6, TextureFormat.RGBAFloat, true, true);
                 ReadbackTextureArray(generated, heightmap, heightmap.mipmapCount);
 
-                int baseKernel = compute.FindKernel("GenerateMinMaxBase");
+                int baseKernel = compute.FindKernel("BuildMinMaxBase");
                 compute.SetInt("_Resolution", resolution);
+                compute.SetInt("_TileRequestCount", requestData.Length);
+                compute.SetBuffer(baseKernel, "_TileRequests", requests);
                 compute.SetTexture(baseKernel, "_TilePoolSource", generated, 0);
                 compute.SetTexture(baseKernel, "_MinMaxPyramid", generatedMinMax, 0);
                 compute.Dispatch(baseKernel, resolution / 8, resolution / 8,
                     6);
-                int reduceKernel = compute.FindKernel("ReduceMinMax");
+                int reduceKernel = compute.FindKernel("ReduceMinMaxPyramid");
                 for (int mip = 1, size = resolution / 2; mip < heightmap.mipmapCount; mip++, size /= 2)
                 {
                     compute.SetInt("_Resolution", size);
+                    compute.SetInt("_TileRequestCount", requestData.Length);
+                    compute.SetBuffer(reduceKernel, "_TileRequests", requests);
                     compute.SetTexture(reduceKernel, "_MinMaxSource", generatedMinMax, mip - 1);
                     compute.SetTexture(reduceKernel, "_MinMaxPyramid", generatedMinMax, mip);
-                        compute.Dispatch(reduceKernel, Mathf.CeilToInt(size / 8f),
+                    compute.Dispatch(reduceKernel, Mathf.CeilToInt(size / 8f),
                         Mathf.CeilToInt(size / 8f), 6);
                 }
                 minMaxPyramid = new Texture2DArray(resolution, resolution,
@@ -115,6 +139,7 @@ namespace Decel.Graphics.Planet.Editor.Tests
             }
             finally
             {
+                if (requests != null) requests.Release();
                 if (heightmap != null) Object.DestroyImmediate(heightmap);
                 if (minMaxPyramid != null) Object.DestroyImmediate(minMaxPyramid);
                 generated.Release();

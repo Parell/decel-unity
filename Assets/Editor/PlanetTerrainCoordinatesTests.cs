@@ -11,7 +11,7 @@ namespace Decel.Graphics.Planet.Editor.Tests
         private const float Epsilon = 0.000001f;
         private const float PlanetRadius = 1000f;
         private const float DistanceToCamera = 4000f;
-        private const float MaximumMip = 8f;
+        private const float MipLevels = 8f;
 
         [Test]
         public void AllCubeEdgesAndCornersCanonicalizeIdenticallyFromEveryFace()
@@ -249,6 +249,95 @@ namespace Decel.Graphics.Planet.Editor.Tests
         }
 
         [Test]
+        public void SharedAnalyticHeightMatchesAcrossEveryCubeFaceEdgeAndCorner()
+        {
+            RequireComputeShaders();
+            var inputs = new List<Vector4>();
+            var groups = new List<Group>();
+            float[] positions = { -1f, -0.5f, 0f, 0.5f, 1f };
+
+            for (int axisA = 0; axisA < 3; axisA++)
+                for (int axisB = axisA + 1; axisB < 3; axisB++)
+                    for (int signA = -1; signA <= 1; signA += 2)
+                        for (int signB = -1; signB <= 1; signB += 2)
+                            foreach (float position in positions)
+                            {
+                                Vector3 point = EdgePoint(axisA, signA, axisB, signB, position);
+                                AddGroup(inputs, groups, point, 0,
+                                    FaceForAxis(axisA, signA), FaceForAxis(axisB, signB));
+                            }
+
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                    {
+                        Vector3 point = new Vector3(x, y, z);
+                        AddGroup(inputs, groups, point, 0,
+                            FaceForAxis(0, x), FaceForAxis(1, y), FaceForAxis(2, z));
+                    }
+
+            float[] heights = EvaluateNormalizedHeights(inputs);
+            AssertGroupsHaveMatchingHeights(heights, groups);
+        }
+
+        [Test]
+        public void SharedAnalyticHeightMatchesAtSameFaceTileBoundariesAtSeveralLevels()
+        {
+            RequireComputeShaders();
+            var inputs = new List<Vector4>();
+            var pairs = new List<Vector2Int>();
+            foreach (int level in new[] { 1, 3, 6 })
+            {
+                int tileCount = 1 << level;
+                float tileSize = 1f / tileCount;
+                foreach (int boundaryTile in new[] { 1, tileCount / 2, tileCount - 1 })
+                    foreach (int alongTile in new[] { 0, tileCount / 2, tileCount })
+                    {
+                        float leftBoundary = (boundaryTile - 1) * tileSize + tileSize;
+                        float rightBoundary = boundaryTile * tileSize;
+                        float along = alongTile * tileSize;
+                        AddHeightPair(inputs, pairs, 0, leftBoundary, along, level,
+                            0, rightBoundary, along, level);
+
+                        float bottomBoundary = (boundaryTile - 1) * tileSize + tileSize;
+                        float topBoundary = boundaryTile * tileSize;
+                        AddHeightPair(inputs, pairs, 0, along, bottomBoundary, level,
+                            0, along, topBoundary, level);
+                    }
+            }
+
+            AssertHeightPairsMatch(EvaluateNormalizedHeights(inputs), pairs);
+        }
+
+        [Test]
+        public void SharedAnalyticHeightMatchesAcrossFineAndCoarseLodBoundaries()
+        {
+            RequireComputeShaders();
+            const int coarseLevel = 2;
+            const int fineLevel = coarseLevel + 1;
+            float coarseSize = 1f / (1 << coarseLevel);
+            float fineSize = 1f / (1 << fineLevel);
+            var inputs = new List<Vector4>();
+            var pairs = new List<Vector2Int>();
+
+            // Coarse tile (1, 1) meets two fine tiles (1, 2) and (1, 3) on
+            // its left edge. The different expressions model their local tile
+            // coordinates, rather than comparing a duplicated UV literal.
+            for (int vertex = 0; vertex <= 16; vertex++)
+            {
+                float coarseU = coarseSize;
+                float coarseV = coarseSize + vertex * coarseSize / 16f;
+                float fineU = fineSize + fineSize;
+                float fineV = 2f * fineSize + vertex * fineSize / 8f;
+                foreach (int face in new[] { 0, 1, 2, 3, 4, 5 })
+                    AddHeightPair(inputs, pairs, face, coarseU, coarseV, coarseLevel,
+                        face, fineU, fineV, fineLevel);
+            }
+
+            AssertHeightPairsMatch(EvaluateNormalizedHeights(inputs), pairs);
+        }
+
+        [Test]
         public void ReusableMeshHasOnlyNineByNineGridTopology()
         {
             var gameObject = new GameObject("Planet grid topology test");
@@ -287,13 +376,40 @@ namespace Decel.Graphics.Planet.Editor.Tests
                 compute.SetInt("_CoordinateCount", inputs.Count);
                 compute.SetFloat("_DistanceToCamera", DistanceToCamera);
                 compute.SetFloat("_PlanetRadius", PlanetRadius);
-                compute.SetFloat("_MaximumMip", MaximumMip);
+                compute.SetFloat("_MipLevels", MipLevels);
                 compute.SetBuffer(kernel, "_CoordinateInputs", inputBuffer);
                 compute.SetBuffer(kernel, "_CoordinateOutputs", outputBuffer);
                 compute.Dispatch(kernel, Mathf.CeilToInt(inputs.Count / 64f), 1, 1);
                 var outputs = new Vector4[inputs.Count];
                 outputBuffer.GetData(outputs);
                 return outputs;
+            }
+            finally
+            {
+                inputBuffer.Release();
+                outputBuffer.Release();
+            }
+        }
+
+        private static float[] EvaluateNormalizedHeights(List<Vector4> inputs)
+        {
+            ComputeShader compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(
+                "Assets/Editor/PlanetTerrainCoordinatesTest.compute");
+            Assert.IsNotNull(compute);
+            int kernel = compute.FindKernel("EvaluateNormalizedHeights");
+            var inputBuffer = new ComputeBuffer(inputs.Count, 16);
+            var outputBuffer = new ComputeBuffer(inputs.Count, sizeof(float));
+            try
+            {
+                inputBuffer.SetData(inputs);
+                compute.SetInt("_CoordinateCount", inputs.Count);
+                compute.SetVector("_NoiseParams", new Vector4(2.5f, 4f, 0.5f, 1f));
+                compute.SetBuffer(kernel, "_CoordinateInputs", inputBuffer);
+                compute.SetBuffer(kernel, "_HeightOutputs", outputBuffer);
+                compute.Dispatch(kernel, Mathf.CeilToInt(inputs.Count / 64f), 1, 1);
+                var heights = new float[inputs.Count];
+                outputBuffer.GetData(heights);
+                return heights;
             }
             finally
             {
@@ -438,6 +554,30 @@ namespace Decel.Graphics.Planet.Editor.Tests
             Assert.That(actual.y, Is.EqualTo(expected.y).Within(Epsilon), "cache U");
             Assert.That(actual.z, Is.EqualTo(expected.z).Within(Epsilon), "cache V");
             Assert.That(actual.w, Is.EqualTo(expected.w).Within(Epsilon), "cache mip");
+        }
+
+        private static void AddHeightPair(List<Vector4> inputs, List<Vector2Int> pairs,
+            int firstFace, float firstU, float firstV, int firstLevel,
+            int secondFace, float secondU, float secondV, int secondLevel)
+        {
+            int first = inputs.Count;
+            inputs.Add(new Vector4(firstFace, firstU, firstV, firstLevel));
+            int second = inputs.Count;
+            inputs.Add(new Vector4(secondFace, secondU, secondV, secondLevel));
+            pairs.Add(new Vector2Int(first, second));
+        }
+
+        private static void AssertGroupsHaveMatchingHeights(float[] heights, List<Group> groups)
+        {
+            foreach (Group group in groups)
+                for (int i = group.start + 1; i < group.end; i++)
+                    Assert.That(heights[i], Is.EqualTo(heights[group.start]).Within(Epsilon));
+        }
+
+        private static void AssertHeightPairsMatch(float[] heights, List<Vector2Int> pairs)
+        {
+            foreach (Vector2Int pair in pairs)
+                Assert.That(heights[pair.y], Is.EqualTo(heights[pair.x]).Within(Epsilon));
         }
 
         private static void RequireComputeShaders()

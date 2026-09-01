@@ -4,9 +4,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Serialization;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
 
 namespace Decel.Graphics.Planet
 {
@@ -21,6 +18,62 @@ namespace Decel.Graphics.Planet
             public Vector4 faceLevel;
             public Vector4 uvBounds;
             public Vector4 centerRadius;
+            // x = resident tile slot. The remaining lanes are reserved for
+            // future streaming diagnostics without changing the patch ABI.
+            public Vector4 tileData;
+        }
+
+        private struct TileRequest
+        {
+            public uint face;
+            public uint level;
+            public uint x;
+            public uint y;
+            public uint slot;
+        }
+
+        // The terrain cache is an implementation detail of the renderer. Keeping
+        // the small resource owner here makes the lifecycle and cache capacity
+        // explicit without exposing a second public-facing planet type.
+        private sealed class TerrainTilePool : IDisposable
+        {
+            public const int CubeFaceCount = 6;
+
+            public RenderTexture Texture { get; private set; }
+
+            public void Create(int resolution, int tileCount)
+            {
+                Release();
+                // Terrain tiles contain only one value per texel: the normalized
+                // height. Keep the cache single-channel so baking and vertex
+                // sampling do not move three unused float channels per texel.
+                Texture = new RenderTexture(resolution, resolution, 0,
+                    RenderTextureFormat.RFloat, RenderTextureReadWrite.Linear)
+                {
+                    name = "Planet Terrain Tile Cache",
+                    dimension = TextureDimension.Tex2DArray,
+                    volumeDepth = tileCount,
+                    useMipMap = true,
+                    autoGenerateMips = false,
+                    enableRandomWrite = true,
+                    filterMode = FilterMode.Trilinear,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                Texture.Create();
+            }
+
+            public void Dispose()
+            {
+                Release();
+            }
+
+            public void Release()
+            {
+                if (Texture == null) return;
+                Texture.Release();
+                DestroyImmediate(Texture);
+                Texture = null;
+            }
         }
 
         private struct PatchKey : IEquatable<PatchKey>
@@ -134,11 +187,17 @@ namespace Decel.Graphics.Planet
             public int level;
         }
 
-        // Eight quads per side keeps the patch topology compact while reducing
-        // the procedural vertex work for every visible patch.
-        private const int GridResolution = 9;
-        // Three float4 values; keep this in sync with the GPU patch structs.
-        private const int PatchStride = 48;
+        // More samples keep the displaced terrain surface smooth within each
+        // quadtree patch.  The shader's parent-triangle math must match the
+        // number of cells per side.
+        private const int GridResolution = 33;
+        // Four float4 values; keep this in sync with the GPU patch structs.
+        private const int PatchStride = 64;
+        private const int TileRequestStride = 20;
+        private const int TileCacheCapacity = 128;
+        // Terrain tile generation rebuilds the tile and every min/max mip. Keep
+        // the work bounded so a camera move cannot monopolize the render thread.
+        private const int MaxTileBakesPerFrame = 2;
         private const int LeftCoarserBit = 1 << 0;
         private const int RightCoarserBit = 1 << 1;
         private const int BottomCoarserBit = 1 << 2;
@@ -161,12 +220,17 @@ namespace Decel.Graphics.Planet
         private static readonly int HorizonDataId = Shader.PropertyToID("_HorizonData");
         private static readonly int DirectionOnPlanetId = Shader.PropertyToID("_DirectionOnPlanet");
         private static readonly int PlanetObjectToWorldId = Shader.PropertyToID("_PlanetObjectToWorld");
+        private static readonly int CameraRelativeViewProjectionId = Shader.PropertyToID("_CameraRelativeViewProjection");
         private static readonly int TerrainTilePoolId = Shader.PropertyToID("_TerrainTilePool");
         private static readonly int TerrainMinMaxPyramidId = Shader.PropertyToID("_TerrainMinMaxPyramid");
         private static readonly int TerrainMipCountId = Shader.PropertyToID("_TerrainMipCount");
+        private static readonly int NoiseParamsId = Shader.PropertyToID("_NoiseParams");
+        private static readonly int DetailFadeId = Shader.PropertyToID("_DetailFade");
         [Header("Assets")]
         [FormerlySerializedAs("visibilityCompute")][SerializeField] private ComputeShader cullingCompute;
-        [FormerlySerializedAs("terrainCompute")][SerializeField] private ComputeShader terrainGenerationCompute;
+        [FormerlySerializedAs("terrainCompute")]
+        [FormerlySerializedAs("terrainGenerationCompute")]
+        [SerializeField] private ComputeShader terrainBakeCompute;
         [FormerlySerializedAs("terrainMaterial")][SerializeField] private Material terrainSurfaceMaterial;
 
         [Header("Planet")]
@@ -185,7 +249,6 @@ namespace Decel.Graphics.Planet
         [Min(0.01f)][SerializeField] private float lodUpdateDistance = 10f;
         [Tooltip("Minimum camera rotation in degrees before the LOD traversal is rebuilt.")]
         [Min(0f)][Max(180f)][SerializeField] private float lodUpdateRotationDegrees = 2f;
-        [FormerlySerializedAs("drawInEditMode")][SerializeField] private bool renderInEditor;
 
         [Header("Culling")]
         [FormerlySerializedAs("cullingPadding")][SerializeField] private float visibilityPadding = 0f;
@@ -196,6 +259,8 @@ namespace Decel.Graphics.Planet
         [SerializeField] private float farHorizonPaddingDegrees = 0f;
 
         [Header("Rendering")]
+        [Tooltip("The camera that renders this planet. Leave empty to use the tagged MainCamera.")]
+        [SerializeField] private Camera targetCamera;
         // Terrain illumination and eclipse shadows are handled by PlanetTerrain's
         // custom pass. Avoid submitting this very high-instance draw into Unity's
         // shadow maps unless the planet must cast conventional light shadows.
@@ -211,14 +276,25 @@ namespace Decel.Graphics.Planet
         private ComputeBuffer patchInputBuffer;
         private ComputeBuffer visiblePatchBuffer;
         private ComputeBuffer indirectArgumentsBuffer;
+        private ComputeBuffer tileRequestBuffer;
         private Mesh gridMesh;
         private Material terrainDrawMaterial;
-        private readonly PlanetTerrainTilePool terrainTilePool = new PlanetTerrainTilePool();
+        private readonly TerrainTilePool terrainTilePool = new TerrainTilePool();
         private RenderTexture terrainMinMaxPyramid;
         private int cullKernel;
         private int generateTilePoolKernel;
+        private int reduceTilePoolMipKernel;
         private int generateMinMaxBaseKernel;
         private int reduceMinMaxKernel;
+        private readonly Dictionary<PatchKey, int> tileSlotsByPatch =
+            new Dictionary<PatchKey, int>(TileCacheCapacity);
+        private readonly PatchKey[] patchByTileSlot = new PatchKey[TileCacheCapacity];
+        private readonly int[] tileLastUsed = new int[TileCacheCapacity];
+        private readonly List<TileRequest> pendingTileBakes = new List<TileRequest>(256);
+        private readonly HashSet<PatchKey> visiblePatchKeys = new HashSet<PatchKey>();
+        private readonly HashSet<int> protectedTileSlots = new HashSet<int>();
+        private int nextTileUse;
+        private bool terrainTilesReady;
         private bool initialized;
         private bool isRendering;
         private int preparedFrame = -1;
@@ -236,25 +312,22 @@ namespace Decel.Graphics.Planet
         private int lastLodTraversalPixelHeight;
         private readonly uint[] indirectArguments = new uint[5];
         private int terrainMipCount;
+        // The tile cache can outlive Inspector changes until its next rebuild.
+        // Render analytic boundary heights with this exact bake-time vector.
+        private Vector4 activeTerrainNoise;
         private Coroutine terrainGenerationRoutine;
-        private Camera cachedMainGameCamera;
-        private int cachedMainGameCameraFrame = -1;
+        private Camera cachedDefaultRenderCamera;
+        private int cachedDefaultRenderCameraFrame = -1;
 
         private void OnEnable()
         {
             Initialize();
             Camera.onPreCull += RenderForCamera;
-#if UNITY_EDITOR
-            EditorApplication.update += RepaintSceneViews;
-#endif
         }
 
         private void OnDisable()
         {
             Camera.onPreCull -= RenderForCamera;
-#if UNITY_EDITOR
-            EditorApplication.update -= RepaintSceneViews;
-#endif
             ReleaseBuffers();
             if (terrainGenerationRoutine != null)
             {
@@ -263,7 +336,14 @@ namespace Decel.Graphics.Planet
             }
             if (gridMesh != null) DestroyImmediate(gridMesh);
             if (terrainDrawMaterial != null) DestroyImmediate(terrainDrawMaterial);
+            gridMesh = null;
+            terrainDrawMaterial = null;
             ReleaseTerrainResources();
+            tileSlotsByPatch.Clear();
+            visiblePatchKeys.Clear();
+            protectedTileSlots.Clear();
+            pendingTileBakes.Clear();
+            terrainTilesReady = false;
             initialized = false;
             terrainPatches.Clear();
             lodLeaves.Clear();
@@ -271,18 +351,33 @@ namespace Decel.Graphics.Planet
             traversalCount = 0;
             preparedFrame = -1;
             lodTraversalInitialized = false;
-            cachedMainGameCamera = null;
-            cachedMainGameCameraFrame = -1;
+            cachedDefaultRenderCamera = null;
+            cachedDefaultRenderCameraFrame = -1;
+        }
+
+        private void OnDrawGizmos()
+        {
+            Mesh sphere = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
+            if (sphere == null) return;
+
+            Matrix4x4 previousMatrix = Gizmos.matrix;
+            Gizmos.matrix = transform.localToWorldMatrix *
+                Matrix4x4.Scale(Vector3.one * (planetRadius * 2f));
+            Gizmos.color = new Color(0.2f, 0.65f, 1f, 0.35f);
+            Gizmos.DrawMesh(sphere);
+            Gizmos.matrix = previousMatrix;
         }
 
         private void Initialize()
         {
             if (initialized || terrainGenerationRoutine != null || cullingCompute == null || terrainSurfaceMaterial == null) return;
-            if (terrainGenerationCompute == null) return;
-            cullKernel = cullingCompute.FindKernel("CullVisible");
-            generateTilePoolKernel = terrainGenerationCompute.FindKernel("GenerateTilePool");
-            generateMinMaxBaseKernel = terrainGenerationCompute.FindKernel("GenerateMinMaxBase");
-            reduceMinMaxKernel = terrainGenerationCompute.FindKernel("ReduceMinMax");
+            if (terrainBakeCompute == null) return;
+            if (!SystemInfo.supportsComputeShaders) return;
+            cullKernel = cullingCompute.FindKernel("CullTerrainPatches");
+            generateTilePoolKernel = terrainBakeCompute.FindKernel("BakeHeightTiles");
+            reduceTilePoolMipKernel = terrainBakeCompute.FindKernel("ReduceTilePoolMip");
+            generateMinMaxBaseKernel = terrainBakeCompute.FindKernel("BuildMinMaxBase");
+            reduceMinMaxKernel = terrainBakeCompute.FindKernel("ReduceMinMaxPyramid");
             BeginTerrainGeneration();
             gridMesh = BuildGridMesh();
             terrainDrawMaterial = new Material(terrainSurfaceMaterial)
@@ -302,79 +397,80 @@ namespace Decel.Graphics.Planet
 
         private void RenderForCamera(Camera camera)
         {
-            if ((!Application.isPlaying && !renderInEditor) || isRendering || camera == null) return;
-            if (camera.cameraType != CameraType.Game && camera.cameraType != CameraType.SceneView) return;
-            Camera mainGameCamera = GetMainGameCamera();
-            bool isMainGameCamera = camera == mainGameCamera && camera.cameraType == CameraType.Game;
-            bool isSceneViewCamera = camera.cameraType == CameraType.SceneView;
-            // The main Game camera is the sole authoritative source for terrain
-            // state during Play Mode. Scene View is only a preview of that state.
-            if (!isMainGameCamera && (!isSceneViewCamera ||
-                (Application.isPlaying && mainGameCamera == null))) return;
+            if (isRendering || camera == null || camera.cameraType != CameraType.Game) return;
+            Camera renderCamera = ResolveRenderCamera();
+            if (camera != renderCamera) return;
             if ((camera.cullingMask & (1 << gameObject.layer)) == 0) return;
             isRendering = true;
-            // In edit mode the Scene view is the only camera that is reliably
-            // rendered. Let it prepare its own LOD state instead of waiting for
-            // the Game view to be selected first. During play, keep the Game
-            // camera authoritative so both views share one culling result.
-            Camera stateCamera = Application.isPlaying ? mainGameCamera : camera;
-            try { RenderPlanet(camera, stateCamera); }
+            try { RenderPlanet(camera); }
             finally { isRendering = false; }
         }
 
-#if UNITY_EDITOR
-        private void RepaintSceneViews()
+        private Camera ResolveRenderCamera()
         {
-            if (this == null || !isActiveAndEnabled || (!Application.isPlaying && !renderInEditor))
-                return;
+            if (targetCamera != null)
+                return targetCamera.enabled && targetCamera.cameraType == CameraType.Game
+                    ? targetCamera
+                    : null;
 
-            SceneView.RepaintAll();
-        }
-#endif
-
-        private Camera GetMainGameCamera()
-        {
-            if (cachedMainGameCameraFrame == Time.frameCount && cachedMainGameCamera != null &&
-                cachedMainGameCamera.enabled && cachedMainGameCamera.cameraType == CameraType.Game)
-                return cachedMainGameCamera;
+            if (cachedDefaultRenderCameraFrame == Time.frameCount && cachedDefaultRenderCamera != null &&
+                cachedDefaultRenderCamera.enabled && cachedDefaultRenderCamera.cameraType == CameraType.Game)
+                return cachedDefaultRenderCamera;
 
             Camera camera = Camera.main;
-            cachedMainGameCamera = camera != null && camera.enabled && camera.cameraType == CameraType.Game
+            cachedDefaultRenderCamera = camera != null && camera.enabled && camera.cameraType == CameraType.Game
                 ? camera
                 : null;
-            cachedMainGameCameraFrame = Time.frameCount;
-            return cachedMainGameCamera;
+            cachedDefaultRenderCameraFrame = Time.frameCount;
+            return cachedDefaultRenderCamera;
         }
 
-        private void RenderPlanet(Camera camera, Camera stateCamera)
+        private void RenderPlanet(Camera camera)
         {
-            if (camera == null || stateCamera == null) return;
+            if (camera == null) return;
             Initialize();
             if (!initialized) return;
 
             Vector3 planetPosition = transform.position;
             Vector3 cameraPosition = camera.transform.position;
             Vector3 relativeCenter = planetPosition - cameraPosition;
-            // During Play Mode, use the main Game camera as the state source even
-            // when Scene View is the first camera to render this frame. This is
-            // important while moving the main camera in Scene View: the Game
-            // camera may not receive a pre-cull if no Game view is open.
             bool prepare = !Application.isPlaying || preparedFrame != Time.frameCount;
             if (prepare)
             {
-                Matrix4x4 planetObjectToWorld = transform.localToWorldMatrix;
-                lodCamera = new LodCameraData(stateCamera, planetPosition,
+                // Keep all coordinates submitted to the planet shader close to
+                // the camera. The translation is applied on the CPU in the
+                // relative center, while the matrix only contains the planet's
+                // local-to-world rotation/scale.
+                Matrix4x4 planetObjectToWorld = Matrix4x4.Translate(-planetPosition) *
+                    transform.localToWorldMatrix;
+                Matrix4x4 cameraRelativeViewProjection = GL.GetGPUProjectionMatrix(
+                    camera.projectionMatrix, false) *
+                    camera.worldToCameraMatrix * Matrix4x4.Translate(cameraPosition);
+                lodCamera = new LodCameraData(camera, planetPosition,
                     Mathf.Max(1f, planetRadius - terrainMaxHeight));
-                if (ShouldRebuildLod(planetPosition))
+                bool rebuildLod = ShouldRebuildLod(planetPosition);
+                if (rebuildLod)
                 {
                     RebuildLod();
                     CacheLodTraversalState(planetPosition);
                 }
-                UpdateGeomorphWeights(planetPosition);
-                EnsureBuffers(Mathf.Max(1, terrainPatches.Count));
+                if (rebuildLod)
+                    PrepareVisibleTerrainTiles();
+                // Geomorph weights depend on the same camera/planet state that
+                // drives the LOD traversal. Reusing them between traversal
+                // updates avoids a full patch walk (including distance and
+                // Atan2 calculations) on every rendered frame while the camera
+                // is stationary or moving within the configured thresholds.
+                if (rebuildLod)
+                    UpdateGeomorphWeights(planetPosition);
+                bool buffersRebuilt = EnsureBuffers(Mathf.Max(1, terrainPatches.Count));
                 if (terrainPatches.Count > 0)
                 {
-                    patchInputBuffer.SetData(terrainPatches);
+                    // Patch records are immutable between LOD rebuilds. Avoid
+                    // uploading the complete patch array every frame; culling
+                    // still runs every frame with the current camera planes.
+                    if (rebuildLod || buffersRebuilt)
+                        patchInputBuffer.SetData(terrainPatches);
                     // Culling is prepared once for the authoritative game
                     // camera each frame.
                     int dispatchGroups = (terrainPatches.Count + 63) / 64;
@@ -402,7 +498,17 @@ namespace Decel.Graphics.Planet
                     terrainDrawMaterial.SetFloat(MaxHeightId, terrainMaxHeight);
                     terrainDrawMaterial.SetTexture(TerrainTilePoolId, terrainTilePool.Texture);
                     terrainDrawMaterial.SetFloat(TerrainMipCountId, terrainMipCount);
+                    terrainDrawMaterial.SetVector(NoiseParamsId, activeTerrainNoise);
+                    float detailFadeRange = Mathf.Max(0.001f,
+                        terrainDrawMaterial.GetFloat("_DetailFarDistance") -
+                        terrainDrawMaterial.GetFloat("_DetailNearDistance"));
+                    float detailFade = 1f - Mathf.SmoothStep(0f, 1f,
+                        Mathf.Clamp01((cameraAltitude - terrainDrawMaterial.GetFloat("_DetailNearDistance")) /
+                            detailFadeRange));
+                    terrainDrawMaterial.SetFloat(DetailFadeId, detailFade);
                     terrainDrawMaterial.SetMatrix(PlanetObjectToWorldId, planetObjectToWorld);
+                    terrainDrawMaterial.SetMatrix(CameraRelativeViewProjectionId,
+                        cameraRelativeViewProjection);
                 }
                 preparedFrame = Application.isPlaying ? Time.frameCount : -1;
             }
@@ -625,25 +731,140 @@ namespace Decel.Graphics.Planet
                     centerRadius = new Vector4(geometry.centerDirection.x * planetRadius,
                         geometry.centerDirection.y * planetRadius,
                         geometry.centerDirection.z * planetRadius,
-                        geometry.normalizedRadius * planetRadius)
+                        geometry.normalizedRadius * planetRadius),
+                    tileData = Vector4.zero
                 });
             }
+        }
+
+        private void PrepareVisibleTerrainTiles()
+        {
+            if (!terrainTilesReady || terrainPatches.Count == 0) return;
+
+            // First bind every visible patch to an already baked ancestor. Only
+            // after that do we reserve cache slots for new leaves, so an LRU
+            // replacement can never invalidate a patch submitted this frame.
+            visiblePatchKeys.Clear();
+            protectedTileSlots.Clear();
+            pendingTileBakes.Clear();
+            for (int i = 0; i < terrainPatches.Count; i++)
+            {
+                TerrainPatch patch = terrainPatches[i];
+                PatchKey patchKey = GetPatchKey(patch);
+                PatchKey sampledKey = patchKey;
+                int slot;
+                if (!tileSlotsByPatch.TryGetValue(patchKey, out slot))
+                    slot = FindResidentAncestor(ref sampledKey);
+
+                patch.tileData.x = slot;
+                patch.tileData.y = sampledKey.level;
+                patch.tileData.z = (float)sampledKey.x / CoordinateResolution;
+                patch.tileData.w = (float)sampledKey.y / CoordinateResolution;
+                terrainPatches[i] = patch;
+                visiblePatchKeys.Add(patchKey);
+                protectedTileSlots.Add(slot);
+                tileLastUsed[slot] = ++nextTileUse;
+            }
+
+            foreach (PatchKey patchKey in visiblePatchKeys)
+            {
+                if (tileSlotsByPatch.ContainsKey(patchKey) ||
+                    pendingTileBakes.Count == MaxTileBakesPerFrame)
+                    continue;
+
+                int slot;
+                if (!TryGetEvictableTileSlot(out slot))
+                    break;
+
+                ReserveTileSlot(patchKey, slot);
+                pendingTileBakes.Add(new TileRequest
+                {
+                    face = (uint)patchKey.face,
+                    level = (uint)patchKey.level,
+                    x = (uint)patchKey.x,
+                    y = (uint)patchKey.y,
+                    slot = (uint)slot
+                });
+            }
+
+            BakePendingTerrainTiles();
+        }
+
+        private static PatchKey GetPatchKey(TerrainPatch patch)
+        {
+            return new PatchKey
+            {
+                face = (int)patch.faceLevel.x,
+                level = (int)patch.faceLevel.y,
+                x = Mathf.RoundToInt(patch.uvBounds.x * CoordinateResolution),
+                y = Mathf.RoundToInt(patch.uvBounds.y * CoordinateResolution)
+            };
+        }
+
+        private int FindResidentAncestor(ref PatchKey key)
+        {
+            while (true)
+            {
+                int slot;
+                if (tileSlotsByPatch.TryGetValue(key, out slot)) return slot;
+                if (key.level == 0) return 0;
+                key.level--;
+                int parentSize = CoordinateResolution >> key.level;
+                key.x = key.x / parentSize * parentSize;
+                key.y = key.y / parentSize * parentSize;
+            }
+        }
+
+        private bool TryGetEvictableTileSlot(out int slot)
+        {
+            slot = -1;
+            int oldest = int.MaxValue;
+            for (int i = TerrainTilePool.CubeFaceCount; i < TileCacheCapacity; i++)
+            {
+                if (protectedTileSlots.Contains(i)) continue;
+                if (tileLastUsed[i] < oldest)
+                {
+                    oldest = tileLastUsed[i];
+                    slot = i;
+                }
+            }
+            return slot >= 0;
+        }
+
+        private void ReserveTileSlot(PatchKey key, int slot)
+        {
+            tileSlotsByPatch.Remove(patchByTileSlot[slot]);
+            patchByTileSlot[slot] = key;
+            tileSlotsByPatch[key] = slot;
+            tileLastUsed[slot] = ++nextTileUse;
         }
 
         private void UpdateGeomorphWeights(Vector3 planetPosition)
         {
             float threshold = Mathf.Max(0.01f, screenSpaceErrorPixels);
+            bool orthographic = lodCamera.orthographic;
+            float orthographicErrorScale = orthographic
+                ? lodCamera.pixelHeight / Mathf.Max(0.0001f, lodCamera.orthographicSize * 2f)
+                : 0f;
+            // centerRadius is stored relative to the planet, so avoid rebuilding
+            // a world-space center for every patch on perspective cameras.
+            Vector3 cameraRelativePosition = lodCamera.position - planetPosition;
             for (int i = 0; i < terrainPatches.Count; i++)
             {
                 TerrainPatch patch = terrainPatches[i];
                 float geomorph = 1f;
                 if (patch.faceLevel.y > 0f && patch.centerRadius.w > 0f)
                 {
-                    Vector3 center = planetPosition + new Vector3(patch.centerRadius.x,
-                        patch.centerRadius.y, patch.centerRadius.z);
-                    float error = CalculateScreenSpaceError(patch.centerRadius.w,
-                        (lodCamera.position - center).magnitude, lodCamera.orthographic,
-                        lodCamera.orthographicSize, lodCamera.fieldOfView, lodCamera.pixelHeight);
+                    // Orthographic screen-space error is independent of camera
+                    // distance. Skipping the per-patch center/magnitude work is
+                    // significant for editor and map cameras with many patches.
+                    float error = orthographic
+                        ? patch.centerRadius.w * 2f * orthographicErrorScale
+                        : CalculateScreenSpaceError(patch.centerRadius.w,
+                            (cameraRelativePosition - new Vector3(patch.centerRadius.x,
+                                patch.centerRadius.y, patch.centerRadius.z)).magnitude,
+                            false, lodCamera.orthographicSize, lodCamera.fieldOfView,
+                            lodCamera.pixelHeight);
                     geomorph = Mathf.SmoothStep(0f, 1f,
                         Mathf.InverseLerp(threshold * 0.5f, threshold, error));
                 }
@@ -670,7 +891,12 @@ namespace Decel.Graphics.Planet
             int pointX;
             int pointY;
             GetNeighborSample(leaf.coordinate, edge, out face, out pointX, out pointY);
-            for (int level = 0; level <= maxLod; level++)
+            // Both callers use this lookup only to detect a coarser neighbor:
+            // BalanceLeaves needs one at least two levels coarser, while
+            // BuildTerrainPatches needs one level coarser for the stitch mask.
+            // Searching finer levels here only adds hash lookups and can never
+            // affect either result.
+            for (int level = leaf.level - 1; level >= 0; level--)
             {
                 int size = CoordinateResolution >> level;
                 PatchKey key = new PatchKey
@@ -845,47 +1071,85 @@ namespace Decel.Graphics.Planet
         {
             int resolution = GetTerrainResolution();
             terrainMipCount = Mathf.Max(1, MipCount(resolution) - 1);
-            terrainTilePool.Create(resolution, PlanetTerrainTilePool.CubeFaceTileCount,
-                FilterMode.Trilinear, "Runtime Terrain Tile Pool");
+            terrainTilePool.Create(resolution, TileCacheCapacity);
             terrainMinMaxPyramid = CreateArrayTexture(resolution,
-                PlanetTerrainTilePool.CubeFaceTileCount, true, FilterMode.Point,
-                "Runtime Terrain Min Max Pyramid");
-            terrainGenerationCompute.SetInt("_Resolution", resolution);
-            terrainGenerationCompute.SetVector("_NoiseParams", terrainNoise);
+                TileCacheCapacity, FilterMode.Point, "Planet Terrain Min-Max Pyramid");
+            terrainBakeCompute.SetInt("_Resolution", resolution);
+            activeTerrainNoise = terrainNoise;
+            terrainBakeCompute.SetVector("_NoiseParams", activeTerrainNoise);
         }
 
         private IEnumerator GenerateTerrainResourcesAsync()
         {
+            tileSlotsByPatch.Clear();
+            visiblePatchKeys.Clear();
+            protectedTileSlots.Clear();
+            pendingTileBakes.Clear();
+            Array.Clear(tileLastUsed, 0, tileLastUsed.Length);
+            for (uint face = 0; face < TerrainTilePool.CubeFaceCount; face++)
+            {
+                PatchKey key = new PatchKey { face = (int)face, level = 0, x = 0, y = 0 };
+                tileSlotsByPatch[key] = (int)face;
+                patchByTileSlot[face] = key;
+                tileLastUsed[face] = ++nextTileUse;
+                pendingTileBakes.Add(new TileRequest { face = face, slot = face });
+            }
+            BakePendingTerrainTiles();
+            yield return null;
+
+            terrainTilesReady = true;
+            initialized = true;
+            terrainGenerationRoutine = null;
+        }
+
+        private void BakePendingTerrainTiles()
+        {
+            if (pendingTileBakes.Count == 0) return;
+
+            EnsureTileRequestBuffer(pendingTileBakes.Count);
+            tileRequestBuffer.SetData(pendingTileBakes);
             int resolution = GetTerrainResolution();
-            terrainGenerationCompute.SetTexture(generateTilePoolKernel, "_TilePool", terrainTilePool.Texture);
-            terrainGenerationCompute.Dispatch(generateTilePoolKernel, Groups(resolution), Groups(resolution),
-                PlanetTerrainTilePool.CubeFaceTileCount);
-            yield return null;
+            terrainBakeCompute.SetInt("_TileRequestCount", pendingTileBakes.Count);
+            terrainBakeCompute.SetInt("_Resolution", resolution);
+            terrainBakeCompute.SetBuffer(generateTilePoolKernel, "_TileRequests", tileRequestBuffer);
+            terrainBakeCompute.SetTexture(generateTilePoolKernel, "_TilePool", terrainTilePool.Texture);
+            terrainBakeCompute.Dispatch(generateTilePoolKernel, Groups(resolution), Groups(resolution),
+                pendingTileBakes.Count);
 
-            // The terrain shader selects a mip based on patch LOD and camera
-            // distance. Populate the tile pool's mip chain before
-            // any draw can sample an undefined coarse level.
-            terrainTilePool.Texture.GenerateMips();
-            yield return null;
-
-            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_TilePoolSource", terrainTilePool.Texture);
-            terrainGenerationCompute.SetTexture(generateMinMaxBaseKernel, "_MinMaxPyramid", terrainMinMaxPyramid);
-            terrainGenerationCompute.Dispatch(generateMinMaxBaseKernel, Groups(resolution), Groups(resolution),
-                PlanetTerrainTilePool.CubeFaceTileCount);
-            yield return null;
+            // The terrain shader can immediately sample every mip after this
+            // command sequence; the min/max hierarchy follows the same source.
+            for (int mip = 1, size = resolution >> 1; mip < MipCount(resolution); mip++, size >>= 1)
+            {
+                terrainBakeCompute.SetInt("_Resolution", size);
+                terrainBakeCompute.SetBuffer(reduceTilePoolMipKernel, "_TileRequests", tileRequestBuffer);
+                terrainBakeCompute.SetTexture(reduceTilePoolMipKernel, "_TilePoolSource", terrainTilePool.Texture, mip - 1);
+                terrainBakeCompute.SetTexture(reduceTilePoolMipKernel, "_TilePool", terrainTilePool.Texture, mip);
+                terrainBakeCompute.Dispatch(reduceTilePoolMipKernel, Groups(size), Groups(size),
+                    pendingTileBakes.Count);
+            }
+            terrainBakeCompute.SetBuffer(generateMinMaxBaseKernel, "_TileRequests", tileRequestBuffer);
+            terrainBakeCompute.SetTexture(generateMinMaxBaseKernel, "_TilePoolSource", terrainTilePool.Texture);
+            terrainBakeCompute.SetTexture(generateMinMaxBaseKernel, "_MinMaxPyramid", terrainMinMaxPyramid);
+            terrainBakeCompute.Dispatch(generateMinMaxBaseKernel, Groups(resolution), Groups(resolution),
+                pendingTileBakes.Count);
 
             for (int mip = 1, size = resolution >> 1; mip < MipCount(resolution); mip++, size >>= 1)
             {
-                terrainGenerationCompute.SetInt("_Resolution", size);
-                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxSource", terrainMinMaxPyramid, mip - 1);
-                terrainGenerationCompute.SetTexture(reduceMinMaxKernel, "_MinMaxPyramid", terrainMinMaxPyramid, mip);
-                terrainGenerationCompute.Dispatch(reduceMinMaxKernel, Groups(size), Groups(size),
-                    PlanetTerrainTilePool.CubeFaceTileCount);
-                yield return null;
+                terrainBakeCompute.SetInt("_Resolution", size);
+                terrainBakeCompute.SetBuffer(reduceMinMaxKernel, "_TileRequests", tileRequestBuffer);
+                terrainBakeCompute.SetTexture(reduceMinMaxKernel, "_MinMaxSource", terrainMinMaxPyramid, mip - 1);
+                terrainBakeCompute.SetTexture(reduceMinMaxKernel, "_MinMaxPyramid", terrainMinMaxPyramid, mip);
+                terrainBakeCompute.Dispatch(reduceMinMaxKernel, Groups(size), Groups(size),
+                    pendingTileBakes.Count);
             }
+        }
 
-            terrainGenerationRoutine = null;
-            initialized = true;
+        private void EnsureTileRequestBuffer(int requestCount)
+        {
+            if (tileRequestBuffer != null && tileRequestBuffer.count >= requestCount) return;
+            if (tileRequestBuffer != null) tileRequestBuffer.Release();
+            tileRequestBuffer = new ComputeBuffer(Mathf.NextPowerOfTwo(requestCount),
+                TileRequestStride, ComputeBufferType.Structured);
         }
 
         private int GetTerrainResolution()
@@ -905,8 +1169,8 @@ namespace Decel.Graphics.Planet
             return count;
         }
 
-        private static RenderTexture CreateArrayTexture(int size, int slices, bool mipMap,
-            FilterMode filter, string name)
+        private static RenderTexture CreateArrayTexture(int size, int slices, FilterMode filter,
+            string name)
         {
             var texture = new RenderTexture(size, size, 0,
                 RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
@@ -914,7 +1178,7 @@ namespace Decel.Graphics.Planet
                 name = name,
                 dimension = TextureDimension.Tex2DArray,
                 volumeDepth = slices,
-                useMipMap = mipMap,
+                useMipMap = true,
                 autoGenerateMips = false,
                 enableRandomWrite = true,
                 filterMode = filter,
@@ -954,6 +1218,7 @@ namespace Decel.Graphics.Planet
         private void ReleaseBuffers()
         {
             ReleasePatchBuffers();
+            if (tileRequestBuffer != null) { tileRequestBuffer.Release(); tileRequestBuffer = null; }
             if (indirectArgumentsBuffer != null) { indirectArgumentsBuffer.Release(); indirectArgumentsBuffer = null; }
         }
     }

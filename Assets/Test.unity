@@ -123,6 +123,104 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &57284661
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 57284662}
+  - component: {fileID: 57284664}
+  - component: {fileID: 57284663}
+  m_Layer: 0
+  m_Name: Atmosphere
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &57284662
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57284661}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_Children: []
+  m_Father: {fileID: 931206004}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &57284663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57284661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8f4ee9ba4113494181b8732914fa94d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  transmittanceCompute: {fileID: 7200000, guid: 8a5769729b7ae9a4d818cd2e9e1b0bce, type: 3}
+  atmosphereMaterial: {fileID: 2100000, guid: 91bdcd3297a5e284d80feb71201586ed, type: 2}
+  topAltitude: 10000
+  rayleighScaleHeight: 8000
+  mieScaleHeight: 1200
+  mieAnisotropy: 0.8
+  rayleighScattering: {x: 0.0000058, y: 0.0000135, z: 0.0000331}
+  mieScattering: {x: 0.000003996, y: 0.000003996, z: 0.000003996}
+  mieAbsorption: {x: 0.0000044, y: 0.0000044, z: 0.0000044}
+  sunDirection: {x: 0, y: 1, z: 0}
+  sunRadiance: {r: 20, g: 20, b: 20, a: 1}
+  viewSamples: 12
+  exposure: 1
+--- !u!23 &57284664
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57284661}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &630939538
 GameObject:
   m_ObjectHideFlags: 0
@@ -243,7 +341,8 @@ Transform:
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
-  m_Children: []
+  m_Children:
+  - {fileID: 57284662}
   m_Father: {fileID: 0}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -260,21 +359,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cullingCompute: {fileID: 7200000, guid: 95f1d9d13e48293478c80ff7363a2772, type: 3}
-  terrainGenerationCompute: {fileID: 7200000, guid: 819ebc586ce5ff34c84aa2ee23184e89, type: 3}
+  terrainBakeCompute: {fileID: 7200000, guid: 819ebc586ce5ff34c84aa2ee23184e89, type: 3}
   terrainSurfaceMaterial: {fileID: 2100000, guid: accbb5e40d333c7479395b19b3867776, type: 2}
-  planetRadius: 1000
+  planetRadius: 10000
   terrainMaxHeight: 500
-  terrainNoise: {x: 1, y: 2.45, z: 0.8, w: 1.06}
+  terrainNoise: {x: 3, y: 2.45, z: 0.8, w: 1.06}
   terrainTileResolution: 512
   maxLod: 20
   screenSpaceErrorPixels: 100
-  lodUpdateDistance: 10
-  lodUpdateRotationDegrees: 2
-  renderInEditor: 0
-  visibilityPadding: -400
+  lodUpdateDistance: 100
+  lodUpdateRotationDegrees: 20
+  visibilityPadding: 100
   nearHorizonPaddingDegrees: 0
-  horizonPaddingSwitchAltitude: 100
+  horizonPaddingSwitchAltitude: 0
   farHorizonPaddingDegrees: 0
+  targetCamera: {fileID: 0}
   castShadows: 0
   receiveShadows: 0
 --- !u!1 &1227079542
@@ -363,7 +462,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1227079542}
   m_LocalRotation: {x: 0.40480942, y: -0.39956805, z: -0.20293385, w: -0.7970524}
-  m_LocalPosition: {x: -852.7661, y: 392.0983, z: -424.69583}
+  m_LocalPosition: {x: -7204, y: 6183, z: -5167}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_Children: []
   m_Father: {fileID: 0}
