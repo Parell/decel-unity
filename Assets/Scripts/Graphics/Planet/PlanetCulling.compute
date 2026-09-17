@@ -2,13 +2,19 @@
 
 // faceLevel.z carries the 4-bit coarser-neighbor edge mask unchanged through culling.
 // Keep this layout identical to PlanetRenderer.TerrainPatch and the terrain
-// material. The buffer stride is 64 bytes; tileData begins at byte 48.
+// material. The buffer stride is 160 bytes; cullingData begins at byte 48.
 struct Patch
 {
     float4 faceLevel;
     float4 uvBounds;
     float4 centerRadius;
-    float4 tileData;
+    float4 cullingData;
+    float4 interiorCurrent;
+    float4 interiorPrevious;
+    float4 edgeLeft;
+    float4 edgeRight;
+    float4 edgeBottom;
+    float4 edgeTop;
 };
 StructuredBuffer<Patch> _InputPatches;
 AppendStructuredBuffer<Patch> _VisiblePatches;
@@ -20,8 +26,6 @@ uint _PatchCount;
 float _PlanetRadius;
 float _MaxHeight;
 float _CullingPadding;
-Texture2DArray<float4> _TerrainMinMaxPyramid;
-uint _TerrainMipCount;
 float4 _HorizonPaddingSinCos;
 
 bool FrustumVisible(float3 p, float r)
@@ -33,20 +37,20 @@ bool FrustumVisible(float3 p, float r)
         dot(_FrustumPlane4.xyz, p) + _FrustumPlane4.w >= -r &&
         dot(_FrustumPlane5.xyz, p) + _FrustumPlane5.w >= -r;
 }
-bool HorizonVisible(float3 center, float cullingRadius)
+bool HorizonVisible(float3 center, float patchCos, float patchSin)
 {
     // Horizon culling is disabled for near-planet cameras. This value is
     // uniform for the dispatch, so keep the fast path as a real branch and
     // avoid the trigonometric work for every patch in that mode.
     [branch] if (_HorizonData.z == 0) return true;
-    float horizonRadius = max(_PlanetRadius - _MaxHeight, 1);
-    float chordHalf = saturate(cullingRadius / (2.0 * horizonRadius));
-    float patchCos = 1.0 - 2.0 * chordHalf * chordHalf;
-    float patchSin = 2.0 * chordHalf * sqrt(saturate(1.0 - chordHalf * chordHalf));
-    float angularCos = patchCos * _HorizonPaddingSinCos.x - patchSin * _HorizonPaddingSinCos.y;
-    float angularSin = patchSin * _HorizonPaddingSinCos.x + patchCos * _HorizonPaddingSinCos.y;
+    float angularCos = patchCos * _HorizonPaddingSinCos.x -
+        patchSin * _HorizonPaddingSinCos.y;
+    float angularSin = patchSin * _HorizonPaddingSinCos.x +
+        patchCos * _HorizonPaddingSinCos.y;
     float visibleDot = _HorizonData.x * angularCos - _HorizonData.y * angularSin;
-    return dot(_DirectionOnPlanet.xyz, center / _PlanetRadius) >= visibleDot;
+    // center is already stored in planet-radius units; compare in the same
+    // space to avoid a per-patch vector divide.
+    return dot(_DirectionOnPlanet.xyz, center) >= visibleDot * _PlanetRadius;
 }
 
 [numthreads(64,1,1)] void CullTerrainPatches(uint id : SV_DispatchThreadID)
@@ -54,20 +58,9 @@ bool HorizonVisible(float3 center, float cullingRadius)
     if (id >= _PatchCount) return;
     Patch p = _InputPatches[id];
 
-    // Reject obviously invisible patches before touching the terrain pyramid.
-    // The conservative radius preserves correctness; surviving patches still
-    // get the tighter, height-aware test below.
-    float conservativeRadius = p.centerRadius.w + _MaxHeight + _CullingPadding;
-    if (!FrustumVisible(p.centerRadius.xyz, conservativeRadius) ||
-        !HorizonVisible(p.centerRadius.xyz, conservativeRadius))
-        return;
-
-    uint mip = max(_TerrainMipCount - 1, 0);
-    float maximumTerrainHeight = _TerrainMinMaxPyramid.Load(int4(0, 0, (int)p.tileData.x, (int)mip)).g;
-    maximumTerrainHeight = max(0.0, (maximumTerrainHeight - 0.5) * _MaxHeight);
-    float cullingRadius = p.centerRadius.w + maximumTerrainHeight + _CullingPadding;
-    if (FrustumVisible(p.centerRadius.xyz, cullingRadius) && HorizonVisible(p.centerRadius.xyz, cullingRadius))
-    {
+    // The culling radius and horizon angle are precomputed when bounds change,
+    // avoiding a square root for every patch on every dispatch.
+    if (FrustumVisible(p.centerRadius.xyz, p.cullingData.w) &&
+        HorizonVisible(p.centerRadius.xyz, p.cullingData.y, p.cullingData.z))
         _VisiblePatches.Append(p);
-    }
 }

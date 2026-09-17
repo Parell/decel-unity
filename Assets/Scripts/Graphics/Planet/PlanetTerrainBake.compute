@@ -1,89 +1,114 @@
-#pragma kernel BakeHeightTiles
-#pragma kernel ReduceTilePoolMip
-#pragma kernel BuildMinMaxBase
-#pragma kernel ReduceMinMaxPyramid
+#pragma kernel BakeSurfaceRows
+#pragma kernel BakeGeometryRows
+#pragma kernel ReduceSurfaceMip
 
 #include "PlanetTerrainNoise.cginc"
 
-RWTexture2DArray<float> _TilePool;
-Texture2DArray<float> _TilePoolSource;
-Texture2DArray<float4> _MinMaxSource;
-RWTexture2DArray<float4> _MinMaxPyramid;
 struct TileRequest { uint face; uint level; uint x; uint y; uint slot; };
 StructuredBuffer<TileRequest> _TileRequests;
-uint _TileRequestCount;
-uint _Resolution;
-uint _SourceResolution;
+RWTexture2DArray<float4> _SurfacePool;
+Texture2DArray<float4> _SurfaceSource;
+RWTexture2DArray<float> _GeometryPool;
+uint _InteriorResolution, _OutputResolution, _SourceResolution;
+uint _RowStart, _RowCount;
 float4 _NoiseParams;
-
-// Tile requests store quadtree coordinates in the renderer's integer face
-// coordinate space (0..2^30), rather than normalized face UVs.
 static const float FACE_COORDINATE_RESOLUTION = 1073741824.0;
 
-float3 CubeToSphere(uint face, float2 uv)
+float3 FacePoint(uint face, float2 uv)
 {
     float2 p = uv * 2.0 - 1.0;
-    if (face == 0) return normalize(float3(1, p.y, -p.x));
-    if (face == 1) return normalize(float3(-1, p.y, p.x));
-    if (face == 2) return normalize(float3(p.x, 1, -p.y));
-    if (face == 3) return normalize(float3(p.x, -1, p.y));
-    if (face == 4) return normalize(float3(p.x, p.y, 1));
-    return normalize(float3(-p.x, p.y, -1));
+    if (face == 0) return float3(1, p.y, -p.x);
+    if (face == 1) return float3(-1, p.y, p.x);
+    if (face == 2) return float3(p.x, 1, -p.y);
+    if (face == 3) return float3(p.x, -1, p.y);
+    if (face == 4) return float3(p.x, p.y, 1);
+    return float3(-p.x, p.y, -1);
+}
+
+void FaceTangents(uint face, out float3 du, out float3 dv)
+{
+    if (face == 0) { du = float3(0, 0, -2); dv = float3(0, 2, 0); return; }
+    if (face == 1) { du = float3(0, 0, 2); dv = float3(0, 2, 0); return; }
+    if (face == 2) { du = float3(2, 0, 0); dv = float3(0, 0, -2); return; }
+    if (face == 3) { du = float3(2, 0, 0); dv = float3(0, 0, 2); return; }
+    if (face == 4) { du = float3(2, 0, 0); dv = float3(0, 2, 0); return; }
+    du = float3(-2, 0, 0); dv = float3(0, 2, 0);
+}
+
+float2 TileFaceUv(TileRequest request, float2 localUv)
+{
+    return float2(request.x, request.y) / FACE_COORDINATE_RESOLUTION +
+        localUv / exp2((float)request.level);
+}
+
+float4 EvaluateSurface(TileRequest request, float2 localUv)
+{
+    float2 faceUv = TileFaceUv(request, localUv);
+    float3 cubePoint = FacePoint(request.face, faceUv);
+    float pointLength = length(cubePoint);
+    float3 direction = cubePoint / pointLength;
+    float4 heightGradient = PlanetTerrainNormalizedHeightWithGradient(direction, _NoiseParams);
+    float3 pointDu, pointDv;
+    FaceTangents(request.face, pointDu, pointDv);
+    float3 directionDu = (pointDu - direction * dot(direction, pointDu)) / pointLength;
+    float3 directionDv = (pointDv - direction * dot(direction, pointDv)) / pointLength;
+    return float4(heightGradient.x, dot(heightGradient.yzw, directionDu),
+        dot(heightGradient.yzw, directionDv), 0.0);
 }
 
 [numthreads(8, 8, 1)]
-void BakeHeightTiles(uint3 id : SV_DispatchThreadID)
+void BakeSurfaceRows(uint3 id : SV_DispatchThreadID)
 {
-    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
-    TileRequest request;
-    if (_TileRequestCount == 0) { request.face = id.z; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
-    else request = _TileRequests[id.z];
-    float scale = exp2((float)request.level);
-    float2 tileUv = (float2(id.xy) + 0.5) / _Resolution;
-    float2 uv = float2(request.x, request.y) / FACE_COORDINATE_RESOLUTION + tileUv / scale;
-    _TilePool[uint3(id.xy, request.slot)] = PlanetTerrainNormalizedHeight(
-        CubeToSphere(request.face, uv), _NoiseParams);
+    uint y = id.y + _RowStart;
+    if (id.x >= _OutputResolution || id.y >= _RowCount || y >= _OutputResolution) return;
+    TileRequest request = _TileRequests[0];
+    float denominator = max(1.0, (float)_InteriorResolution - 1.0);
+    float2 localUv = (float2(id.x, y) - 1.0) / denominator;
+    _SurfacePool[uint3(id.x, y, request.slot)] = EvaluateSurface(request, localUv);
 }
 
 [numthreads(8, 8, 1)]
-void ReduceTilePoolMip(uint3 id : SV_DispatchThreadID)
+void BakeGeometryRows(uint3 id : SV_DispatchThreadID)
 {
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= _TileRequestCount) return;
-    TileRequest request = _TileRequests[id.z];
-    uint2 child = id.xy * 2;
-    float a = _TilePoolSource.Load(int4(child.x, child.y, request.slot, 0));
-    float b = _TilePoolSource.Load(int4(child.x + 1, child.y, request.slot, 0));
-    float c = _TilePoolSource.Load(int4(child.x, child.y + 1, request.slot, 0));
-    float d = _TilePoolSource.Load(int4(child.x + 1, child.y + 1, request.slot, 0));
-    _TilePool[uint3(id.xy, request.slot)] = (a + b + c + d) * 0.25;
+    uint y = id.y + _RowStart;
+    if (id.x >= 33 || id.y >= _RowCount || y >= 33) return;
+    TileRequest request = _TileRequests[0];
+    _GeometryPool[uint3(id.x, y, request.slot)] =
+        EvaluateSurface(request, float2(id.x, y) / 32.0).x;
+}
+
+float FilteredHeight(int2 outputPixel, uint slot)
+{
+    int2 maximum = int2(_SourceResolution - 1, _SourceResolution - 1);
+    int2 child = outputPixel * 2;
+    int2 p00 = clamp(child, 0, maximum);
+    int2 p10 = clamp(child + int2(1, 0), 0, maximum);
+    int2 p01 = clamp(child + int2(0, 1), 0, maximum);
+    int2 p11 = clamp(child + 1, 0, maximum);
+    return (_SurfaceSource.Load(int4(p00, slot, 0)).x +
+        _SurfaceSource.Load(int4(p10, slot, 0)).x +
+        _SurfaceSource.Load(int4(p01, slot, 0)).x +
+        _SurfaceSource.Load(int4(p11, slot, 0)).x) * 0.25;
 }
 
 [numthreads(8, 8, 1)]
-void BuildMinMaxBase(uint3 id : SV_DispatchThreadID)
+void ReduceSurfaceMip(uint3 id : SV_DispatchThreadID)
 {
-    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
-    TileRequest request;
-    if (_TileRequestCount == 0) { request.face = 0; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
-    else request = _TileRequests[id.z];
-    float height = _TilePoolSource.Load(int4(id.x, id.y, request.slot, 0));
-    _MinMaxPyramid[uint3(id.xy, request.slot)] = float4(height, height, 0, 1);
-}
-
-[numthreads(8, 8, 1)]
-void ReduceMinMaxPyramid(uint3 id : SV_DispatchThreadID)
-{
-    uint requestCount = _TileRequestCount == 0 ? 6 : _TileRequestCount;
-    if (id.x >= _Resolution || id.y >= _Resolution || id.z >= requestCount) return;
-    TileRequest request;
-    if (_TileRequestCount == 0) { request.face = 0; request.level = 0; request.x = 0; request.y = 0; request.slot = id.z; }
-    else request = _TileRequests[id.z];
-    uint2 child = id.xy * 2;
-    float4 a = _MinMaxSource.Load(int4(child.x, child.y, request.slot, 0));
-    float4 b = _MinMaxSource.Load(int4(child.x + 1, child.y, request.slot, 0));
-    float4 c = _MinMaxSource.Load(int4(child.x, child.y + 1, request.slot, 0));
-    float4 d = _MinMaxSource.Load(int4(child.x + 1, child.y + 1, request.slot, 0));
-    _MinMaxPyramid[uint3(id.xy, request.slot)] = float4(min(min(a.x, b.x), min(c.x, d.x)),
-        max(max(a.y, b.y), max(c.y, d.y)), 0, 1);
+    uint y = id.y + _RowStart;
+    if (id.x >= _OutputResolution || id.y >= _RowCount || y >= _OutputResolution) return;
+    TileRequest request = _TileRequests[0];
+    int2 pixel = int2(id.x, y);
+    int maximum = (int)_OutputResolution - 1;
+    float h = FilteredHeight(pixel, request.slot);
+    float left = FilteredHeight(int2(max(pixel.x - 1, 0), pixel.y), request.slot);
+    float right = FilteredHeight(int2(min(pixel.x + 1, maximum), pixel.y), request.slot);
+    float bottom = FilteredHeight(int2(pixel.x, max(pixel.y - 1, 0)), request.slot);
+    float top = FilteredHeight(int2(pixel.x, min(pixel.y + 1, maximum)), request.slot);
+    float samplesPerFaceUv = max(1.0, (float)_OutputResolution - 1.0) *
+        exp2((float)request.level);
+    float du = (right - left) * samplesPerFaceUv /
+        (pixel.x == 0 || pixel.x == maximum ? 1.0 : 2.0);
+    float dv = (top - bottom) * samplesPerFaceUv /
+        (pixel.y == 0 || pixel.y == maximum ? 1.0 : 2.0);
+    _SurfacePool[uint3(pixel, request.slot)] = float4(h, du, dv, 0.0);
 }

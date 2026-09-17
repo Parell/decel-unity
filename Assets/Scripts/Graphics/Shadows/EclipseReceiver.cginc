@@ -46,10 +46,9 @@ inline float DecelSampleEclipse(
     return max(light, minimumLight);
 }
 
-inline float DecelSurfaceLight(float3 worldPosition, float3 worldNormal, float positionScale)
+inline float DecelSurfaceLightCore(float3 worldPosition, float3 lightDirection,
+    float directLight, float positionScale)
 {
-    float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
-    float directLight = saturate(dot(normalize(worldNormal), lightDirection));
     // _ShadowCount is uniform for the entire draw. Make the common no-eclipse
     // case an explicit early exit, so the fragment shader cannot reach shadow
     // projection, penumbra LOD, or texture-sampling code at all.
@@ -75,6 +74,28 @@ inline float DecelSurfaceLight(float3 worldPosition, float3 worldNormal, float p
             _ShadowAspect3, _ShadowRadius3);
 
     return directLight * eclipse;
+}
+
+inline float DecelSurfaceLight(float3 worldPosition, float3 worldNormal, float positionScale)
+{
+    float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
+    float directLight = saturate(dot(normalize(worldNormal), lightDirection));
+    return DecelSurfaceLightCore(worldPosition, lightDirection, directLight, positionScale);
+}
+
+// Use when the caller already normalized the normal. PlanetTerrain computes
+// its radial normal per fragment, so normalizing it again here is redundant.
+inline float DecelSurfaceLightNormalized(float3 worldPosition, float3 normalizedWorldNormal,
+    float positionScale)
+{
+    float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
+    float directLight = saturate(dot(normalizedWorldNormal, lightDirection));
+
+    // Eclipse shadows can only affect terrain that receives direct light.
+    // On the night side the final result is already exactly zero, so skip all
+    // shadow projections and texture reads for those fragments.
+    [branch] if (directLight <= 0.0) return 0.0;
+    return DecelSurfaceLightCore(worldPosition, lightDirection, directLight, positionScale);
 }
 
 #endif

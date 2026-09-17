@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using System.IO;
 using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
@@ -11,159 +12,181 @@ namespace Decel.Graphics.Planet.Editor.Tests
         [StructLayout(LayoutKind.Sequential)]
         private struct TileRequest
         {
-            public uint face;
-            public uint level;
-            public uint x;
-            public uint y;
-            public uint slot;
+            public uint face, level, x, y, slot;
         }
 
         [Test]
-        public void ComputeBakeProducesFiniteSixFaceRgbaFloatPyramids()
+        public void SurfaceBakeProducesFiniteHeightGradientGutterAndConsistentMips()
         {
             if (!SystemInfo.supportsComputeShaders)
                 Assert.Ignore("Compute shaders are not supported by this test device.");
-
-            const int resolution = 32;
-            ComputeShader compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(
-                "Assets/Scripts/Graphics/Planet/PlanetTerrainBake.compute");
-            Assert.IsNotNull(compute);
-
-            RenderTexture generated = new RenderTexture(resolution, resolution, 0,
-                RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
-            {
-                dimension = UnityEngine.Rendering.TextureDimension.Tex2DArray,
-                volumeDepth = 6,
-                useMipMap = true,
-                autoGenerateMips = false,
-                enableRandomWrite = true
-            };
-            generated.Create();
-            RenderTexture generatedMinMax = new RenderTexture(resolution, resolution, 0,
-                RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear)
-            {
-                dimension = UnityEngine.Rendering.TextureDimension.Tex2DArray,
-                volumeDepth = 6,
-                useMipMap = true,
-                autoGenerateMips = false,
-                enableRandomWrite = true
-            };
-            generatedMinMax.Create();
-            Texture2DArray heightmap = null;
-            Texture2DArray minMaxPyramid = null;
-            ComputeBuffer requests = null;
+            const int interior = 32;
+            const int padded = interior + 2;
+            ComputeShader compute = LoadCompute();
+            RenderTexture surface = CreateArray(padded, 1, RenderTextureFormat.ARGBFloat, true);
+            ComputeBuffer request = new ComputeBuffer(1, sizeof(uint) * 5);
             try
             {
-                requests = new ComputeBuffer(6, sizeof(uint) * 5);
-                var requestData = new TileRequest[6];
-                for (uint face = 0; face < requestData.Length; face++)
-                    requestData[face] = new TileRequest { face = face, slot = face };
-                requests.SetData(requestData);
+                request.SetData(new[] { new TileRequest { face = 4, slot = 0 } });
+                int bake = compute.FindKernel("BakeSurfaceRows");
+                SetCommon(compute, bake, request, interior, padded, padded);
+                compute.SetTexture(bake, "_SurfacePool", surface, 0);
+                compute.Dispatch(bake, Groups(padded), Groups(padded), 1);
 
-                int kernel = compute.FindKernel("BakeHeightTiles");
-                compute.SetInt("_Resolution", resolution);
-                compute.SetInt("_TileRequestCount", requestData.Length);
-                compute.SetVector("_NoiseParams", new Vector4(2.5f, 4f, 0.5f, 1f));
-                compute.SetBuffer(kernel, "_TileRequests", requests);
-                compute.SetTexture(kernel, "_TilePool", generated);
-                compute.Dispatch(kernel, resolution / 8, resolution / 8,
-                    6);
-                generated.GenerateMips();
-
-                heightmap = new Texture2DArray(resolution, resolution,
-                    6, TextureFormat.RGBAFloat, true, true);
-                ReadbackTextureArray(generated, heightmap, heightmap.mipmapCount);
-
-                int baseKernel = compute.FindKernel("BuildMinMaxBase");
-                compute.SetInt("_Resolution", resolution);
-                compute.SetInt("_TileRequestCount", requestData.Length);
-                compute.SetBuffer(baseKernel, "_TileRequests", requests);
-                compute.SetTexture(baseKernel, "_TilePoolSource", generated, 0);
-                compute.SetTexture(baseKernel, "_MinMaxPyramid", generatedMinMax, 0);
-                compute.Dispatch(baseKernel, resolution / 8, resolution / 8,
-                    6);
-                int reduceKernel = compute.FindKernel("ReduceMinMaxPyramid");
-                for (int mip = 1, size = resolution / 2; mip < heightmap.mipmapCount; mip++, size /= 2)
+                int reduce = compute.FindKernel("ReduceSurfaceMip");
+                for (int mip = 1, output = padded >> 1, source = padded;
+                    output > 0; mip++, source = output, output >>= 1)
                 {
-                    compute.SetInt("_Resolution", size);
-                    compute.SetInt("_TileRequestCount", requestData.Length);
-                    compute.SetBuffer(reduceKernel, "_TileRequests", requests);
-                    compute.SetTexture(reduceKernel, "_MinMaxSource", generatedMinMax, mip - 1);
-                    compute.SetTexture(reduceKernel, "_MinMaxPyramid", generatedMinMax, mip);
-                    compute.Dispatch(reduceKernel, Mathf.CeilToInt(size / 8f),
-                        Mathf.CeilToInt(size / 8f), 6);
+                    SetCommon(compute, reduce, request, interior, output, output);
+                    compute.SetInt("_SourceResolution", source);
+                    compute.SetTexture(reduce, "_SurfaceSource", surface, mip - 1);
+                    compute.SetTexture(reduce, "_SurfacePool", surface, mip);
+                    compute.Dispatch(reduce, Groups(output), Groups(output), 1);
                 }
-                minMaxPyramid = new Texture2DArray(resolution, resolution,
-                    6, TextureFormat.RGBAFloat, true, true);
-                ReadbackTextureArray(generatedMinMax, minMaxPyramid,
-                    minMaxPyramid.mipmapCount);
 
-                Assert.AreEqual(resolution, heightmap.width);
-                Assert.AreEqual(resolution, heightmap.height);
-                Assert.AreEqual(6, heightmap.depth);
-                Assert.AreEqual(6, heightmap.mipmapCount);
-                Assert.AreEqual(TextureFormat.RGBAFloat, heightmap.format);
-                Assert.AreEqual(TextureFormat.RGBAFloat, minMaxPyramid.format);
-                for (int face = 0; face < 6; face++)
-                {
-                    Color[] heights = heightmap.GetPixels(face, 0);
-                    float minimumHeight = float.PositiveInfinity;
-                    float maximumHeight = float.NegativeInfinity;
-                    foreach (Color height in heights)
+                Color[] basePixels = Read(surface, 0);
+                AssertFinite(basePixels);
+                for (int y = 1; y <= interior; y++)
+                    for (int x = 2; x < interior; x++)
                     {
-                        Assert.IsFalse(float.IsNaN(height.r) || float.IsInfinity(height.r));
-                        minimumHeight = Mathf.Min(minimumHeight, height.r);
-                        maximumHeight = Mathf.Max(maximumHeight, height.r);
+                        float numerical = (basePixels[y * padded + x + 1].r -
+                            basePixels[y * padded + x - 1].r) * (interior - 1) * 0.5f;
+                        Assert.That(basePixels[y * padded + x].g,
+                            Is.EqualTo(numerical).Within(0.08f));
                     }
-                    Assert.That(maximumHeight - minimumHeight, Is.GreaterThan(0.001f));
 
-                    for (int mip = 1, size = resolution / 2; mip < minMaxPyramid.mipmapCount; mip++, size /= 2)
+                for (int mip = 1, size = padded >> 1; size >= 2; mip++, size >>= 1)
+                {
+                    Color[] pixels = Read(surface, mip);
+                    AssertFinite(pixels);
+                    int y = size / 2;
+                    for (int x = 1; x < size - 1; x++)
                     {
-                        Color[] parents = minMaxPyramid.GetPixels(face, mip);
-                        Color[] children = minMaxPyramid.GetPixels(face, mip - 1);
-                        int childSize = size * 2;
-                        for (int y = 0; y < size; y++)
-                            for (int x = 0; x < size; x++)
-                            {
-                                Color parent = parents[y * size + x];
-                                int child = (y * 2) * childSize + x * 2;
-                                float minimum = Mathf.Min(children[child].r, children[child + 1].r,
-                                    children[child + childSize].r, children[child + childSize + 1].r);
-                                float maximum = Mathf.Max(children[child].g, children[child + 1].g,
-                                    children[child + childSize].g, children[child + childSize + 1].g);
-                                Assert.That(parent.r, Is.LessThanOrEqualTo(minimum + 0.001f));
-                                Assert.That(parent.g, Is.GreaterThanOrEqualTo(maximum - 0.001f));
-                            }
+                        float numerical = (pixels[y * size + x + 1].r -
+                            pixels[y * size + x - 1].r) * (size - 1) * 0.5f;
+                        Assert.That(pixels[y * size + x].g,
+                            Is.EqualTo(numerical).Within(0.08f));
                     }
                 }
             }
             finally
             {
-                if (requests != null) requests.Release();
-                if (heightmap != null) Object.DestroyImmediate(heightmap);
-                if (minMaxPyramid != null) Object.DestroyImmediate(minMaxPyramid);
-                generated.Release();
-                Object.DestroyImmediate(generated);
-                generatedMinMax.Release();
-                Object.DestroyImmediate(generatedMinMax);
+                request.Release();
+                surface.Release();
+                Object.DestroyImmediate(surface);
             }
         }
 
-        private static void ReadbackTextureArray(RenderTexture source, Texture2DArray destination, int mipCount)
+        [Test]
+        public void GeometryPagesMatchOnSiblingBoundary()
         {
-            for (int mip = 0; mip < mipCount; mip++)
+            if (!SystemInfo.supportsComputeShaders)
+                Assert.Ignore("Compute shaders are not supported by this test device.");
+            ComputeShader compute = LoadCompute();
+            RenderTexture geometry = CreateArray(33, 2, RenderTextureFormat.RFloat, false);
+            ComputeBuffer request = new ComputeBuffer(1, sizeof(uint) * 5);
+            try
             {
-                int size = Mathf.Max(1, source.width >> mip);
-                for (int face = 0; face < 6; face++)
+                int kernel = compute.FindKernel("BakeGeometryRows");
+                TileRequest left = new TileRequest { face = 4, level = 1, slot = 0 };
+                TileRequest right = new TileRequest
                 {
-                    AsyncGPUReadbackRequest request = AsyncGPUReadback.Request(source, mip,
-                        0, size, 0, size, face, 1, TextureFormat.RGBAFloat);
-                    request.WaitForCompletion();
-                    Assert.IsFalse(request.hasError);
-                    destination.SetPixelData(request.GetData<Color>(), mip, face);
+                    face = 4, level = 1, x = 1u << 29, slot = 1
+                };
+                foreach (TileRequest tile in new[] { left, right })
+                {
+                    request.SetData(new[] { tile });
+                    SetCommon(compute, kernel, request, 32, 33, 33);
+                    compute.SetTexture(kernel, "_GeometryPool", geometry);
+                    compute.Dispatch(kernel, Groups(33), Groups(33), 1);
                 }
+                float[] leftPixels = ReadFloat(geometry, 0);
+                float[] rightPixels = ReadFloat(geometry, 1);
+                for (int y = 0; y < 33; y++)
+                    Assert.That(leftPixels[y * 33 + 32],
+                        Is.EqualTo(rightPixels[y * 33]).Within(0.00001f));
             }
-            destination.Apply(false, false);
+            finally
+            {
+                request.Release();
+                geometry.Release();
+                Object.DestroyImmediate(geometry);
+            }
         }
+
+        [Test]
+        public void RenderShaderContainsNoProceduralTerrainNoise()
+        {
+            string shader = File.ReadAllText("Assets/Scripts/Graphics/Planet/PlanetTerrain.shader");
+            StringAssert.DoesNotContain("PlanetTerrainNoise", shader);
+            StringAssert.DoesNotContain("PlanetTerrainNormalizedHeight", shader);
+            StringAssert.DoesNotContain("ValueNoise", shader);
+        }
+
+        private static ComputeShader LoadCompute()
+        {
+            ComputeShader compute = AssetDatabase.LoadAssetAtPath<ComputeShader>(
+                "Assets/Scripts/Graphics/Planet/PlanetTerrainBake.compute");
+            Assert.IsNotNull(compute);
+            return compute;
+        }
+
+        private static RenderTexture CreateArray(int size, int depth,
+            RenderTextureFormat format, bool mips)
+        {
+            RenderTexture texture = new RenderTexture(size, size, 0, format,
+                RenderTextureReadWrite.Linear)
+            {
+                dimension = TextureDimension.Tex2DArray,
+                volumeDepth = depth,
+                useMipMap = mips,
+                autoGenerateMips = false,
+                enableRandomWrite = true
+            };
+            texture.Create();
+            return texture;
+        }
+
+        private static void SetCommon(ComputeShader compute, int kernel,
+            ComputeBuffer request, int interior, int output, int rows)
+        {
+            compute.SetInt("_InteriorResolution", interior);
+            compute.SetInt("_OutputResolution", output);
+            compute.SetInt("_RowStart", 0);
+            compute.SetInt("_RowCount", rows);
+            // Low-frequency parameters let the finite-difference check isolate
+            // the analytic derivative without undersampling high FBM octaves.
+            compute.SetVector("_NoiseParams", new Vector4(0.5f, 1.5f, 0.2f, 1f));
+            compute.SetBuffer(kernel, "_TileRequests", request);
+        }
+
+        private static Color[] Read(RenderTexture texture, int mip)
+        {
+            int size = Mathf.Max(1, texture.width >> mip);
+            AsyncGPUReadbackRequest request = AsyncGPUReadback.Request(texture, mip,
+                0, size, 0, size, 0, 1, TextureFormat.RGBAFloat);
+            request.WaitForCompletion();
+            Assert.IsFalse(request.hasError);
+            return request.GetData<Color>().ToArray();
+        }
+
+        private static float[] ReadFloat(RenderTexture texture, int slice)
+        {
+            AsyncGPUReadbackRequest request = AsyncGPUReadback.Request(texture, 0,
+                0, 33, 0, 33, slice, 1, TextureFormat.RFloat);
+            request.WaitForCompletion();
+            Assert.IsFalse(request.hasError);
+            return request.GetData<float>().ToArray();
+        }
+
+        private static void AssertFinite(Color[] pixels)
+        {
+            foreach (Color pixel in pixels)
+                Assert.IsFalse(float.IsNaN(pixel.r) || float.IsInfinity(pixel.r) ||
+                    float.IsNaN(pixel.g) || float.IsInfinity(pixel.g) ||
+                    float.IsNaN(pixel.b) || float.IsInfinity(pixel.b));
+        }
+
+        private static int Groups(int value) { return (value + 7) / 8; }
     }
 }
